@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="theme-color" content="#071426">
+  <meta name="description" content="Private AEOGEO website workspace for saved audit health and Action Center items.">
+  <title>Website workspace | AEOGEO Search</title>
+  <link rel="stylesheet" href="/assets/typography-consistency.css">
+  <link rel="stylesheet" href="/assets/site-header.css?v=navtype3">
+  <link rel="stylesheet" href="/assets/workspace.css?v=1">
+  <script defer src="/assets/supabase.js"></script>
+  <script defer src="/assets/site-header.js"></script>
+  <script defer src="/assets/workspace.js?v=1"></script>
+</head>
+<body class="workspace-body" data-page="workspace">
+<!-- site-header:start --><header class="site-nav website-header" data-header-revision="site-header-v1">
+  <div class="website-header-inner">
+    <a class="website-brand" href="/" aria-label="AEOGEO Search home"><span class="website-brand-symbol"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4M22 4h-4"></path><circle cx="4" cy="20" r="2"></circle></svg></span><span class="website-brand-name">AEO<span>GEO</span> Search</span></a>
+    <nav id="site-navigation" class="website-main-navigation" aria-label="Main navigation">
+      <a href="/">Home</a><div class="website-resources" data-navigation-path="/about"><button id="site-about-toggle" class="website-resources-toggle" type="button" aria-expanded="false" aria-controls="site-about-links">About<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><div id="site-about-links" class="website-resource-links" hidden=""><div><a href="/about">About</a><a href="/what-is-aeom">What is AEOM?</a></div></div></div><a href="/services">Full Service</a><div class="website-resources" data-navigation-path="/geo-audit/"><button id="site-ai-audit-toggle" class="website-resources-toggle" type="button" aria-expanded="false" aria-controls="site-ai-audit-links">DIY Tools<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><div id="site-ai-audit-links" class="website-resource-links" hidden=""><div><a href="/ai-visibility-schema-studio">AI Visibility &amp; Schema Studio</a><a href="/competitor-intelligence/">Competitor Intelligence</a><a href=/content-decay/>Content Decay</a><a href="/directory-listing-kit/">Directory Listing Kit</a><a href="/geo-audit/">GEO Audit</a></div></div></div><a href="/pricing">Pricing</a>
+      <div class="website-resources" data-navigation-path="/resources">
+        <button id="site-resources-toggle" class="website-resources-toggle" type="button" aria-expanded="false" aria-controls="site-resources-links">Free DIY Tools<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+        <div id="site-resources-links" class="website-resource-links" hidden=""><div>
+          <a href="/free-tools/">Free Tools</a><a href="/ai-content-humanizer">AI Content Humanizer</a><a href="/quiz/">Content Waste Quiz</a><a href="/visibility-tool">Free AI Visibility Snapshot</a><a href="/tools/geo-content-checker/">GEO Content Checker</a><a href="/learn">Knowledge Library</a><a href="/resources">Resources Hub</a><a href="/tools#robots-txt-generator">Robots Text Generator</a>
+        </div></div>
+      </div>
+      <a href="/contact">Contact</a><a class="website-mobile-consultation" href="/contact">Request a Consultation</a>
+    </nav>
+    <div class="website-header-actions">
+      <a class="website-contact-icon website-phone" href="tel:+14699052836" title="Call (469) 905-2836" aria-label="Call us at (469) 905-2836"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"></path></svg></a>
+      <a class="website-contact-icon" href="/contact" title="Contact AEOGEO Search" aria-label="Contact AEOGEO Search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"></path><rect x="2" y="4" width="20" height="16" rx="2"></rect></svg></a>
+      <a class="website-consultation" href="/contact">Request a Consultation</a>
+      <button id="site-navigation-toggle" class="website-navigation-toggle" type="button" aria-label="Open navigation menu" aria-controls="site-navigation" aria-expanded="false"><svg class="website-menu-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"></path></svg><svg class="website-close-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"></path></svg></button>
+    </div>
+  </div>
+</header><!-- site-header:end --><!-- site-header:end -->
+<main class="workspace-main" id="workspace-main">
+  <div class="workspace-loading" id="workspace-loading" role="status">Loading your website workspace…</div>
+
+  <section class="workspace-gate" id="workspace-gate" hidden>
+    <p class="eyebrow">Website workspace</p>
+    <h1 id="workspace-gate-title">The website workspace is not enabled yet.</h1>
+    <p id="workspace-gate-copy">Your existing audit reports and account remain available.</p>
+    <a class="workspace-button" id="workspace-gate-action" href="/account/">Return to your account →</a>
+  </section>
+
+  <div id="workspace-app" hidden>
+    <div class="workspace-topbar">
+      <nav class="workspace-breadcrumbs" id="workspace-breadcrumbs" aria-label="Workspace breadcrumb"><a href="#/">Workspace</a></nav>
+      <div class="workspace-actions">
+        <a class="workspace-link-button secondary" href="/account/">Account</a>
+        <button class="workspace-button secondary" id="workspace-signout" type="button">Sign out</button>
+      </div>
+    </div>
+    <div id="workspace-view"></div>
+  </div>
+
+  <noscript><div class="workspace-empty"><h3>JavaScript is required</h3><p>This private workspace needs JavaScript to load your saved audits and Action Center items. Your reports remain available in your account.</p><a class="workspace-button" href="/account/">Return to account →</a></div></noscript>
+</main>
+
+<footer class="workspace-footer">
+  <div class="workspace-footer-inner">
+    <span>© 2026 AEOGEO Search · Private website workspace</span>
+    <nav class="workspace-footer-links" aria-label="Workspace footer">
+      <a href="/account/">My account</a>
+      <a href="/geo-audit/">GEO Audit</a>
+      <a href="/privacy-policy">Privacy</a>
+      <a href="/terms-of-service">Website terms</a>
+      <a href="/contact">Contact</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

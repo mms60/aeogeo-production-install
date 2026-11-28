@@ -3,6 +3,7 @@ const {db,user,reply,UUID} = require('./lib/db');
 const {billingReady,publicPlans,billingMode,billingAdmin,sandboxCheckout} = require('./lib/plans');
 const {configuredBillingSync} = require('./lib/billing-sync');
 const {configuredReadiness}=require('./lib/audit-checkout-readiness');
+const {workspaceEnabled}=require('./lib/workspace');
 exports.handler = async event => {try {
  const action = event.queryStringParameters?.action || 'account';
  if (action === 'config'){const configuration=await configuredReadiness().check();return reply(200, {billingRevision:'payments-test-v2',accessRevision:'audit-purchase-v2',authProjectMatchesSite:(process.env.SUPABASE_URL||'').trim().replace(/\/$/,'')==='https://ftwohoenimegsmtliqgz.supabase.co',billingReady:configuration.ready&&!billingReady(),billingNotice:configuration.ready?billingReady():configuration.message,auditCheckoutConfiguration:configuration,advancedReady:process.env.ADVANCED_PLANS_READY==='true',limitsApproved:process.env.PLAN_LIMITS_APPROVED==='true',plans:publicPlans()});}
@@ -28,7 +29,7 @@ exports.handler = async event => {try {
   // account response. Missing counters read as zero until migration 16 is applied.
   const periods = await db('geo_usage_periods?user_id=eq.'+u.id+'&period_start=lte.'+encodeURIComponent(new Date().toISOString())+'&period_end=gt.'+encodeURIComponent(new Date().toISOString())+'&select=*&order=period_start.desc&limit=1');
   const rawPeriod=periods[0]||null,period=rawPeriod?{period_start:rawPeriod.period_start,period_end:rawPeriod.period_end,used_pages:rawPeriod.used_pages,reserved_pages:rawPeriod.reserved_pages,scans_used:rawPeriod.scans_used??0,scans_reserved:rawPeriod.scans_reserved??0}:null;
-  return reply(200, {email:u.email,verified:!!u.email_confirmed_at,freeUsed:!!accounts[0]?.free_audit_consumed_at,subscription:sub,paidActive:active,
+  return reply(200, {email:u.email,verified:!!u.email_confirmed_at,workspaceEnabled:workspaceEnabled(),freeUsed:!!accounts[0]?.free_audit_consumed_at,subscription:sub,paidActive:active,
    billingHold:blocked?.reason||null,billingMode:billingMode(),sandboxCheckout:sandboxCheckout('starter',u.email),billingAdmin:billingAdmin(u.email),
    period,jobs,legacy,domains,plans:publicPlans(),checkoutPlans:checkoutConfiguration.ready?Object.keys(publicPlans()).filter(id=>!billingReady(id,u.email)):[],billingNotice:checkoutConfiguration.ready?billingReady('starter',u.email):checkoutConfiguration.message,billingReady:checkoutConfiguration.ready&&!billingReady('starter',u.email)});
  }

@@ -1,0 +1,150 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {createWorkspaceHandler}=require('../netlify/functions/workspace-api');
+
+const owner='11111111-1111-4111-8111-111111111111';
+const otherOwner='22222222-2222-4222-8222-222222222222';
+const websiteId='33333333-3333-4333-8333-333333333333';
+const otherWebsiteId='44444444-4444-4444-8444-444444444444';
+const issueId='55555555-5555-4555-8555-555555555555';
+const otherIssueId='66666666-6666-4666-8666-666666666666';
+const findingId='77777777-7777-4777-8777-777777777777';
+const auditId='88888888-8888-4888-8888-888888888888';
+const jobId='99999999-9999-4999-8999-999999999999';
+
+function fixture(){
+ const websites=[
+  {id:websiteId,owner_id:owner,name:'Sample site',url:'https://sample.example/',url_host:'sample.example',created_at:'2026-01-01T00:00:00Z',updated_at:'2026-01-01T00:00:00Z'},
+  {id:otherWebsiteId,owner_id:otherOwner,name:'Other site',url:'https://other.example/',url_host:'other.example',created_at:'2026-01-02T00:00:00Z',updated_at:'2026-01-02T00:00:00Z'}
+ ];
+ const audits=[{id:auditId,website_id:websiteId,source:'geo_audit_free',source_job_id:jobId,overall_score:'60',pages_scanned:3,pillar_scores:[],created_at:'2026-01-03T00:00:00Z'}];
+ const issues=[
+  {id:issueId,website_id:websiteId,finding_id:findingId,title:'Fix entity markup',page_url:'https://sample.example/',evidence:{affectedPages:['https://sample.example/'],priority:'High'},severity:'high',explanation:'Evidence',recommended_correction:'Add sameAs.',recommended_tool:'knowledge_graph',status:'new',verification:'unverified',date_discovered:'2026-01-03T00:00:00Z',date_completed:null,updated_at:'2026-01-03T00:00:00Z'},
+  {id:otherIssueId,website_id:otherWebsiteId,finding_id:null,title:'Other issue',page_url:null,evidence:{},severity:'low',explanation:'',recommended_correction:'',recommended_tool:null,status:'new',verification:'unverified',date_discovered:'2026-01-03T00:00:00Z',date_completed:null,updated_at:'2026-01-03T00:00:00Z'}
+ ];
+ const findings=[{id:findingId,audit_run_id:auditId,website_id:websiteId,title:'Fix entity markup',recommended_tool:'knowledge_graph'}];
+ const activity=[{id:'activity-1',website_id:websiteId,actor:'scan',event_type:'audit.imported',payload:{score:60},created_at:'2026-01-03T00:00:00Z'}];
+ return {websites,audits,issues,findings,activity,calls:[]};
+}
+
+function fakeDb(state){
+ const matches=(row,params,keys)=>{
+  for(const key of keys){
+   if(!params.has(key))continue;
+   const raw=params.get(key);
+   if(raw.startsWith('in.(')){
+    const ids=raw.slice(4,-1).split(',');
+    if(!ids.includes(row[key]))return false;
+   }else if(raw.startsWith('eq.')&&row[key]!==raw.slice(3))return false;
+  }
+  return true;
+ };
+ return async function db(path,opts={}){
+  state.calls.push({path,opts});
+  const [table,query='']=path.split('?');
+  const params=new URLSearchParams(query);
+  if(table==='rpc/workspace_import_completed_jobs')return {auditsImported:1,issuesCreated:1};
+  if(table==='websites'){
+   return state.websites.filter(row=>matches(row,params,['owner_id','id']));
+  }
+  if(table==='audit_runs'){
+   return state.audits.filter(row=>matches(row,params,['website_id','id']));
+  }
+  if(table==='findings'){
+   return state.findings.filter(row=>matches(row,params,['id']));
+  }
+  if(table==='activity'&&opts.method==='POST'){
+   const row={id:'activity-new',created_at:'2026-01-04T00:00:00Z',...opts.body};
+   state.activity.unshift(row);return [row];
+  }
+  if(table==='activity'){
+   return state.activity.filter(row=>matches(row,params,['website_id']));
+  }
+  if(table==='issues'&&opts.method==='PATCH'){
+   const row=state.issues.find(row=>matches(row,params,['id','website_id']));
+   if(!row)return [];
+   Object.assign(row,opts.body,{updated_at:'2026-01-04T00:00:00Z'});
+   return [{...row}];
+  }
+  if(table==='issues'){
+   return state.issues.filter(row=>matches(row,params,['website_id','id']));
+  }
+  throw new Error('Unexpected database path: '+path);
+ };
+}
+
+const user=async()=>({id:owner,email:'owner@example.com',email_confirmed_at:'2026-01-01T00:00:00Z'});
+const event=(action,extra={})=>({httpMethod:'GET',queryStringParameters:{action,...extra},headers:{}});
+
+test('workspace stays closed until APP_WORKSPACE_ENABLED is true',async()=>{
+ let touched=false;
+ const handler=createWorkspaceHandler({db:async()=>{touched=true;throw Error('should not run');},user,env:{}});
+ const response=await handler(event('dashboard'));
+ assert.equal(response.statusCode,503);
+ assert.equal(JSON.parse(response.body).code,'workspace_disabled');
+ assert.equal(touched,false);
+});
+
+test('dashboard is scoped to the signed-in owner and summarizes open work',async()=>{
+ const state=fixture();
+ const handler=createWorkspaceHandler({db:fakeDb(state),user,env:{APP_WORKSPACE_ENABLED:'true'}});
+ const response=await handler(event('dashboard'));
+ assert.equal(response.statusCode,200);
+ const body=JSON.parse(response.body);
+ assert.equal(body.enabled,true);
+ assert.equal(body.websites.length,1);
+ assert.equal(body.websites[0].id,websiteId);
+ assert.equal(body.websites[0].latestAudit.overall_score,60);
+ assert.deepEqual(body.websites[0].counts,{open:1,high:1,completed:0,total:1});
+ assert.deepEqual(body.stats,{websites:1,openIssues:1,highPriority:1,completedImprovements:0,audits:1,lastAuditAt:'2026-01-03T00:00:00Z'});
+ assert.equal(body.activity[0].website_name,'Sample site');
+ assert.ok(state.calls.some(call=>call.path==='rpc/workspace_import_completed_jobs'&&call.opts.method==='POST'));
+});
+
+test('website and issue views reject records owned by another account',async()=>{
+ const state=fixture();
+ const handler=createWorkspaceHandler({db:fakeDb(state),user,env:{APP_WORKSPACE_ENABLED:'true'}});
+ const website=await handler(event('website',{id:otherWebsiteId}));
+ assert.equal(website.statusCode,404);
+ assert.equal(JSON.parse(website.body).code,'website_not_found');
+ const issue=await handler(event('issue',{id:otherIssueId}));
+ assert.equal(issue.statusCode,404);
+ assert.equal(JSON.parse(issue.body).code,'issue_not_found');
+});
+
+test('issue detail returns the linked existing tool and saved audit context',async()=>{
+ const state=fixture();
+ const handler=createWorkspaceHandler({db:fakeDb(state),user,env:{APP_WORKSPACE_ENABLED:'true'}});
+ const response=await handler(event('issue',{id:issueId}));
+ assert.equal(response.statusCode,200);
+ const body=JSON.parse(response.body);
+ assert.equal(body.issue.tool.href,'/ai-visibility-schema-studio');
+ assert.equal(body.website.id,websiteId);
+ assert.equal(body.finding.id,findingId);
+ assert.equal(body.audit.source_job_id,jobId);
+});
+
+test('issue lifecycle blocks unresolved completion and records a valid status change',async()=>{
+ const state=fixture();
+ const handler=createWorkspaceHandler({db:fakeDb(state),user,env:{APP_WORKSPACE_ENABLED:'true'}});
+ const unauthorized=await handler({httpMethod:'POST',queryStringParameters:{action:'issue-status'},body:JSON.stringify({id:issueId,status:'resolved'})});
+ assert.equal(unauthorized.statusCode,409);
+ assert.equal(JSON.parse(unauthorized.body).code,'verification_required');
+ assert.equal(state.issues[0].status,'new');
+ const valid=await handler({httpMethod:'POST',queryStringParameters:{action:'issue-status'},body:JSON.stringify({id:issueId,status:'completed'})});
+ assert.equal(valid.statusCode,200);
+ const updated=JSON.parse(valid.body).issue;
+ assert.equal(updated.status,'completed');
+ assert.equal(updated.verification,'pending');
+ assert.ok(updated.date_completed);
+ const activity=state.activity.find(row=>row.event_type==='issue.status_changed');
+ assert.deepEqual(activity.payload,{issueId,from:'new',to:'completed'});
+});
+
+test('invalid status values are rejected before any database write',async()=>{
+ const state=fixture();
+ const handler=createWorkspaceHandler({db:fakeDb(state),user,env:{APP_WORKSPACE_ENABLED:'true'}});
+ const response=await handler({httpMethod:'POST',queryStringParameters:{action:'issue-status'},body:JSON.stringify({id:issueId,status:'archived'})});
+ assert.equal(response.statusCode,400);
+ assert.equal(JSON.parse(response.body).code,'invalid_status');
+});
