@@ -87,6 +87,11 @@ function createScanHandler({
       const [website]=await db('websites?id=eq.'+encodeURIComponent(scan.website_id)+'&select=id,url,url_host,owner_id');
       if(!website)throw new Error('The monitored website is unavailable.');
 
+      // geo_reserve_job only honours a subscription whose billing_mode matches the
+      // one it is asked to reserve in. Use the mode recorded on the row, so a
+      // test-mode subscription is not refused as if it were a live one.
+      const [subscription]=await db('geo_subscriptions?user_id=eq.'+encodeURIComponent(website.owner_id)+'&select=billing_mode&limit=1');
+
       // request_id is unique per user, and the scan id is already a UUID: a
       // retried dispatch returns the original reservation instead of a second one.
       const reserved=await db('rpc/geo_reserve_job',{
@@ -97,7 +102,7 @@ function createScanHandler({
           p_url:website.url,
           p_host:website.url_host,
           p_pages:PAGE_LIMIT,
-          p_billing_mode:'live',
+          p_billing_mode:subscription?.billing_mode==='test'?'test':'live',
           p_scan:true
         }
       });

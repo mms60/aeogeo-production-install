@@ -80,6 +80,7 @@ function baseState(overrides={}){
     tables:{
       scans:overrides.scans||[{id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}],
       websites:[{id:site,url:'https://sample.example/',url_host:'sample.example',owner_id:owner}],
+      geo_subscriptions:[{user_id:owner,billing_mode:'live'}],
       scan_results:overrides.scan_results||[],
       scan_comparisons:[],
       findings:overrides.findings||[],
@@ -125,6 +126,7 @@ test('claims a queued scan, reserves one scan, and closes it through geo_finish_
   assert.equal(state.reserveCalls[0].p_request,scanId);
   assert.equal(state.reserveCalls[0].p_scan,true);
   assert.equal(state.reserveCalls[0].p_pages,25);
+  assert.equal(state.reserveCalls[0].p_billing_mode,'live');
   assert.equal(state.finishCalls.length,1);
   assert.equal(state.finishCalls[0].p_job,jobId);
   assert.equal(state.finishCalls[0].p_report.pageCount,2);
@@ -132,6 +134,17 @@ test('claims a queued scan, reserves one scan, and closes it through geo_finish_
   assert.equal(state.tables.scans[0].pages_scanned,2);
   assert.equal(state.tables.scans[0].source_job_id,jobId);
   assert.equal(state.tables.scan_results.length,1);
+});
+
+test('reserves in the billing mode recorded on the subscription',async()=>{
+  const state=baseState();
+  state.tables.geo_subscriptions=[{user_id:owner,billing_mode:'test'}];
+  const {handler}=handlerFor(state);
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.status,'done');
+  assert.equal(state.reserveCalls.length,1);
+  assert.equal(state.reserveCalls[0].p_billing_mode,'test');
 });
 
 test('a scan that is no longer queued is not claimed a second time',async()=>{
