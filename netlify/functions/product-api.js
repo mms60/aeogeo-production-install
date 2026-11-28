@@ -1,6 +1,6 @@
 'use strict';
 const {db,user,reply,UUID} = require('./lib/db');
-const {billingReady,publicPlans,billingMode,billingAdmin,sandboxCheckout} = require('./lib/plans');
+const {billingReady,publicPlans,billingMode,billingAdmin,sandboxCheckout,subscriptionBillingMode} = require('./lib/plans');
 const {configuredBillingSync} = require('./lib/billing-sync');
 const {configuredReadiness}=require('./lib/audit-checkout-readiness');
 const {workspaceEnabled}=require('./lib/workspace');
@@ -14,16 +14,20 @@ exports.handler = async event => {try {
  if (action === 'account') {
   await configuredBillingSync().account(u.id);
   const checkoutConfiguration=await configuredReadiness().check();
-  const [accounts,subs,jobs,legacy,domains,holds] = await Promise.all([
+  const [accounts,subs,jobs,legacy,domains] = await Promise.all([
    db('aeogeo_audit_accounts?user_id=eq.'+u.id+'&select=free_audit_consumed_at'),
    db('geo_subscriptions?user_id=eq.'+u.id+'&select=plan,status,paid_through,billing_mode,subscription_id,cancel_at_period_end'),
    db('geo_jobs?user_id=eq.'+u.id+'&select=id,target_url,status,created_at,page_count,credit_source,error_message,progress&order=created_at.desc&limit=40'),
    db('aeogeo_audit_jobs?user_id=eq.'+u.id+'&select=id,target_url,status,reserved_at,error_message&order=reserved_at.desc&limit=10'),
-   db('geo_domains?user_id=eq.'+u.id+'&select=hostname'),
-   db('geo_billing_holds?user_id=eq.'+u.id+'&billing_mode=eq.'+(billingMode()||'live')+'&active=eq.true&select=kind,subscription_id,expires_at,reason')]);
+   db('geo_domains?user_id=eq.'+u.id+'&select=hostname')]);
   const sub = subs[0] || null;
+  // The subscription row decides its billing mode, exactly as start-audit and the scan runner do.
+  // Reading the deployment mode here marked test-mode subscriptions inactive while their
+  // audits and scans were still allowed, so the account page contradicted the product.
+  const subscriptionMode = subscriptionBillingMode(sub);
+  const holds = await db('geo_billing_holds?user_id=eq.'+u.id+'&billing_mode=eq.'+subscriptionMode+'&active=eq.true&select=kind,subscription_id,expires_at,reason');
   const blocked = holds.find(h => (!h.expires_at || Date.parse(h.expires_at)>Date.now()) && (h.kind==='dispute' || h.subscription_id===sub?.subscription_id));
-  const active = !!sub && sub.billing_mode===billingMode() && ['active','past_due','canceled'].includes(sub.status) && Date.parse(sub.paid_through)>Date.now() && !blocked;
+  const active = !!sub && ['active','past_due','canceled'].includes(sub.status) && Date.parse(sub.paid_through)>Date.now() && !blocked;
   // Select every column and whitelist here, rather than naming scans_used/scans_reserved in
   // the query: those columns may not exist yet, and naming a missing one fails the whole
   // account response. Missing counters read as zero until migration 16 is applied.
