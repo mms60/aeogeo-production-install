@@ -61,6 +61,10 @@
 [functions."verify-issue-background"]
   timeout = 900
 
+# Monitoring scan runner crawls up to 25 pages after the scheduler dispatches it.
+[functions."run-scan-background"]
+  timeout = 900
+
 # The paid report page is private: never cached, never indexed.
 [[headers]]
   for = "/content-decay/report/*"
@@ -70,6 +74,11 @@
     X-Robots-Tag = "noindex, nofollow, noarchive"
 
 [functions."content-notifications"]
+  schedule = "@hourly"
+
+# Phase 3 monitoring scheduler: queues due scans within the plan scan allowance.
+# Inactive unless APP_WORKSPACE_ENABLED and MONITORING_ENABLED are both true.
+[functions."schedule-monitor"]
   schedule = "@hourly"
 [[headers]]
   for = "/content-order/*"

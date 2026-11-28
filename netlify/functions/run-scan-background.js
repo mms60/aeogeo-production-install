@@ -1,0 +1,197 @@
+'use strict';
+// Monitoring scan runner (Phase 3).
+//
+// schedule-monitor queues one signed scan id per website per day. This function
+// claims that scan, reserves it through geo_reserve_job (the same allowance the
+// scheduler and paid audits use), crawls with the audit engine, writes one
+// scan_results row per fingerprint, records the diff, reopens issues that came
+// back, and closes the reservation through geo_finish_job.
+//
+// It never schedules and never decides an allowance: if the database refuses the
+// reservation, the scan fails with the reason the database returned.
+const {db:defaultDb,reply,verifySignature:defaultVerifySignature,UUID}=require('./lib/db');
+const {crawlSite:defaultCrawl}=require('./lib/audit-engine');
+const {
+  PAGE_LIMIT,
+  allowanceText,
+  claimPatch,
+  failedPatch,
+  donePatch,
+  pageLimitFor,
+  resultRows,
+  comparisonRow,
+  reopenPatch,
+  reopenTargets,
+  reportSummary
+}=require('./lib/scan-runner');
+
+function header(event,name){
+  return event.headers?.[name.toLowerCase()]||event.headers?.[name]||'';
+}
+
+function createScanHandler({
+  db=defaultDb,
+  verifySignature=defaultVerifySignature,
+  crawl=defaultCrawl,
+  now=()=>new Date()
+}={}){
+  async function recordActivity(websiteId,eventType,payload){
+    try{
+      await db('activity',{method:'POST',body:{website_id:websiteId,actor:'scan',event_type:eventType,payload}});
+    }catch(error){
+      console.warn('Scan activity not recorded',websiteId,error.message);
+    }
+  }
+
+  async function reopenRecurring(websiteId,scanId,fingerprints,at){
+    const list=reopenTargets(fingerprints);
+    if(!list.length)return [];
+    const findings=await db('findings?website_id=eq.'+encodeURIComponent(websiteId)
+      +'&fingerprint=in.('+list.join(',')+')&select=id,fingerprint');
+    const findingIds=(findings||[]).map(row=>row.id).filter(Boolean);
+    if(!findingIds.length)return [];
+    const issues=await db('issues?finding_id=in.('+findingIds.join(',')+')'
+      +'&status=in.(completed,resolved)&select=id');
+    const issueIds=(issues||[]).map(row=>row.id).filter(Boolean);
+    if(!issueIds.length)return [];
+    await db('issues?id=in.('+issueIds.join(',')+')',{method:'PATCH',body:reopenPatch()});
+    await recordActivity(websiteId,'scan_reopened_issues',{scanId,issueIds,at});
+    return issueIds;
+  }
+
+  return async event=>{
+    let scanId;
+    try{
+      scanId=JSON.parse(event.body||'{}').id;
+    }catch{
+      return reply(400,{error:'Invalid scan.'});
+    }
+    // schedule-monitor signs with the same dedicated HMAC secret as verification.
+    if(!UUID.test(scanId||'')||!verifySignature(scanId,header(event,'x-monitor-time'),header(event,'x-monitor-signature'))){
+      return reply(401,{error:'Invalid signature'});
+    }
+
+    const nowIso=now().toISOString();
+    let scan=null,jobId=null,claimed=false;
+    try{
+      const claimedRows=await db('scans?id=eq.'+scanId+'&status=eq.queued',{
+        method:'PATCH',
+        headers:{Prefer:'return=representation'},
+        body:claimPatch(nowIso)
+      });
+      // Another runner already claimed it, or the scan was failed as stale.
+      if(!claimedRows?.length)return reply(200,{ok:true,skipped:'not_queued'});
+      scan=claimedRows[0];
+      claimed=true;
+
+      const [website]=await db('websites?id=eq.'+encodeURIComponent(scan.website_id)+'&select=id,url,url_host,owner_id');
+      if(!website)throw new Error('The monitored website is unavailable.');
+
+      // request_id is unique per user, and the scan id is already a UUID: a
+      // retried dispatch returns the original reservation instead of a second one.
+      const reserved=await db('rpc/geo_reserve_job',{
+        method:'POST',
+        body:{
+          p_user:website.owner_id,
+          p_request:scan.id,
+          p_url:website.url,
+          p_host:website.url_host,
+          p_pages:PAGE_LIMIT,
+          p_billing_mode:'live',
+          p_scan:true
+        }
+      });
+      if(!reserved?.allowed){
+        const reason=reserved?.reason||'scan_limit_reached';
+        await db('scans?id=eq.'+scan.id+'&status=eq.running',{method:'PATCH',body:failedPatch(allowanceText(reason),nowIso)});
+        await recordActivity(scan.website_id,'scan_skipped_allowance',{scanId:scan.id,reason});
+        console.log('Monitoring scan not allowed',JSON.stringify({scanId:scan.id,reason}));
+        return reply(200,{ok:true,status:'allowance',reason});
+      }
+      jobId=reserved.id;
+      const limit=pageLimitFor(reserved.page_limit);
+
+      await db('scans?id=eq.'+scan.id,{method:'PATCH',body:{source_job_id:jobId}});
+      const report=await crawl(website.url,{pageLimit:limit});
+      if(!report||!(Number(report.pageCount)>0))throw new Error('The scan did not analyse any pages.');
+
+      const rows=resultRows(scan.id,report.fixes||[]);
+      if(rows.length){
+        await db('scan_results',{method:'POST',body:rows});
+      }
+
+      const [previous]=await db('scans?website_id=eq.'+encodeURIComponent(scan.website_id)
+        +'&id=neq.'+scan.id+'&status=eq.done&select=id&order=created_at.desc&limit=1');
+      const previousFingerprints=previous
+        ?(await db('scan_results?scan_id=eq.'+previous.id+'&select=fingerprint')).map(row=>row.fingerprint)
+        :[];
+      const comparison=comparisonRow({
+        scanId:scan.id,
+        previousScanId:previous?.id||null,
+        previous:previousFingerprints,
+        current:rows.map(row=>row.fingerprint)
+      });
+      await db('scan_comparisons',{method:'POST',body:comparison});
+
+      const reopened=await reopenRecurring(scan.website_id,scan.id,comparison.recurring,nowIso);
+
+      // Charge before declaring the scan done: a refused finish must not leave a
+      // done scan that was never paid for.
+      await db('rpc/geo_finish_job',{
+        method:'POST',
+        body:{p_job:jobId,p_report:reportSummary(report,rows.length),p_error:null}
+      });
+      jobId=null;
+      await db('scans?id=eq.'+scan.id+'&status=eq.running',{method:'PATCH',body:donePatch(report,nowIso)});
+      await recordActivity(scan.website_id,'scan_completed',{
+        scanId:scan.id,
+        pages:report.pageCount,
+        newlyDetected:comparison.newly_detected.length,
+        resolved:comparison.resolved.length,
+        recurring:comparison.recurring.length,
+        reopened:reopened.length
+      });
+
+      console.log('Monitoring scan completed',JSON.stringify({scanId:scan.id,pages:report.pageCount,newlyDetected:comparison.newly_detected.length,resolved:comparison.resolved.length,reopened:reopened.length}));
+      return reply(200,{
+        ok:true,
+        status:'done',
+        pages:report.pageCount,
+        newlyDetected:comparison.newly_detected.length,
+        resolved:comparison.resolved.length,
+        recurring:comparison.recurring.length,
+        reopened:reopened.length
+      });
+    }catch(error){
+      console.error('Monitoring scan failed',scanId,error.message);
+      if(claimed&&scan){
+        try{
+          await db('scans?id=eq.'+scan.id+'&status=in.(queued,running)',{
+            method:'PATCH',
+            body:failedPatch('The monitoring scan could not complete.',nowIso)
+          });
+          await recordActivity(scan.website_id,'scan_failed',{scanId:scan.id,reason:'scan_error'});
+        }catch(cleanupError){
+          console.error('Monitoring scan cleanup failed',scanId,cleanupError.message);
+        }
+      }
+      // Release the page and scan reservation so a failed crawl does not consume
+      // the customer's allowance.
+      if(jobId){
+        try{
+          await db('rpc/geo_finish_job',{
+            method:'POST',
+            body:{p_job:jobId,p_report:{pageCount:0},p_error:'Monitoring scan failed: '+String(error.message||'unknown error').slice(0,300)}
+          });
+        }catch(finishError){
+          console.error('Monitoring scan reservation release failed',scanId,finishError.message);
+        }
+      }
+      return reply(200,{ok:true,status:'failed'});
+    }
+  };
+}
+
+
+exports.handler=createScanHandler();
+exports.createScanHandler=createScanHandler;

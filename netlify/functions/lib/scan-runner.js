@@ -1,0 +1,142 @@
+'use strict';
+// Pure helpers for the monitoring scan runner. The runner itself only does I/O:
+// claim a queued scan, reserve through geo_reserve_job, crawl, then hand the
+// results to these functions so the diff and reopen rules stay testable.
+const {fingerprintForFix}=require('./verification');
+const {classifyScan}=require('./monitoring');
+
+// A monitoring scan crawls the same ceiling as a paid audit. geo_reserve_job
+// further caps this at the plan's per_audit and remaining monthly pages.
+const PAGE_LIMIT=25;
+// A single scan should never write an unbounded result set.
+const MAX_RESULTS=400;
+const MAX_REOPEN=200;
+
+// Reasons geo_reserve_job already returns. The runner never invents an
+// allowance decision; it only explains the one the database made.
+const REASON_TEXT={
+  scan_limit_reached:'The plan’s monitoring scans are used up for this period.',
+  scan_not_in_plan:'This plan does not include monitoring scans.',
+  page_limit_reached:'The plan’s monthly page allowance is too low for another monitoring scan.',
+  domain_limit_reached:'The plan’s website limit has been reached.',
+  plan_not_ready:'The plan is not available for reservation yet.',
+  billing_hold:'Billing needs attention before another scan can run.',
+  subscription_required:'An active subscription is required for monitoring.'
+};
+
+function allowanceText(reason){
+  return REASON_TEXT[reason]||'The scan allowance did not permit this run.';
+}
+
+function claimPatch(nowIso){
+  return {status:'running',started_at:nowIso};
+}
+
+function failedPatch(message,nowIso){
+  return {
+    status:'failed',
+    error:String(message||'The scan could not complete.').slice(0,500),
+    finished_at:nowIso
+  };
+}
+
+function donePatch(report,nowIso){
+  const pages=Math.max(0,Math.floor(Number(report?.pageCount)||0));
+  return {status:'done',pages_scanned:pages,finished_at:nowIso};
+}
+
+// The reserved page count can be lower than the crawl ceiling when the plan's
+// remaining monthly pages are nearly exhausted.
+function pageLimitFor(value){
+  return Math.max(1,Math.min(PAGE_LIMIT,Math.floor(Number(value)||PAGE_LIMIT)));
+}
+
+function severityFor(priority){
+  const value=String(priority||'').toLowerCase();
+  return ['critical','high','medium','low'].includes(value)?value:'medium';
+}
+
+// One row per fingerprint, matching the md5 expression used by
+// workspace_import_completed_jobs, so a monitoring scan can be compared with
+// the findings an audit already produced.
+function resultRows(scanId,fixes=[]){
+  const seen=new Set();
+  const rows=[];
+  for(const fix of (Array.isArray(fixes)?fixes:[])){
+    if(!fix)continue;
+    const affected=(Array.isArray(fix.affected)?fix.affected:[]).filter(Boolean);
+    const fingerprint=fingerprintForFix({...fix,affected});
+    if(seen.has(fingerprint))continue;
+    seen.add(fingerprint);
+    rows.push({
+      scan_id:scanId,
+      fingerprint,
+      present:true,
+      payload:{
+        title:String(fix.title||fix.name||'Monitoring finding').slice(0,300),
+        severity:severityFor(fix.priority||fix.severity),
+        pillar:fix.pillar||null,
+        page:affected[0]||null,
+        affectedPages:affected.slice(0,50),
+        recommendation:String(fix.fix||'').slice(0,2000)
+      }
+    });
+    if(rows.length>=MAX_RESULTS)break;
+  }
+  return rows;
+}
+
+// scan_comparisons has one row per scan; the arrays are what the workspace will
+// render as "new", "resolved" and "still present".
+function comparisonRow({scanId,previousScanId=null,previous=[],current=[]}){
+  const comparison=classifyScan({previous,current});
+  return {
+    scan_id:scanId,
+    previous_scan_id:previousScanId||null,
+    newly_detected:comparison.newlyDetected,
+    resolved:comparison.resolved,
+    recurring:comparison.recurring
+  };
+}
+
+// Recurring means present in the previous scan and still present now. If the
+// linked issue was already closed, the monitoring pass reopens it instead of
+// silently leaving a resolved item on a still-broken page.
+function reopenPatch(){
+  return {status:'reopened',verification:'failed',date_completed:null};
+}
+
+function reopenTargets(fingerprints=[]){
+  return [...new Set((fingerprints||[]).map(String).filter(Boolean))].slice(0,MAX_REOPEN);
+}
+
+// geo_finish_job stores this report and charges pageCount pages, which is why it
+// must be a number the reservation can cover.
+function reportSummary(report,findings=0){
+  return {
+    version:1,
+    target:report?.target||null,
+    score:Number(report?.score)||0,
+    pageCount:Math.max(0,Math.floor(Number(report?.pageCount)||0)),
+    findings:Math.max(0,Math.floor(Number(findings)||0)),
+    scannedAt:new Date().toISOString(),
+    source:'monitoring scan'
+  };
+}
+
+module.exports={
+  PAGE_LIMIT,
+  MAX_RESULTS,
+  MAX_REOPEN,
+  allowanceText,
+  claimPatch,
+  failedPatch,
+  donePatch,
+  pageLimitFor,
+  severityFor,
+  resultRows,
+  comparisonRow,
+  reopenPatch,
+  reopenTargets,
+  reportSummary
+};

@@ -1,0 +1,141 @@
+'use strict';
+// Scheduled monitoring scheduler (Phase 3).
+//
+// It never crawls. It finds websites whose plan allowance and cadence allow a
+// monitoring scan now, queues one scan row per website per day, and optionally
+// dispatches the signed scan to a runner. Allowance enforcement uses the same
+// geo_plan_catalog scans_per_month and geo_usage_periods counters that
+// geo_reserve_job charges, so the scheduler cannot schedule past a paid limit.
+const {db:defaultDb,reply,signature}=require('./lib/db');
+const {dueWebsites,periodDay,scanLockKey,MAX_USERS_PER_RUN,MAX_SCANS_PER_RUN}=require('./lib/monitoring');
+
+const STALE_QUEUED_MS=2*60*60*1000;
+const STALE_RUNNING_MS=6*60*60*1000;
+
+function httpsEndpoint(value){
+  try{
+    const url=new URL(String(value||''));
+    return url.protocol==='https:'&&!url.username&&!url.password?url.toString():null;
+  }catch{
+    return null;
+  }
+}
+
+async function dispatchScan(scanId,{endpoint,fetchImpl,time,sign,env}){
+  const stamp=String(time);
+  const signatureValue=sign(scanId,stamp,env);
+  const response=await fetchImpl(endpoint,{
+    method:'POST',
+    headers:{
+      'Content-Type':'application/json',
+      'x-monitor-time':stamp,
+      'x-monitor-signature':signatureValue
+    },
+    body:JSON.stringify({id:scanId})
+  });
+  if(response&&response.ok===false)throw new Error('Scan runner rejected the dispatch.');
+  return true;
+}
+
+function createScheduleMonitorHandler({db=defaultDb,now=()=>new Date(),fetchImpl=fetch,env=process.env,sign=signature}={}){
+  return async()=>{
+    // Two gates on purpose: the workspace flag is already on in production, and
+    // scheduling scans before a runner exists would only queue work that expires.
+    if(env.APP_WORKSPACE_ENABLED!=='true'||env.MONITORING_ENABLED!=='true')return reply(200,{ok:true,active:false});
+    const nowDate=now(),nowIso=nowDate.toISOString(),day=periodDay(nowDate);
+    const endpoint=httpsEndpoint(env.MONITOR_SCAN_ENDPOINT);
+
+    let subscriptions,catalog;
+    try{
+      [subscriptions,catalog]=await Promise.all([
+        db('geo_subscriptions?status=in.(active,past_due)&paid_through=gt.'+encodeURIComponent(nowIso)+'&select=user_id,plan&order=paid_through.asc&limit='+MAX_USERS_PER_RUN),
+        db('geo_plan_catalog?approved=eq.true&select=id,scans_per_month,per_audit')
+      ]);
+    }catch(error){
+      console.error('Monitoring schedule could not read entitlement state',error.message);
+      return reply(503,{ok:false,error:'Monitoring schedule unavailable.'});
+    }
+
+    const plans=new Map((catalog||[]).map(row=>[row.id,row]));
+    const result={ok:true,active:true,users:0,queued:0,dispatched:0,
+      skipped:{noPlan:0,running:0,cadence:0,allowance:0,duplicate:0},errors:0};
+
+    for(const subscription of (subscriptions||[]).slice(0,MAX_USERS_PER_RUN)){
+      const plan=plans.get(subscription.plan);
+      if(!plan||!(Number(plan.scans_per_month)>0)){result.skipped.noPlan++;continue;}
+      const remaining=MAX_SCANS_PER_RUN-result.queued;
+      if(remaining<=0)break;
+      try{
+        const [usage]=await db('geo_usage_periods?user_id=eq.'+encodeURIComponent(subscription.user_id)
+          +'&period_start=lte.'+encodeURIComponent(nowIso)
+          +'&period_end=gt.'+encodeURIComponent(nowIso)
+          +'&select=period_start,period_end,scans_used,scans_reserved&order=period_start.desc&limit=1');
+        if(!usage){result.skipped.noPlan++;continue;}
+        const websites=await db('websites?owner_id=eq.'+encodeURIComponent(subscription.user_id)+'&select=id,url,url_host&order=created_at.asc&limit=50');
+        if(!websites?.length)continue;
+        result.users++;
+
+        const websiteIds=websites.map(site=>site.id).join(',');
+        const periodStart=String(usage.period_start).slice(0,10);
+
+        // A runner that died must not block this website forever: the one-active
+        // index is cleared by failing the stale row first.
+        const staleQueued=new Date(nowDate.getTime()-STALE_QUEUED_MS).toISOString();
+        const staleRunning=new Date(nowDate.getTime()-STALE_RUNNING_MS).toISOString();
+        await db('scans?website_id=in.('+websiteIds+')&status=eq.queued&created_at=lt.'+encodeURIComponent(staleQueued),{
+          method:'PATCH',body:{status:'failed',error:'The scheduled scan did not start.',finished_at:nowIso}
+        });
+        await db('scans?website_id=in.('+websiteIds+')&status=eq.running&started_at=lt.'+encodeURIComponent(staleRunning),{
+          method:'PATCH',body:{status:'failed',error:'The scheduled scan did not finish.',finished_at:nowIso}
+        });
+
+        const scans=await db('scans?website_id=in.('+websiteIds+')&period_start=gte.'+encodeURIComponent(periodStart)+'&select=website_id,status,created_at');
+        const {due,skipped}=dueWebsites({
+          websites,scans,
+          scansPerMonth:plan.scans_per_month,
+          scansUsed:usage.scans_used,
+          scansReserved:usage.scans_reserved,
+          now:nowDate,limit:remaining
+        });
+        result.skipped.running+=skipped.running;
+        result.skipped.cadence+=skipped.cadence;
+        result.skipped.allowance+=skipped.allowance;
+
+        for(const {website} of due){
+          let scan;
+          try{
+            [scan]=await db('scans',{
+              method:'POST',headers:{Prefer:'return=representation'},
+              body:{website_id:website.id,kind:'monitor',status:'queued',period_start:periodStart,job_lock_key:scanLockKey(website.id,day)}
+            });
+          }catch(error){
+            // Unique job_lock_key: this website was already scheduled today.
+            result.skipped.duplicate++;
+            continue;
+          }
+          if(!scan){result.skipped.duplicate++;continue;}
+          result.queued++;
+          if(endpoint){
+            try{
+              await dispatchScan(scan.id,{endpoint,fetchImpl,time:nowDate.getTime(),sign,env});
+              result.dispatched++;
+            }catch(error){
+              result.errors++;
+              console.error('Monitoring scan dispatch failed',scan.id,error.message);
+            }
+          }
+        }
+      }catch(error){
+        result.errors++;
+        console.error('Monitoring schedule failed for one account',error.message);
+      }
+    }
+
+    console.log('Monitoring schedule completed',JSON.stringify(result));
+    return reply(200,result);
+  };
+}
+
+exports.handler=createScheduleMonitorHandler();
+exports.createScheduleMonitorHandler=createScheduleMonitorHandler;
+exports.dispatchScan=dispatchScan;
