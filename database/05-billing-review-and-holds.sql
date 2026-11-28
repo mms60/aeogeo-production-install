@@ -125,6 +125,9 @@ begin
  if is_paid and exists(select 1 from public.geo_billing_holds h where h.user_id=p_user and h.billing_mode=p_billing_mode and h.active and (h.expires_at is null or h.expires_at>now()) and (h.kind='dispute' or h.subscription_id=s.subscription_id)) then return jsonb_build_object('allowed',false,'reason','billing_hold');end if;
  if is_paid then
   select * into c from public.geo_plan_catalog where id=s.plan;
+  -- Approved rows are required for every plan (migration 21). The one exception is an
+  -- owner-only Stripe test-mode Starter subscription, which may run before approval so
+  -- sandbox checkout can be exercised; live billing modes have no exception.
   if not found or (not c.approved and not(p_billing_mode='test' and s.plan='starter')) then return jsonb_build_object('allowed',false,'reason','plan_not_ready');end if;
   months:=greatest(0,(extract(year from age(now(),s.credit_anchor))::integer*12)+extract(month from age(now(),s.credit_anchor))::integer);
   ps:=s.credit_anchor+make_interval(months=>months);

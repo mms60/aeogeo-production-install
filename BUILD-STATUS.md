@@ -31,26 +31,39 @@ Built on 28 October 2026. Nothing in this package has been deployed. No payment 
 | Professional | $149 | $1,430.40 | $119.20 | 3 |
 | Agency | $499 | $4,790.40 | $399.20 | 10 |
 
-USD. Annual savings are 20%. Starter includes 300 page-analyses/month and a scan cap of 300. The free audit is one per verified account, up to 25 pages. Scans count actual successfully analyzed pages; opening an existing report is free.
+USD. Annual savings are 20%. The free audit is one per verified account, up to 25 pages. Scans count actual successfully analyzed pages; opening an existing report is free.
 
-Professional/Agency included page budgets are **not approved**. Internal draft SQL values of 4,500/15,000 are placeholders, not commercial commitments. Those values are not advertised on the product page or returned as approved limits by the public configuration endpoint. All product catalog rows are initially `approved=false`.
+### Approved entitlement matrix (28 November 2026)
 
-Requested $25/1,000-page overage pricing is disclosed as proposed, not enabled. Consent, top-up versus automatic metering, expiry, usage notifications and refund treatment require approval. No automatic overage billing exists. Single domains over 5,000 pages need custom scoping; the present dashboard does not support a 5,000-page scan.
+| | Free | Starter | Professional | Agency |
+|---|---|---|---|---|
+| Domains (website records) | 1 | 1 | 3 | 10 |
+| Pages per audit | 25 | 25 | 25 | 25 |
+| Pages per month | 25, once per account | 300 | 1,500 | 5,000 |
+| Monitoring scans per month | 0 | 2 | 6 | 20 |
+| Audit runs per month, after monitoring | 1 lifetime | 10 | 54 | 180 |
+| History retention | While the account is active | At least 24 months | At least 24 months | At least 24 months |
+| Unused allocation | n/a | Expires each month | Expires each month | Expires each month |
+
+`geo_plan_catalog` is the runtime source of truth: `geo_reserve_job` reads `per_audit`, `monthly_pages`, `domains` and `approved` from it. Migration 18 applies these allowances and migration 21 approves the rows. `netlify/functions/lib/plans.js` mirrors the same numbers, the checkout readiness check derives its expectations from that file, and `tests/database.test.cjs` fails if the catalog drifts from the matrix. Approving the rows does not open checkout by itself.
+
+Overage is disabled: limits block new runs, there is no metered billing and no top-up purchase. The proposed $25 per 1,000 page-analyses price is not disclosed in tier copy until top-ups exist. Single domains over 5,000 pages need custom scoping; the present dashboard does not support a 5,000-page scan.
+
+Resolved 28 November 2026: Professional/Agency page budgets and Agency crawl cadence are the approved matrix above. Any earlier allowance or "scan cap" description in this document is superseded by it.
 
 ## Still unfinished / paid-launch blockers
 
-1. Professional/Agency final page budgets and Agency crawl cadence.
-2. Automatic monthly/weekly recrawl scheduling, customer schedule controls and reliable scheduler dispatch.
-3. Agency secure client sub-accounts, team invitations/roles, unlimited-seat implementation, white-label output, public API/key lifecycle and bulk multi-client exports. Single-report CSV/Markdown/print exports are implemented; bulk agency exports are not.
-4. Actual assistant-answer/citation monitoring. The implemented comparison is a same-framework website-checklist comparison, not ranking or citation tracking.
-5. A semantic/topic evaluator and repeatable cross-platform extraction tests. These two framework dimensions remain unavailable rather than receiving fabricated scores.
-6. Persistent cross-request Checkout-session locking/reuse to prevent duplicate subscriptions from concurrent sessions; subscription-switch/replacement races need multi-session staging tests.
-7. Refund/dispute revocation/holds and reconciliation, payment-failure/grace policy, invoice pagination/proration/downgrade scenarios, portal configuration and customer-support/refund procedure.
-8. End-to-end verification with real **test-mode** Stripe prices/webhooks and a connected staging Supabase project, including malicious cross-account requests, migration upgrade rehearsal and real independent concurrent transactions.
-9. Large-scan resource/time validation at the actual paid allowance. Only a three-page live smoke crawl was run in this build; do not infer production capacity from that test.
-10. Final subscription/cancellation/refund terms, privacy review, accessibility review and customer-approved launch copy. Existing agency-site terms are not assumed to cover a new SaaS subscription.
-11. Tier-specific feature gating needs a final product decision: the review currently exposes simulator/templates/saved-report comparison with the report; do not market their exclusivity as enforced paid-tier access yet.
-12. New product pages are intentionally `noindex` in this private build. Search/canonical/robots publication review is required at launch. Existing original pages are retained and not re-audited for all claims or external assets.
+1. Automatic monthly/weekly recrawl scheduling, customer schedule controls and reliable scheduler dispatch.
+2. Agency secure client sub-accounts, team invitations/roles, unlimited-seat implementation, white-label output, public API/key lifecycle and bulk multi-client exports. Single-report CSV/Markdown/print exports are implemented; bulk agency exports are not.
+3. Actual assistant-answer/citation monitoring. The implemented comparison is a same-framework website-checklist comparison, not ranking or citation tracking.
+4. A semantic/topic evaluator and repeatable cross-platform extraction tests. These two framework dimensions remain unavailable rather than receiving fabricated scores.
+5. Persistent cross-request Checkout-session locking/reuse to prevent duplicate subscriptions from concurrent sessions; subscription-switch/replacement races need multi-session staging tests.
+6. Refund/dispute revocation/holds and reconciliation, payment-failure/grace policy, invoice pagination/proration/downgrade scenarios, portal configuration and customer-support/refund procedure.
+7. End-to-end verification with real **test-mode** Stripe prices/webhooks and a connected staging Supabase project, including malicious cross-account requests, migration upgrade rehearsal and real independent concurrent transactions.
+8. Large-scan resource/time validation at the actual paid allowance. Only a three-page live smoke crawl was run in this build; do not infer production capacity from that test.
+9. Final subscription/cancellation/refund terms, privacy review, accessibility review and customer-approved launch copy. Existing agency-site terms are not assumed to cover a new SaaS subscription.
+10. Tier-specific feature gating needs a final product decision: the review currently exposes simulator/templates/saved-report comparison with the report; do not market their exclusivity as enforced paid-tier access yet.
+11. New product pages are intentionally `noindex` in this private build. Search/canonical/robots publication review is required at launch. Existing original pages are retained and not re-audited for all claims or external assets.
 
 Checkout is protected by independent environment gates: `BILLING_ENABLED`, `BILLING_REVIEW_COMPLETE`, `PLAN_LIMITS_APPROVED`, per-plan catalog approval, `ADVANCED_PLANS_READY` and the additional `LIVE_PAYMENTS_ENABLED` gate for live secret keys. **Do not toggle these to bypass unfinished work.** They default to false; there are no private keys in this package. The local static preview never executes private backend functions.
 
@@ -64,7 +77,7 @@ The simulator assumes selected available checks reach 100; it does not predict r
 
 ## Validation performed in this workspace
 
-- **21 passing automated tests**, including real execution of the migrations in isolated PGlite/PostgreSQL. Coverage includes free-credit idempotency/restoration, paid quota reservation, actual-page charging, domain limit, expired subscriptions, event idempotency, stale-job recovery, browser-role restrictions, and original-anchor month-end/leap-year credit windows.
+- **49 passing automated tests**, including real execution of the migrations in isolated PGlite/PostgreSQL. Coverage includes free-credit idempotency/restoration, paid quota reservation, the approved plan catalog matching the entitlement matrix and `plans.js`, scan reservation/refund, actual-page charging, domain limit, expired subscriptions, event idempotency, stale-job recovery, browser-role restrictions, original-anchor month-end/leap-year credit windows, workspace ownership scoping and finding verification.
 - **13 passing browser review checks**: annual amounts, 22 cards/four pillars, page drawer/search, simulator/reset, CSV/Markdown downloads, side-by-side fixture comparison, print visibility, original React navigation bridge, 390px mobile/no horizontal overflow, and no JavaScript exceptions.
 - Standalone offline review tested with external HTTPS requests blocked; product/dashboard/status views and sample comparison work without external requests.
 - Real three-page HTTPS crawl of aeogeosearch.com saved under `tests/live-crawl-result.json`. Much of that site is a JavaScript shell; the analyzer correctly leaves content checks unavailable. This is an initial-HTML smoke test, not a rendered-site quality certification.

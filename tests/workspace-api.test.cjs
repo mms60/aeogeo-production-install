@@ -9,7 +9,9 @@ const otherWebsiteId='44444444-4444-4444-8444-444444444444';
 const issueId='55555555-5555-4555-8555-555555555555';
 const otherIssueId='66666666-6666-4666-8666-666666666666';
 const findingId='77777777-7777-4777-8777-777777777777';
+const otherFindingId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const auditId='88888888-8888-4888-8888-888888888888';
+const otherAuditId='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const jobId='99999999-9999-4999-8999-999999999999';
 
 function fixture(){
@@ -17,14 +19,21 @@ function fixture(){
   {id:websiteId,owner_id:owner,name:'Sample site',url:'https://sample.example/',url_host:'sample.example',created_at:'2026-01-01T00:00:00Z',updated_at:'2026-01-01T00:00:00Z'},
   {id:otherWebsiteId,owner_id:otherOwner,name:'Other site',url:'https://other.example/',url_host:'other.example',created_at:'2026-01-02T00:00:00Z',updated_at:'2026-01-02T00:00:00Z'}
  ];
- const audits=[{id:auditId,website_id:websiteId,source:'geo_audit_free',source_job_id:jobId,overall_score:'60',pages_scanned:3,pillar_scores:[],created_at:'2026-01-03T00:00:00Z'}];
+ const audits=[
+  {id:auditId,website_id:websiteId,source:'geo_audit_free',source_job_id:jobId,overall_score:'60',pages_scanned:3,pillar_scores:[],created_at:'2026-01-03T00:00:00Z'},
+  {id:otherAuditId,website_id:otherWebsiteId,source:'geo_audit_free',source_job_id:null,overall_score:'40',pages_scanned:2,pillar_scores:[],created_at:'2026-01-03T00:00:00Z'}
+ ];
  const issues=[
   {id:issueId,website_id:websiteId,finding_id:findingId,title:'Fix entity markup',page_url:'https://sample.example/',evidence:{affectedPages:['https://sample.example/'],priority:'High'},severity:'high',explanation:'Evidence',recommended_correction:'Add sameAs.',recommended_tool:'knowledge_graph',status:'new',verification:'unverified',date_discovered:'2026-01-03T00:00:00Z',date_completed:null,updated_at:'2026-01-03T00:00:00Z'},
   {id:otherIssueId,website_id:otherWebsiteId,finding_id:null,title:'Other issue',page_url:null,evidence:{},severity:'low',explanation:'',recommended_correction:'',recommended_tool:null,status:'new',verification:'unverified',date_discovered:'2026-01-03T00:00:00Z',date_completed:null,updated_at:'2026-01-03T00:00:00Z'}
  ];
- const findings=[{id:findingId,audit_run_id:auditId,website_id:websiteId,title:'Fix entity markup',recommended_tool:'knowledge_graph'}];
+ const findings=[
+  {id:findingId,audit_run_id:auditId,website_id:websiteId,title:'Fix entity markup',recommended_tool:'knowledge_graph'},
+  {id:otherFindingId,audit_run_id:otherAuditId,website_id:otherWebsiteId,title:'Other finding',recommended_tool:null}
+ ];
  const activity=[{id:'activity-1',website_id:websiteId,actor:'scan',event_type:'audit.imported',payload:{score:60},created_at:'2026-01-03T00:00:00Z'}];
- return {websites,audits,issues,findings,activity,calls:[]};
+ const verificationRuns=[];
+ return {websites,audits,issues,findings,activity,verificationRuns,calls:[]};
 }
 
 function fakeDb(state){
@@ -36,6 +45,7 @@ function fakeDb(state){
     const ids=raw.slice(4,-1).split(',');
     if(!ids.includes(row[key]))return false;
    }else if(raw.startsWith('eq.')&&row[key]!==raw.slice(3))return false;
+   else if(raw.startsWith('lt.')&&!(String(row[key]||'')<raw.slice(3)))return false;
   }
   return true;
  };
@@ -51,7 +61,19 @@ function fakeDb(state){
    return state.audits.filter(row=>matches(row,params,['website_id','id']));
   }
   if(table==='findings'){
-   return state.findings.filter(row=>matches(row,params,['id']));
+   return state.findings.filter(row=>matches(row,params,['id','website_id']));
+  }
+  if(table==='verification_runs'&&opts.method==='POST'){
+   const row={id:'verification-'+(state.verificationRuns.length+1),created_at:'2026-01-05T00:00:00Z',status:'queued',...opts.body};
+   state.verificationRuns.push(row);return [row];
+  }
+  if(table==='verification_runs'&&opts.method==='PATCH'){
+   const rows=state.verificationRuns.filter(row=>matches(row,params,['id','issue_id','website_id','status','created_at','started_at']));
+   for(const row of rows)Object.assign(row,opts.body);
+   return rows;
+  }
+  if(table==='verification_runs'){
+   return state.verificationRuns.filter(row=>matches(row,params,['id','issue_id','website_id','status','created_at']));
   }
   if(table==='activity'&&opts.method==='POST'){
    const row={id:'activity-new',created_at:'2026-01-04T00:00:00Z',...opts.body};
@@ -112,6 +134,31 @@ test('website and issue views reject records owned by another account',async()=>
  assert.equal(JSON.parse(issue.body).code,'issue_not_found');
 });
 
+test('issue detail never returns a finding or audit linked to another website',async()=>{
+ const state=fixture();
+ state.issues[0].finding_id=otherFindingId;
+ const handler=createWorkspaceHandler({db:fakeDb(state),user,env:{APP_WORKSPACE_ENABLED:'true'}});
+ const response=await handler(event('issue',{id:issueId}));
+ assert.equal(response.statusCode,200);
+ const body=JSON.parse(response.body);
+ assert.equal(body.issue.id,issueId);
+ assert.equal(body.finding,null);
+ assert.equal(body.audit,null);
+});
+
+test('issue detail and status update never read or write another owner\'s issue',async()=>{
+ const state=fixture();
+ const handler=createWorkspaceHandler({db:fakeDb(state),user,env:{APP_WORKSPACE_ENABLED:'true'}});
+ const detail=await handler(event('issue',{id:otherIssueId}));
+ assert.equal(detail.statusCode,404);
+ const lookup=state.calls.find(call=>call.path.startsWith('issues?')&&call.path.includes('id=eq.'+otherIssueId));
+ assert.ok(lookup,'issue detail performs an issue lookup');
+ assert.match(lookup.path,/website_id=in\.\(/);
+ const update=await handler({httpMethod:'POST',queryStringParameters:{action:'issue-status'},body:JSON.stringify({id:otherIssueId,status:'completed'})});
+ assert.equal(update.statusCode,404);
+ assert.equal(state.issues.find(issue=>issue.id===otherIssueId).status,'new');
+});
+
 test('issue detail returns the linked existing tool and saved audit context',async()=>{
  const state=fixture();
  const handler=createWorkspaceHandler({db:fakeDb(state),user,env:{APP_WORKSPACE_ENABLED:'true'}});
@@ -139,6 +186,109 @@ test('issue lifecycle blocks unresolved completion and records a valid status ch
  assert.ok(updated.date_completed);
  const activity=state.activity.find(row=>row.event_type==='issue.status_changed');
  assert.deepEqual(activity.payload,{issueId,from:'new',to:'completed'});
+});
+
+test('verify-issue queues a scan for a completed owned issue and dispatches it',async()=>{
+ const state=fixture();
+ state.issues[0].status='completed';
+ state.issues[0].verification='pending';
+ let dispatched=null;
+ const handler=createWorkspaceHandler({
+  db:fakeDb(state),user,env:{APP_WORKSPACE_ENABLED:'true',URL:'https://example.test'},
+  fetchImpl:async(url,opts)=>{dispatched={url,opts};return {ok:true};},
+  sign:()=> 'test-signature',
+  now:()=>new Date('2026-01-06T00:00:00Z')
+ });
+ const response=await handler({httpMethod:'POST',queryStringParameters:{action:'verify-issue'},body:JSON.stringify({id:issueId})});
+ assert.equal(response.statusCode,202);
+ const body=JSON.parse(response.body);
+ assert.equal(body.run.status,'queued');
+ assert.equal(body.reused,false);
+ assert.equal(state.verificationRuns[0].issue_id,issueId);
+ assert.equal(state.issues[0].verification,'pending');
+ assert.ok(state.activity.some(row=>row.event_type==='verification.started'));
+ assert.equal(dispatched.url,'https://example.test/.netlify/functions/verify-issue-background');
+ assert.equal(dispatched.opts.headers['X-Verification-Signature'],'test-signature');
+});
+
+test('verify-issue requires a completed issue and returns an active run instead of duplicating',async()=>{
+ const state=fixture();
+ let dispatched=0;
+ const handler=createWorkspaceHandler({
+  db:fakeDb(state),user,env:{APP_WORKSPACE_ENABLED:'true',URL:'https://example.test'},
+  fetchImpl:async()=>{dispatched++;return {ok:true};},sign:()=> 'test-signature',
+  now:()=>new Date('2026-01-06T00:00:00Z')
+ });
+ const notComplete=await handler({httpMethod:'POST',queryStringParameters:{action:'verify-issue'},body:JSON.stringify({id:issueId})});
+ assert.equal(notComplete.statusCode,409);
+ assert.equal(JSON.parse(notComplete.body).code,'issue_not_completed');
+ assert.equal(state.verificationRuns.length,0);
+ state.issues[0].status='completed';
+ state.verificationRuns.push({id:'verification-existing',issue_id:issueId,website_id:websiteId,status:'running',created_at:'2026-01-05T23:50:00Z',started_at:'2026-01-05T23:50:00Z'});
+ const active=await handler({httpMethod:'POST',queryStringParameters:{action:'verify-issue'},body:JSON.stringify({id:issueId})});
+ assert.equal(active.statusCode,202);
+ const body=JSON.parse(active.body);
+ assert.equal(body.reused,true);
+ assert.equal(body.run.id,'verification-existing');
+ assert.equal(state.verificationRuns.length,1);
+ assert.equal(dispatched,0);
+});
+
+test('verify-issue replaces a stale queued run instead of leaving it stuck',async()=>{
+ const state=fixture();
+ state.issues[0].status='completed';
+ state.verificationRuns.push({id:'verification-stale',issue_id:issueId,website_id:websiteId,status:'queued',created_at:'2026-01-05T00:00:00Z'});
+ const handler=createWorkspaceHandler({
+  db:fakeDb(state),user,env:{APP_WORKSPACE_ENABLED:'true',URL:'https://example.test'},
+  fetchImpl:async()=>({ok:true}),sign:()=> 'test-signature',now:()=>new Date('2026-01-06T00:00:00Z')
+ });
+ const response=await handler({httpMethod:'POST',queryStringParameters:{action:'verify-issue'},body:JSON.stringify({id:issueId})});
+ assert.equal(response.statusCode,202);
+ assert.equal(JSON.parse(response.body).reused,false);
+ assert.equal(state.verificationRuns[0].status,'failed');
+ assert.equal(state.verificationRuns[1].status,'queued');
+});
+
+test('verify-issue clears pending verification when dispatch fails',async()=>{
+ const state=fixture();
+ state.issues[0].status='completed';
+ const handler=createWorkspaceHandler({
+  db:fakeDb(state),user,env:{APP_WORKSPACE_ENABLED:'true',URL:'https://example.test'},
+  fetchImpl:async()=>({ok:false}),sign:()=> 'test-signature',now:()=>new Date('2026-01-06T00:00:00Z')
+ });
+ const response=await handler({httpMethod:'POST',queryStringParameters:{action:'verify-issue'},body:JSON.stringify({id:issueId})});
+ assert.equal(response.statusCode,503);
+ assert.equal(JSON.parse(response.body).code,'verification_dispatch_failed');
+ assert.equal(state.verificationRuns[0].status,'failed');
+ assert.equal(state.issues[0].verification,'unverified');
+});
+
+test('verify-issue rejects another owner\'s issue without creating a run',async()=>{
+ const state=fixture();
+ const handler=createWorkspaceHandler({db:fakeDb(state),user,env:{APP_WORKSPACE_ENABLED:'true',URL:'https://example.test'},fetchImpl:async()=>({ok:true}),sign:()=> 'test-signature'});
+ const response=await handler({httpMethod:'POST',queryStringParameters:{action:'verify-issue'},body:JSON.stringify({id:otherIssueId})});
+ assert.equal(response.statusCode,404);
+ assert.equal(JSON.parse(response.body).code,'issue_not_found');
+ assert.equal(state.verificationRuns.length,0);
+});
+
+test('verified issues can move to resolved',async()=>{
+ const state=fixture();
+ state.issues[0].status='completed';
+ state.issues[0].verification='verified';
+ const handler=createWorkspaceHandler({db:fakeDb(state),user,env:{APP_WORKSPACE_ENABLED:'true'}});
+ const response=await handler({httpMethod:'POST',queryStringParameters:{action:'issue-status'},body:JSON.stringify({id:issueId,status:'resolved'})});
+ assert.equal(response.statusCode,200);
+ assert.equal(JSON.parse(response.body).issue.status,'resolved');
+});
+
+test('status updates stay closed until APP_WORKSPACE_ENABLED is true',async()=>{
+ let touched=false;
+ const handler=createWorkspaceHandler({db:async()=>{touched=true;throw Error('should not run');},user,env:{}});
+ const response=await handler({httpMethod:'POST',queryStringParameters:{action:'issue-status'},body:JSON.stringify({id:issueId,status:'completed'})});
+ assert.equal(response.statusCode,503);
+ assert.equal(JSON.parse(response.body).code,'workspace_disabled');
+ assert.equal(touched,false);
 });
 
 test('invalid status values are rejected before any database write',async()=>{

@@ -1,5 +1,5 @@
 'use strict';
-const {db:defaultDb,user:defaultUser,reply,UUID}=require('./lib/db');
+const {db:defaultDb,user:defaultUser,reply,UUID,signature}=require('./lib/db');
 const {workspaceEnabled,toolFor,canTransition,ISSUE_STATUSES}=require('./lib/workspace');
 
 const OPEN_STATUSES=new Set(['new','in_progress','needs_rechecking','reopened']);
@@ -8,6 +8,20 @@ const COMPLETED_STATUSES=new Set(['completed','resolved']);
 function numberOrNull(value){const n=Number(value);return Number.isFinite(n)?n:null;}
 function decorateIssue(issue){return {...issue,tool:toolFor(issue.recommended_tool)};}
 function ownerPath(table,userId,extra=''){return table+'?owner_id=eq.'+encodeURIComponent(userId)+extra;}
+async function ownedWebsites(database,userId){return database(ownerPath('websites',userId,'&select=id,name,url'));}
+async function ownedIssue(database,userId,id){
+  const websites=await ownedWebsites(database,userId);
+  if(!websites.length)return null;
+  const ids=websites.map(w=>w.id).join(',');
+  const [issue]=await database('issues?id=eq.'+encodeURIComponent(id)+'&website_id=in.('+ids+')&select=*');
+  if(!issue)return null;
+  const website=websites.find(w=>w.id===issue.website_id);
+  return website?{issue,website}:null;
+}
+function requestBody(event){
+  try{return JSON.parse(event.body||'{}');}
+  catch{throw Object.assign(new Error('Invalid request body.'),{status:400,code:'invalid_body'});}
+}
 
 async function importWorkspace(database,userId){
   try{
@@ -71,7 +85,7 @@ async function dashboardData(database,userId){
 async function websiteData(database,userId,id){
   if(!UUID.test(id||''))throw Object.assign(new Error('Invalid website ID.'),{status:400,code:'invalid_website'});
   await importWorkspace(database,userId);
-  const [website]=await database(ownerPath('websites',userId,'&id=eq.'+encodeURIComponent(id)+'&select=*'));
+  const [website]=await database(ownerPath('websites',userId,'&id=eq.'+encodeURIComponent(id)+'&select=id,name,url,url_host,created_at,updated_at'));
   if(!website)throw Object.assign(new Error('Website not found.'),{status:404,code:'website_not_found'});
   const [audits,issues,activity]=await Promise.all([
     database('audit_runs?website_id=eq.'+encodeURIComponent(id)+'&select=id,website_id,source,source_job_id,overall_score,pages_scanned,pillar_scores,created_at&order=created_at.desc&limit=50'),
@@ -96,30 +110,31 @@ async function websiteData(database,userId,id){
 
 async function issueData(database,userId,id){
   if(!UUID.test(id||''))throw Object.assign(new Error('Invalid issue ID.'),{status:400,code:'invalid_issue'});
-  const [issue]=await database('issues?id=eq.'+encodeURIComponent(id)+'&select=*');
-  if(!issue)throw Object.assign(new Error('Issue not found.'),{status:404,code:'issue_not_found'});
-  const [website]=await database(ownerPath('websites',userId,'&id=eq.'+encodeURIComponent(issue.website_id)+'&select=*'));
-  if(!website)throw Object.assign(new Error('Issue not found.'),{status:404,code:'issue_not_found'});
+  const found=await ownedIssue(database,userId,id);
+  if(!found)throw Object.assign(new Error('Issue not found.'),{status:404,code:'issue_not_found'});
+  const {issue,website}=found;
   let finding=null,audit=null;
   if(issue.finding_id){
-    [finding]=await database('findings?id=eq.'+encodeURIComponent(issue.finding_id)+'&select=*');
+    const findings=await database('findings?id=eq.'+encodeURIComponent(issue.finding_id)+'&website_id=eq.'+encodeURIComponent(website.id)+'&select=*');
+    finding=findings[0]||null;
     if(finding){
-      [audit]=await database('audit_runs?id=eq.'+encodeURIComponent(finding.audit_run_id)+'&select=id,website_id,source,source_job_id,overall_score,pages_scanned,created_at');
+      const audits=await database('audit_runs?id=eq.'+encodeURIComponent(finding.audit_run_id)+'&website_id=eq.'+encodeURIComponent(website.id)+'&select=id,website_id,source,source_job_id,overall_score,pages_scanned,created_at');
+      audit=audits[0]||null;
       if(audit)audit.overall_score=numberOrNull(audit.overall_score);
     }
   }
-  return {issue:decorateIssue(issue),website,finding,audit};
+  const [verificationRun]=await database('verification_runs?issue_id=eq.'+encodeURIComponent(issue.id)+'&website_id=eq.'+encodeURIComponent(website.id)+'&select=id,status,result,detail,error,created_at,started_at,finished_at&order=created_at.desc&limit=1');
+  return {issue:decorateIssue(issue),website,finding,audit,verificationRun:verificationRun||null};
 }
 
 async function updateIssue(database,userId,event){
-  let body;try{body=JSON.parse(event.body||'{}');}catch{throw Object.assign(new Error('Invalid request body.'),{status:400,code:'invalid_body'});}
+  const body=requestBody(event);
   const id=body.id,status=body.status;
   if(!UUID.test(id||''))throw Object.assign(new Error('Invalid issue ID.'),{status:400,code:'invalid_issue'});
   if(!ISSUE_STATUSES.includes(status))throw Object.assign(new Error('Invalid issue status.'),{status:400,code:'invalid_status'});
-  const [issue]=await database('issues?id=eq.'+encodeURIComponent(id)+'&select=*');
-  if(!issue)throw Object.assign(new Error('Issue not found.'),{status:404,code:'issue_not_found'});
-  const [website]=await database(ownerPath('websites',userId,'&id=eq.'+encodeURIComponent(issue.website_id)+'&select=id,name,url'));
-  if(!website)throw Object.assign(new Error('Issue not found.'),{status:404,code:'issue_not_found'});
+  const found=await ownedIssue(database,userId,id);
+  if(!found)throw Object.assign(new Error('Issue not found.'),{status:404,code:'issue_not_found'});
+  const {issue,website}=found;
   if(status==='resolved'&&issue.verification!=='verified'){
     throw Object.assign(new Error('Resolved requires a verified recheck. Complete the issue, then verify it with a later scan.'),{status:409,code:'verification_required'});
   }
@@ -131,7 +146,7 @@ async function updateIssue(database,userId,event){
   if(status==='completed'){patch.date_completed=new Date().toISOString();patch.verification='pending';}
   else if(status==='needs_rechecking'){patch.verification='pending';}
   else if(status==='reopened'){patch.date_completed=null;patch.verification='unverified';}
-  else if(status==='resolved'){patch.verification='verified';patch.last_verification_at=new Date().toISOString();}
+  else if(status==='resolved'){patch.verification='verified';patch.last_verification_at=issue.last_verification_at||new Date().toISOString();patch.date_completed=issue.date_completed||new Date().toISOString();}
   else{patch.verification='unverified';patch.date_completed=null;}
   const updated=await database('issues?id=eq.'+encodeURIComponent(id)+'&website_id=eq.'+encodeURIComponent(website.id),{
     method:'PATCH',headers:{Prefer:'return=representation'},body:patch
@@ -144,7 +159,92 @@ async function updateIssue(database,userId,event){
   return decorateIssue(updated[0]);
 }
 
-function createWorkspaceHandler({db=defaultDb,user=defaultUser,env=process.env}={}){
+function siteOrigin(env={}){
+  const raw=env.PUBLIC_SITE_URL||env.URL||'https://aeogeosearch.com';
+  try{
+    const u=new URL(raw);
+    if(u.protocol!=='https:'||u.username||u.password)throw Error();
+    return u.origin;
+  }catch{
+    throw Object.assign(new Error('The public site address is not configured correctly.'),{status:503,code:'site_configuration'});
+  }
+}
+
+async function verifyIssue(database,userId,event,{fetchImpl=fetch,sign=signature,env=process.env,now=()=>new Date()}={}){
+  const id=requestBody(event).id;
+  if(!UUID.test(id||''))throw Object.assign(new Error('Invalid issue ID.'),{status:400,code:'invalid_issue'});
+  const found=await ownedIssue(database,userId,id);
+  if(!found)throw Object.assign(new Error('Issue not found.'),{status:404,code:'issue_not_found'});
+  const {issue,website}=found;
+  if(!['completed','needs_rechecking'].includes(issue.status)){
+    throw Object.assign(new Error('Complete the action item before running verification.'),{status:409,code:'issue_not_completed'});
+  }
+  if(!issue.finding_id){
+    throw Object.assign(new Error('This action item has no linked finding to verify.'),{status:409,code:'verification_unavailable'});
+  }
+
+  const nowDate=now(),nowIso=nowDate.toISOString();
+  const queuedBefore=new Date(nowDate.getTime()-10*60*1000).toISOString();
+  const runningBefore=new Date(nowDate.getTime()-30*60*1000).toISOString();
+  await database('verification_runs?issue_id=eq.'+issue.id+'&status=eq.queued&created_at=lt.'+encodeURIComponent(queuedBefore),{
+    method:'PATCH',body:{status:'failed',error:'The verification scan did not finish.',finished_at:nowIso}
+  });
+  await database('verification_runs?issue_id=eq.'+issue.id+'&status=eq.running&started_at=lt.'+encodeURIComponent(runningBefore),{
+    method:'PATCH',body:{status:'failed',error:'The verification scan did not finish.',finished_at:nowIso}
+  });
+  const activeQuery='verification_runs?issue_id=eq.'+issue.id+'&status=in.(queued,running)&select=id,status,result,detail,error,created_at,started_at,finished_at&order=created_at.desc&limit=1';
+  const active=await database(activeQuery);
+  if(active.length)return {run:active[0],reused:true};
+
+  let run;
+  try{
+    [run]=await database('verification_runs',{
+      method:'POST',
+      headers:{Prefer:'return=representation'},
+      body:{issue_id:issue.id,website_id:website.id,status:'queued',detail:{pageUrl:issue.page_url||website.url,check:issue.title}}
+    });
+  }catch(error){
+    const existing=await database(activeQuery);
+    if(existing.length)return {run:existing[0],reused:true};
+    throw error;
+  }
+  if(!run)throw Object.assign(new Error('The verification scan could not be queued.'),{status:503,code:'verification_queue_failed'});
+
+  await database('issues?id=eq.'+issue.id+'&website_id=eq.'+website.id,{method:'PATCH',body:{verification:'pending'}});
+  try{
+    await database('activity',{
+      method:'POST',
+      body:{website_id:website.id,actor:'scan',event_type:'verification.started',payload:{issueId:issue.id,runId:run.id}}
+    });
+  }catch(error){
+    console.warn('Verification start activity not recorded',run.id,error.message);
+  }
+
+  const time=String(nowDate.getTime());
+  try{
+    const response=await fetchImpl(siteOrigin(env)+'/.netlify/functions/verify-issue-background',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-Verification-Time':time,'X-Verification-Signature':sign(run.id,time)},
+      body:JSON.stringify({id:run.id}),
+      signal:AbortSignal.timeout(15000)
+    });
+    if(!response?.ok)throw new Error('Dispatch failed');
+  }catch(error){
+    console.error('Verification dispatch failed',run.id,error.message);
+    try{
+      await database('verification_runs?id=eq.'+run.id+'&status=eq.queued',{
+        method:'PATCH',body:{status:'failed',error:'The verification scan could not start.',finished_at:now().toISOString()}
+      });
+      await database('issues?id=eq.'+issue.id+'&website_id=eq.'+website.id,{method:'PATCH',body:{verification:'unverified'}});
+    }catch(cleanupError){
+      console.error('Verification dispatch cleanup failed',run.id,cleanupError.message);
+    }
+    throw Object.assign(new Error('The verification scan could not start. Please retry.'),{status:503,code:'verification_dispatch_failed'});
+  }
+  return {run,reused:false};
+}
+
+function createWorkspaceHandler({db=defaultDb,user=defaultUser,env=process.env,fetchImpl=fetch,sign=signature,now=()=>new Date()}={}){
   return async event=>{
     try{
       if(!workspaceEnabled(env)){
@@ -160,6 +260,9 @@ function createWorkspaceHandler({db=defaultDb,user=defaultUser,env=process.env}=
         const issue=await updateIssue(db,u.id,event);
         return reply(200,{issue});
       }
+      if(method==='POST'&&action==='verify-issue'){
+        return reply(202,await verifyIssue(db,u.id,event,{fetchImpl,sign,env,now}));
+      }
       return reply(404,{error:'Unknown request.'});
     }catch(error){
       console.error('workspace-api',error.status||'internal',error.code||'request_failed');
@@ -174,3 +277,4 @@ exports.dashboardData=dashboardData;
 exports.websiteData=websiteData;
 exports.issueData=issueData;
 exports.updateIssue=updateIssue;
+exports.verifyIssue=verifyIssue;

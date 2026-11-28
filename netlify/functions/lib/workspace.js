@@ -4,8 +4,8 @@ const ISSUE_STATUSES = ['new','in_progress','completed','needs_rechecking','reso
 const ISSUE_TRANSITIONS = {
   new: ['in_progress','completed','reopened'],
   in_progress: ['new','completed','reopened'],
-  completed: ['needs_rechecking','reopened'],
-  needs_rechecking: ['completed','reopened'],
+  completed: ['needs_rechecking','resolved','reopened'],
+  needs_rechecking: ['completed','resolved','reopened'],
   resolved: ['reopened'],
   reopened: ['in_progress','completed']
 };

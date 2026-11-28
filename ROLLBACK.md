@@ -222,6 +222,8 @@ npm run release:check -- --expected "$(git rev-parse origin/main)"
 npm run smoke:postdeploy
 ```
 
+For the authenticated workspace dashboard and Action Center UI smoke, see [WORKSPACE-SMOKE-RUNBOOK.md](WORKSPACE-SMOKE-RUNBOOK.md). It requires a dedicated account and is read-only by default.
+
 ### Form notifications
 
 Netlify Forms notification recipients are configured in the Netlify UI under Forms → Submission notifications. The public API can list/delete forms and submissions but cannot manage notifications. A stored submission does not prove an email was sent; confirm a recipient exists and, after a labeled test submission, confirm receipt before relying on lead capture.

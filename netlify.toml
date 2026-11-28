@@ -57,6 +57,10 @@
 [functions."content-decay-scan-background"]
   timeout = 900
 
+# Workspace finding verification re-crawls the site in the background.
+[functions."verify-issue-background"]
+  timeout = 900
+
 # The paid report page is private: never cached, never indexed.
 [[headers]]
   for = "/content-decay/report/*"

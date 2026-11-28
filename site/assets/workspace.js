@@ -8,8 +8,8 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const OPEN_STATUSES=new Set(['new','in_progress','needs_rechecking','reopened']);
 const COMPLETED_STATUSES=new Set(['completed','resolved']);
 const STATUS_LABELS={new:'New',in_progress:'In progress',completed:'Completed',needs_rechecking:'Needs rechecking',resolved:'Resolved',reopened:'Reopened'};
-const VERIFICATION_LABELS={unverified:'Unverified',pending:'Pending recheck',verified:'Verified',failed:'Verification failed'};
-const TRANSITIONS={new:['in_progress','completed','reopened'],in_progress:['new','completed','reopened'],completed:['needs_rechecking','reopened'],needs_rechecking:['completed','reopened'],resolved:['reopened'],reopened:['in_progress','completed']};
+const VERIFICATION_LABELS={unverified:'Unverified',pending:'Pending recheck',verified:'Verified',failed:'Still detected'};
+const TRANSITIONS={new:['in_progress','completed','reopened'],in_progress:['new','completed','reopened'],completed:['needs_rechecking','resolved','reopened'],needs_rechecking:['completed','resolved','reopened'],resolved:['reopened'],reopened:['in_progress','completed']};
 let client;
 
 const getClient=()=>client||(client=window.supabase.createClient(supabaseURL,publicKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}));
@@ -55,6 +55,11 @@ function activityLabel(item){
  const payload=item.payload||{};
  if(item.event_type==='audit.imported')return 'Saved audit imported'+(payload.score!==null&&payload.score!==undefined?' · score '+esc(Math.round(Number(payload.score))):'');
  if(item.event_type==='issue.status_changed')return 'Action item moved to '+esc(statusLabel(payload.to));
+ if(item.event_type==='verification.started')return 'Verification scan started';
+ if(item.event_type==='verification.verified')return 'Fix verified';
+ if(item.event_type==='verification.still_present')return 'Verification still found the issue';
+ if(item.event_type==='verification.inconclusive')return 'Verification scan inconclusive';
+ if(item.event_type==='verification.failed')return 'Verification scan failed';
  return esc(String(item.event_type||'Workspace update').replace(/[._]/g,' '));
 }
 function activityList(items){
@@ -81,7 +86,7 @@ async function renderDashboard(){
  if(!data.websites.length){
   websites='<div class="workspace-empty"><h3>No website workspace yet</h3><p>Run your first GEO audit. Completed audits are imported automatically, and their findings become Action Center items.</p><a class="workspace-button" href="/geo-audit/run/">Open the audit tool →</a></div>';
  }else{
-  websites='<div class="workspace-websites">'+data.websites.map(w=>'<a class="workspace-website-card" href="#/website/'+esc(w.id)+'"><div class="workspace-website-head"><div><h2>'+esc(w.name)+'</h2><p>'+esc(w.url_host)+'</p></div><div class="workspace-website-score">'+esc(scoreText(w.latestAudit?.overall_score))+'<span class="workspace-note"> / 100</span></div></div><div class="workspace-website-meta"><span class="workspace-chip">'+esc(w.counts.open)+' open</span><span class="workspace-chip '+(w.counts.high?'warn':'')+'">'+esc(w.counts.high)+' high</span><span class="workspace-chip good">'+esc(w.counts.completed)+' completed</span><span class="workspace-chip">Last audit '+esc(dateText(w.latestAudit?.created_at))+'</span></div></a>').join('')+'</div>';
+  websites='<div class="workspace-websites">'+data.websites.map(w=>'<a class="workspace-website-card" href="#/website/'+esc(w.id)+'"><div class="workspace-website-head"><div><h2>'+esc(w.name)+'</h2>'+(w.url_host&&w.url_host!==w.name?'<p>'+esc(w.url_host)+'</p>':'')+'</div><div class="workspace-website-score">'+esc(scoreText(w.latestAudit?.overall_score))+'<span class="workspace-note"> / 100</span></div></div><div class="workspace-website-meta"><span class="workspace-chip">'+esc(w.counts.open)+' open</span><span class="workspace-chip '+(w.counts.high?'warn':'')+'">'+esc(w.counts.high)+' high</span><span class="workspace-chip good">'+esc(w.counts.completed)+' completed</span><span class="workspace-chip">Last audit '+esc(dateText(w.latestAudit?.created_at))+'</span></div></a>').join('')+'</div>';
  }
  const content=hero+statGrid+'<div class="workspace-grid"><section class="workspace-section"><div class="workspace-section-head"><h2>Your websites</h2><p>'+esc(data.websites.length)+' connected</p></div>'+websites+'</section><aside class="workspace-section"><div class="workspace-section-head"><h2>Recent activity</h2></div><div class="workspace-card">'+activityList(data.activity||[])+'</div><div class="workspace-card" style="margin-top:14px"><h3>What this view does</h3><p class="workspace-note">Audits stay in the existing audit tool. The workspace links every recommendation to the tool that owns the correction, so nothing is recreated here.</p><a class="workspace-button plain" href="/account/">Account and saved reports →</a></div></aside></div>';
  showApp(content,'<a href="#/">Workspace</a>');
@@ -95,23 +100,51 @@ async function renderWebsite(id){
  const latest=data.audits[0]||null,previous=data.audits[1]||null;
  const delta=latest&&previous&&latest.overall_score!==null&&latest.overall_score!==undefined&&previous.overall_score!==null&&previous.overall_score!==undefined?Math.round(Number(latest.overall_score)-Number(previous.overall_score)):null;
  const deltaText=delta===null?'':'<span class="workspace-chip '+(delta>=0?'good':'warn')+'">'+(delta>=0?'+':'')+delta+' vs previous</span>';
- const hero='<div class="workspace-hero"><div><p class="eyebrow">Website workspace</p><h1>'+esc(w.name)+'</h1><p>'+esc(w.url_host)+'</p><a class="workspace-url" href="'+esc(safeHTTP(w.url))+'" target="_blank" rel="noopener noreferrer">Visit website ↗</a></div><div class="workspace-score"><strong>'+esc(scoreText(latest?.overall_score))+'</strong><span>Latest score</span>'+deltaText+'</div></div>';
+ const hero='<div class="workspace-hero"><div><p class="eyebrow">Website workspace</p><h1>'+esc(w.name)+'</h1>'+(w.url_host&&w.url_host!==w.name?'<p>'+esc(w.url_host)+'</p>':'')+'<a class="workspace-url" href="'+esc(safeHTTP(w.url))+'" target="_blank" rel="noopener noreferrer">Visit website ↗</a></div><div class="workspace-score"><strong>'+esc(scoreText(latest?.overall_score))+'</strong><span>Latest score</span>'+deltaText+'</div></div>';
  const stats='<div class="workspace-stats">'+statCard(data.stats.open,'Open items')+statCard(data.stats.high,'High priority')+statCard(data.stats.completed,'Completed')+statCard(data.audits.length,'Saved audits')+'</div>';
  const content=hero+stats+'<div class="workspace-detail-grid"><div>'+issueBlock('Action Center',open,'No open Action Center items. Re-run an audit to look for new recommendations.')+(completed.length?issueBlock('Completed improvements',completed,''):'')+'<section class="workspace-section"><div class="workspace-section-head"><h2>Saved audits</h2><p>Historical comparison</p></div>'+auditRows(data.audits)+'</section></div><aside><section class="workspace-section"><div class="workspace-section-head"><h2>Recent activity</h2></div><div class="workspace-card">'+activityList((data.activity||[]).map(a=>({...a,website_name:w.name})))+'</div><div class="workspace-card" style="margin-top:14px"><h3>Need another view?</h3><p class="workspace-note">Open the full audit tool for page-level evidence, score breakdowns and the downloadable report.</p><a class="workspace-button secondary" href="/geo-audit/run/">Open audit tool →</a></div></section></aside></div>';
- showApp(content,'<a href="#/">Workspace</a><span aria-hidden="true">/</span><span>'+esc(w.name)+'</span>');
+ showApp(content,'<a href="#/">Workspace</a>');
 }
 
 async function renderIssue(id){
  const data=await api('issue',{query:'&id='+encodeURIComponent(id)});
  const issue=data.issue,website=data.website;
  const tool=issue.tool||{label:'GEO Content Checker',href:'/tools/geo-content-checker/'};
- const transitions=TRANSITIONS[issue.status]||[];
+ const run=data.verificationRun;
+ const runActive=Boolean(run&&['queued','running'].includes(run.status));
+ const runStartedAt=run?.started_at||run?.created_at;
+ const runAge=runStartedAt?Date.now()-Date.parse(runStartedAt):NaN;
+ const runStale=Boolean(runActive&&Number.isFinite(runAge)&&runAge>(run.status==='running'?30:10)*60*1000);
+ const transitions=(TRANSITIONS[issue.status]||[]).filter(status=>status!=='resolved'||issue.verification==='verified');
+ const canVerify=['completed','needs_rechecking'].includes(issue.status)&&issue.verification!=='verified'&&(!runActive||runStale);
+ const verificationCopy=runActive?
+   (runStale?'The scan is taking longer than expected. You can retry.':'Verification scan running. This can take a few minutes.'):
+   issue.verification==='verified'?'Verified fixed '+dateTimeText(issue.last_verification_at||run?.finished_at)+'. You can now mark this resolved.':
+   issue.verification==='failed'||run?.result==='still_present'?'Still detected '+dateTimeText(issue.last_verification_at||run?.finished_at)+'. Review the page and verify again.':
+   run?.status==='failed'?'Verification scan could not complete. You can retry.':
+   run?.result==='inconclusive'?'The scan could not confirm this item. Review the page and verify again.':
+   (['completed','needs_rechecking'].includes(issue.status)?'No verification scan has run yet.':'Complete the item first, then run verification.');
+ const verificationTone=issue.verification==='failed'||run?.result==='still_present'?' error':'';
+ const verificationBlock='<p class="workspace-message'+verificationTone+'" id="issue-verification" role="status">'+esc(verificationCopy)+'</p>'+(canVerify?'<button class="workspace-button secondary" id="issue-verify" type="button">'+(runStale?'Retry verification':'Verify fix')+'</button>':'')+(runActive&&!runStale?'<button class="workspace-button secondary" type="button" disabled>Verification running…</button>':'');
  const pages=Array.isArray(issue.evidence?.affectedPages)?issue.evidence.affectedPages:[];
  const reportLink=data.audit?.source_job_id?'<a class="workspace-link-button secondary" href="/geo-audit/run/?report='+encodeURIComponent(data.audit.source_job_id)+'">Open saved audit →</a>':'';
  const statusForm=transitions.length?'<form class="workspace-form" id="issue-status-form"><label for="issue-status">Update status<select id="issue-status" name="status"><option value="">Choose next status…</option>'+transitions.map(s=>'<option value="'+esc(s)+'">'+esc(statusLabel(s))+'</option>').join('')+'</select></label><button class="workspace-button" type="submit">Save status</button></form>':'<p class="workspace-note">This item has no available status transition.</p>';
- const content='<div class="workspace-detail"><p class="eyebrow">Action Center</p><h1>'+esc(issue.title)+'</h1><div class="workspace-website-meta"><span class="workspace-severity '+esc(issue.severity)+'">'+esc(issue.severity)+'</span><span class="workspace-status '+esc(issue.status)+'">'+esc(statusLabel(issue.status))+'</span><span class="workspace-chip">'+esc(verificationLabel(issue.verification))+'</span></div><div class="workspace-detail-grid" style="margin-top:24px"><div><div class="workspace-detail-block"><h2>Why this matters</h2><p>'+esc(issue.explanation||'Review the audit evidence before changing the page.')+'</p></div><div class="workspace-detail-block"><h2>Recommended correction</h2><div class="workspace-card"><p>'+esc(issue.recommended_correction||'Open the linked tool to review the recommendation.')+'</p><div class="workspace-website-meta"><a class="workspace-button" href="'+esc(tool.href)+'" target="_blank" rel="noopener noreferrer">Open '+esc(tool.label)+' →</a>'+reportLink+'</div></div></div><div class="workspace-detail-block"><h2>Evidence</h2><p class="workspace-note">Imported from the saved audit. Confirm the page still matches this evidence before editing.</p>'+(pages.length?'<ul class="workspace-evidence">'+pages.slice(0,20).map(page=>'<li><a href="'+esc(safeHTTP(page))+'" target="_blank" rel="noopener noreferrer">'+esc(pageText(page))+'</a></li>').join('')+'</ul>':'<p class="workspace-note">No page-specific evidence was recorded for this recommendation.</p>')+(issue.evidence?.priority?'<p class="workspace-note">Audit priority: '+esc(issue.evidence.priority)+'</p>':'')+'</div></div><aside><div class="workspace-card"><h3>Item details</h3><dl class="workspace-kv"><dt>Website</dt><dd><a href="#/website/'+esc(website.id)+'">'+esc(website.name)+'</a></dd><dt>Affected page</dt><dd>'+esc(pageText(issue.page_url))+'</dd><dt>Discovered</dt><dd>'+esc(dateText(issue.date_discovered))+'</dd><dt>Completed</dt><dd>'+esc(dateText(issue.date_completed))+'</dd><dt>Verification</dt><dd>'+esc(verificationLabel(issue.verification))+'</dd><dt>Last updated</dt><dd>'+esc(dateTimeText(issue.updated_at))+'</dd></dl></div><div class="workspace-card" style="margin-top:14px"><h3>Status</h3><p class="workspace-note">Completed items become “needs rechecking”. A later verified scan is required before an item can be marked resolved.</p>'+statusForm+'<p class="workspace-message" id="issue-message" role="status" aria-live="polite" hidden></p></div><div class="workspace-card" style="margin-top:14px"><h3>Keep the work moving</h3><p class="workspace-note">Use the linked tool for the correction, then return here to record the outcome.</p><a class="workspace-button secondary" href="#/website/'+esc(website.id)+'">Back to website →</a></div></aside></div></div>';
+ const content='<div class="workspace-detail"><p class="eyebrow">Action Center</p><h1>'+esc(issue.title)+'</h1><div class="workspace-website-meta"><span class="workspace-severity '+esc(issue.severity)+'">'+esc(issue.severity)+'</span><span class="workspace-status '+esc(issue.status)+'">'+esc(statusLabel(issue.status))+'</span><span class="workspace-chip">'+esc(verificationLabel(issue.verification))+'</span></div><div class="workspace-detail-grid" style="margin-top:24px"><div><div class="workspace-detail-block"><h2>Why this matters</h2><p>'+esc(issue.explanation||'Review the audit evidence before changing the page.')+'</p></div><div class="workspace-detail-block"><h2>Recommended correction</h2><div class="workspace-card"><p>'+esc(issue.recommended_correction||'Open the linked tool to review the recommendation.')+'</p><div class="workspace-website-meta"><a class="workspace-button" href="'+esc(tool.href)+'" target="_blank" rel="noopener noreferrer">Open '+esc(tool.label)+' →</a>'+reportLink+'</div></div></div><div class="workspace-detail-block"><h2>Evidence</h2><p class="workspace-note">Imported from the saved audit. Confirm the page still matches this evidence before editing.</p>'+(pages.length?'<ul class="workspace-evidence">'+pages.slice(0,20).map(page=>'<li><a href="'+esc(safeHTTP(page))+'" target="_blank" rel="noopener noreferrer">'+esc(pageText(page))+'</a></li>').join('')+'</ul>':'<p class="workspace-note">No page-specific evidence was recorded for this recommendation.</p>')+(issue.evidence?.priority?'<p class="workspace-note">Audit priority: '+esc(issue.evidence.priority)+'</p>':'')+'</div></div><aside><div class="workspace-card"><h3>Item details</h3><dl class="workspace-kv"><dt>Website</dt><dd><a href="#/website/'+esc(website.id)+'">'+esc(website.name)+'</a></dd><dt>Affected page</dt><dd>'+esc(pageText(issue.page_url))+'</dd><dt>Discovered</dt><dd>'+esc(dateText(issue.date_discovered))+'</dd><dt>Completed</dt><dd>'+esc(dateText(issue.date_completed))+'</dd><dt>Verification</dt><dd>'+esc(verificationLabel(issue.verification))+'</dd><dt>Last updated</dt><dd>'+esc(dateTimeText(issue.updated_at))+'</dd></dl></div><div class="workspace-card" style="margin-top:14px"><h3>Status</h3><p class="workspace-note">Complete the item, then run a verification scan. “Resolved” becomes available only after the scan confirms the finding is gone.</p>'+verificationBlock+statusForm+'<p class="workspace-message" id="issue-message" role="status" aria-live="polite" hidden></p></div><div class="workspace-card" style="margin-top:14px"><h3>Keep the work moving</h3><p class="workspace-note">Use the linked tool for the correction, then return here to record the outcome.</p><a class="workspace-button secondary" href="#/website/'+esc(website.id)+'">Back to website →</a></div></aside></div></div>';
  showApp(content,'<a href="#/">Workspace</a><span aria-hidden="true">/</span><a href="#/website/'+esc(website.id)+'">'+esc(website.name)+'</a><span aria-hidden="true">/</span><span>Action item</span>');
  const form=$('issue-status-form');
+ $('issue-verify')?.addEventListener('click',async event=>{
+  const button=event.currentTarget,message=$('issue-message');
+  button.disabled=true;
+  if(message)message.hidden=true;
+  try{
+   await api('verify-issue',{body:{id:issue.id}});
+   await renderIssue(issue.id);
+   waitForVerification(issue.id);
+  }catch(error){
+   if(message){message.hidden=false;message.className='workspace-message error';message.textContent=error.message;}
+   button.disabled=false;
+  }
+ });
  form?.addEventListener('submit',async event=>{
   event.preventDefault();
   const select=$('issue-status'),message=$('issue-message'),button=form.querySelector('button');
@@ -126,6 +159,20 @@ async function renderIssue(id){
    message.hidden=false;message.className='workspace-message error';message.textContent=error.message;button.disabled=false;
   }
  });
+}
+
+async function waitForVerification(id){
+ const expected='#/issue/'+id;
+ for(let attempt=0;attempt<120;attempt++){
+  await new Promise(resolve=>setTimeout(resolve,5000));
+  if(location.hash!==expected)return;
+  try{
+   const data=await api('issue',{query:'&id='+encodeURIComponent(id)});
+   const run=data.verificationRun;
+   if(!run||!['queued','running'].includes(run.status)){await renderIssue(id);return;}
+  }catch{return;}
+ }
+ if(location.hash===expected)await renderIssue(id);
 }
 
 async function route(){
