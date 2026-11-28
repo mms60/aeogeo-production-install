@@ -208,6 +208,40 @@ test('configured runner receives a signed dispatch for each queued scan',async t
   }
 });
 
+test('queued scans dispatch to the built-in runner when no endpoint is configured',async t=>{
+  const secret='u'.repeat(40);
+  const previous=process.env.ENTITY_SIGNING_SECRET;
+  process.env.ENTITY_SIGNING_SECRET=secret;
+  const calls=[];
+  try{
+    const fetchImpl=async(url,options)=>{calls.push({url,options});return {ok:true,status:202};};
+    const result=await run(state(),{env:{APP_WORKSPACE_ENABLED:'true',MONITORING_ENABLED:'true',URL:'https://aegeosearch.com'},fetchImpl});
+    assert.equal(result.body.queued,2);
+    assert.equal(result.body.dispatched,2);
+    assert.equal(calls.length,2);
+    assert.equal(calls[0].url,'https://aegeosearch.com/.netlify/functions/run-scan-background');
+    const body=JSON.parse(calls[0].options.body);
+    assert.equal(body.id,'scan-1');
+    const stamp=calls[0].options.headers['x-monitor-time'];
+    const expected=crypto.createHmac('sha256',secret).update(body.id+':'+stamp).digest('hex');
+    assert.equal(calls[0].options.headers['x-monitor-signature'],expected);
+  }finally{
+    if(previous===undefined)delete process.env.ENTITY_SIGNING_SECRET;
+    else process.env.ENTITY_SIGNING_SECRET=previous;
+  }
+});
+
+test('a branch deploy dispatches to its own runner, not production',async t=>{
+  const {scanEndpoint}=require('../netlify/functions/schedule-monitor');
+  assert.equal(
+    scanEndpoint({DEPLOY_PRIME_URL:'https://deploy-preview-42--aeogeo.netlify.app',URL:'https://aegeosearch.com'}),
+    'https://deploy-preview-42--aeogeo.netlify.app/.netlify/functions/run-scan-background'
+  );
+  assert.equal(scanEndpoint({MONITOR_SCAN_ENDPOINT:'https://runner.example/monitor',URL:'https://aegeosearch.com'}),'https://runner.example/monitor');
+  assert.equal(scanEndpoint({URL:'http://aegeosearch.com'}),null);
+  assert.equal(scanEndpoint({}),null);
+});
+
 test('an http runner endpoint is never used for signed dispatch',async t=>{
   const calls=[];
   const fetchImpl=async(url)=>{calls.push(url);return {ok:true};};

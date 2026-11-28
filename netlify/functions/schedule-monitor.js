@@ -12,6 +12,8 @@ const {dueWebsites,periodDay,scanLockKey,MAX_USERS_PER_RUN,MAX_SCANS_PER_RUN}=re
 const STALE_QUEUED_MS=2*60*60*1000;
 const STALE_RUNNING_MS=6*60*60*1000;
 
+const RUNNER_PATH='/.netlify/functions/run-scan-background';
+
 function httpsEndpoint(value){
   try{
     const url=new URL(String(value||''));
@@ -19,6 +21,25 @@ function httpsEndpoint(value){
   }catch{
     return null;
   }
+}
+
+// Where queued scans are sent. An explicit MONITOR_SCAN_ENDPOINT still wins, so a
+// separate runner can be used. Otherwise dispatch to this deploy's own runner:
+// a scheduled invocation has no request origin, and DEPLOY_PRIME_URL keeps a
+// branch deploy on its own code instead of the production function.
+function scanEndpoint(env){
+  const explicit=httpsEndpoint(env.MONITOR_SCAN_ENDPOINT);
+  if(explicit)return explicit;
+  for(const base of [env.DEPLOY_PRIME_URL,env.URL]){
+    const origin=httpsEndpoint(base);
+    if(!origin)continue;
+    try{
+      const url=new URL(origin);
+      if(url.pathname!=='/')continue;
+      return new URL(RUNNER_PATH,url.origin).toString();
+    }catch{}
+  }
+  return null;
 }
 
 async function dispatchScan(scanId,{endpoint,fetchImpl,time,sign,env}){
@@ -43,7 +64,7 @@ function createScheduleMonitorHandler({db=defaultDb,now=()=>new Date(),fetchImpl
     // scheduling scans before a runner exists would only queue work that expires.
     if(env.APP_WORKSPACE_ENABLED!=='true'||env.MONITORING_ENABLED!=='true')return reply(200,{ok:true,active:false});
     const nowDate=now(),nowIso=nowDate.toISOString(),day=periodDay(nowDate);
-    const endpoint=httpsEndpoint(env.MONITOR_SCAN_ENDPOINT);
+    const endpoint=scanEndpoint(env);
 
     let subscriptions,catalog;
     try{
@@ -139,3 +160,4 @@ function createScheduleMonitorHandler({db=defaultDb,now=()=>new Date(),fetchImpl
 exports.handler=createScheduleMonitorHandler();
 exports.createScheduleMonitorHandler=createScheduleMonitorHandler;
 exports.dispatchScan=dispatchScan;
+exports.scanEndpoint=scanEndpoint;
