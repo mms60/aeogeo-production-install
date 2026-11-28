@@ -167,6 +167,11 @@
 /content-order/  /content-order/index.html  200
 /content-review/ /content-review/index.html 200
 
+# Private website workspace. The dashboard renders the website and issue views.
+/app               /app/dashboard/             301
+/app/              /app/dashboard/             301
+/app/dashboard     /app/dashboard/index.html   200
+/app/dashboard/    /app/dashboard/index.html   200
 
 
 # Canonical host: single hop from http(s)://www to the apex domain

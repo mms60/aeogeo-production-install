@@ -14,6 +14,12 @@
     Cache-Control = "no-store"
     Referrer-Policy = "no-referrer"
 [[headers]]
+  for = "/app/*"
+  [headers.values]
+    Cache-Control = "no-store"
+    Referrer-Policy = "no-referrer"
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+[[headers]]
   for = "/auth/*"
   [headers.values]
     Cache-Control = "no-store"
