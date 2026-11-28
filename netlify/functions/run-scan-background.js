@@ -11,6 +11,7 @@
 // reservation, the scan fails with the reason the database returned.
 const {db:defaultDb,reply,verifySignature:defaultVerifySignature,UUID}=require('./lib/db');
 const {crawlSite:defaultCrawl}=require('./lib/audit-engine');
+const {subscriptionBillingMode}=require('./lib/plans');
 const {
   PAGE_LIMIT,
   allowanceText,
@@ -88,8 +89,8 @@ function createScanHandler({
       if(!website)throw new Error('The monitored website is unavailable.');
 
       // geo_reserve_job only honours a subscription whose billing_mode matches the
-      // one it is asked to reserve in. Use the mode recorded on the row, so a
-      // test-mode subscription is not refused as if it were a live one.
+      // one it is asked to reserve in. The subscription row is the single source of
+      // truth, shared with start-audit, so both paths treat a test-mode account alike.
       const [subscription]=await db('geo_subscriptions?user_id=eq.'+encodeURIComponent(website.owner_id)+'&select=billing_mode&limit=1');
 
       // request_id is unique per user, and the scan id is already a UUID: a
@@ -102,7 +103,7 @@ function createScanHandler({
           p_url:website.url,
           p_host:website.url_host,
           p_pages:PAGE_LIMIT,
-          p_billing_mode:subscription?.billing_mode==='test'?'test':'live',
+          p_billing_mode:subscriptionBillingMode(subscription),
           p_scan:true
         }
       });

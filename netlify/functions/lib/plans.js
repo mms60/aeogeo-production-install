@@ -12,6 +12,10 @@ function emailIn(name,email=''){return (process.env[name]||'').split(',').map(v=
 function testBillingAllowed(email=''){return emailIn('BILLING_TEST_EMAILS',email);}
 function billingAdmin(email=''){return emailIn('BILLING_ADMIN_EMAILS',email);}
 function billingMode(){return stripeKeyMode();}
+// geo_reserve_job only honours a subscription whose billing_mode matches the mode
+// it is asked to reserve in. Every reservation path reads the mode recorded on the
+// subscription row, so a test-mode account behaves the same for audits and scans.
+function subscriptionBillingMode(subscription){return subscription?.billing_mode==='test'?'test':'live';}
 function sandboxCheckout(plan,email){return process.env.BILLING_TEST_ENABLED==='true'&&billingMode()==='test'&&plan==='starter'&&testBillingAllowed(email);}
 function billingReady(plan='starter',email=''){
  // Controlled sandbox testing is separate from approval to collect real money.
@@ -31,4 +35,4 @@ function billingReady(plan='starter',email=''){
  return null;
 }
 function publicPlans(){return Object.fromEntries(Object.entries(PLANS).map(([id,p])=>[id,{...p,...(p.provisional?{monthlyPages:null,pagesPerAudit:null,limitsPending:true}:{limitsPending:false})}]));}
-module.exports={PLANS,PRICE_KEYS,priceID,priceLookupKey,fromPrice,fromLookupKey,billingReady,publicPlans,testBillingAllowed,billingAdmin,billingMode,sandboxCheckout};
+module.exports={PLANS,PRICE_KEYS,priceID,priceLookupKey,fromPrice,fromLookupKey,billingReady,publicPlans,testBillingAllowed,billingAdmin,billingMode,subscriptionBillingMode,sandboxCheckout};

@@ -198,6 +198,49 @@ test('a billing reconciliation failure cannot reserve or consume an audit',async
  }finally{global.fetch=oldFetch;for(const k of keys){if(old[k]===undefined)delete process.env[k];else process.env[k]=old[k];}}
 });
 
+test('start-audit reserves in the billing mode recorded on the subscription row',async()=>{
+ const oldFetch=global.fetch,keys=['SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY','STRIPE_SECRET_KEY','BILLING_TEST_EMAILS'];
+ const old=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
+ const uid=crypto.randomUUID();
+ try{
+  // The server key is a live one; only the subscription row says test.
+  Object.assign(process.env,{SUPABASE_URL:'https://fixture.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'unit-only-not-a-key',STRIPE_SECRET_KEY:'sk_live_unit_not_real',BILLING_TEST_EMAILS:'owner@example.com'});
+  const reserved=[];
+  global.fetch=async (url,opts)=>{
+   const s=String(url);
+   if(s.includes('/auth/v1/user'))return Response.json({id:uid,email:'owner@example.com',email_confirmed_at:new Date().toISOString()});
+   if(s.includes('/rest/v1/geo_subscriptions'))return Response.json([{subscription_id:'sub_row',billing_mode:'test'}]);
+   if(s.includes('rpc/geo_reserve_job')){reserved.push(JSON.parse(opts.body));return Response.json({allowed:true,id:crypto.randomUUID(),status:'completed',page_limit:25});}
+   throw Error('Unexpected request '+s);
+  };
+  const out=await require('../netlify/functions/start-audit').handler({httpMethod:'POST',headers:{authorization:'Bearer fixture'},body:JSON.stringify({url:'https://example.com/',pages:25,requestId:crypto.randomUUID()})});
+  assert.equal(out.statusCode,202);
+  assert.equal(reserved.length,1);
+  assert.equal(reserved[0].p_billing_mode,'test');
+ }finally{global.fetch=oldFetch;for(const k of keys){if(old[k]===undefined)delete process.env[k];else process.env[k]=old[k];}}
+});
+
+test('start-audit reserves a live subscription as live even when the server key is a test key',async()=>{
+ const oldFetch=global.fetch,keys=['SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY','STRIPE_SECRET_KEY','BILLING_TEST_EMAILS'];
+ const old=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
+ const uid=crypto.randomUUID();
+ try{
+  Object.assign(process.env,{SUPABASE_URL:'https://fixture.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'unit-only-not-a-key',STRIPE_SECRET_KEY:'sk_test_unit_not_real',BILLING_TEST_EMAILS:'owner@example.com'});
+  const reserved=[];
+  global.fetch=async (url,opts)=>{
+   const s=String(url);
+   if(s.includes('/auth/v1/user'))return Response.json({id:uid,email:'owner@example.com',email_confirmed_at:new Date().toISOString()});
+   if(s.includes('/rest/v1/geo_subscriptions'))return Response.json([{subscription_id:'sub_row',billing_mode:'live'}]);
+   if(s.includes('rpc/geo_reserve_job')){reserved.push(JSON.parse(opts.body));return Response.json({allowed:true,id:crypto.randomUUID(),status:'completed',page_limit:25});}
+   throw Error('Unexpected request '+s);
+  };
+  const out=await require('../netlify/functions/start-audit').handler({httpMethod:'POST',headers:{authorization:'Bearer fixture'},body:JSON.stringify({url:'https://example.com/',pages:25,requestId:crypto.randomUUID()})});
+  assert.equal(out.statusCode,202);
+  assert.equal(reserved.length,1);
+  assert.equal(reserved[0].p_billing_mode,'live');
+ }finally{global.fetch=oldFetch;for(const k of keys){if(old[k]===undefined)delete process.env[k];else process.env[k]=old[k];}}
+});
+
 test('background worker rejects non-hex signatures safely instead of throwing a length error',()=>{
  const {verifySignature}=require('../netlify/functions/lib/db');assert.equal(verifySignature(crypto.randomUUID(),String(Date.now()),'z'.repeat(64)),false);
 });
