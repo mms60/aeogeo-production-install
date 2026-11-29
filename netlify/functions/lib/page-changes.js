@@ -1,0 +1,98 @@
+'use strict';
+// Page-level content change detection (Priority 2 of the build document).
+//
+// The monitoring scan already fetches and parses each page through the audit
+// crawler. This module turns the HTML it already has into one comparable row per
+// page and compares two scans, so "new, updated and removed pages" needs no
+// second crawl and stores no customer copy — only a hash of the page's own
+// visible text.
+//
+// Absence is only evidence when the crawl was complete. A page can be missing
+// from a run because of the page limit, a deadline, a robots or non-HTML skip,
+// or a sitemap that changed: none of those mean the page was removed, so
+// additions and removals are only reported when the crawl that lacked the page
+// finished with full coverage.
+
+const crypto = require('node:crypto');
+const cheerio = require('cheerio');
+
+// One scan must never write an unbounded number of rows (the crawl ceiling is 25).
+const MAX_PAGE_ROWS = 400;
+const STRIP = 'script,style,noscript,template,svg,iframe,canvas';
+
+function normalizeUrl(value) {
+  try {
+    const url = new URL(String(value));
+    url.hash = '';
+    return url.href.replace(/\/$/, '');
+  } catch {
+    return String(value || '').replace(/\/$/, '');
+  }
+}
+
+// One parse per page: title and visible text both come from the same document.
+function snapshotFor({html, url} = {}) {
+  if (!html || !url) return null;
+  const $ = cheerio.load(String(html));
+  $(STRIP).remove();
+  const body = $('body').length ? $('body') : $('html');
+  const text = body.text().replace(/\s+/g, ' ').trim();
+  const title = ($('title').first().text() || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  const hash = crypto.createHash('md5').update(title + '\n' + text).digest('hex');
+  return {
+    url: normalizeUrl(url),
+    content_hash: hash,
+    title: title || null,
+    word_count: text ? text.split(' ').filter(Boolean).length : 0
+  };
+}
+
+// `complete` describes the scan that produced `current`; `previousComplete`
+// describes the scan that produced `previous`. A missing flag means "unknown
+// coverage", which is treated as incomplete for additions and removals.
+function changePlan({current = [], previous = [], complete = false, previousComplete = false} = {}) {
+  const now = new Map();
+  for (const page of Array.isArray(current) ? current : []) {
+    if (page?.url) now.set(normalizeUrl(page.url), page);
+  }
+  const before = new Map();
+  for (const page of Array.isArray(previous) ? previous : []) {
+    if (page?.url) before.set(normalizeUrl(page.url), page);
+  }
+
+  const added = [];
+  const updated = [];
+  let unchanged = 0;
+  for (const [url, page] of now) {
+    const old = before.get(url);
+    if (!old) {
+      // Without a complete previous crawl the page may simply not have been
+      // reached last time, so it is not "new".
+      if (previousComplete) added.push(url);
+      continue;
+    }
+    if (old.content_hash !== page.content_hash) updated.push(url);
+    else unchanged += 1;
+  }
+
+  const removed = [];
+  if (complete) {
+    for (const url of before.keys()) if (!now.has(url)) removed.push(url);
+  }
+
+  return {
+    added: added.sort(),
+    updated: updated.sort(),
+    removed: removed.sort(),
+    unchanged,
+    complete: Boolean(complete),
+    previousComplete: Boolean(previousComplete)
+  };
+}
+
+module.exports = {
+  MAX_PAGE_ROWS,
+  normalizeUrl,
+  snapshotFor,
+  changePlan
+};

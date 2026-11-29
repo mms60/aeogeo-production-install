@@ -3,6 +3,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const {createScanHandler}=require('../netlify/functions/run-scan-background');
 const {fingerprintForFix}=require('../netlify/functions/lib/verification');
 const {resultRows,comparisonRow,allowanceText,pageLimitFor}=require('../netlify/functions/lib/scan-runner');
+const {snapshotFor}=require('../netlify/functions/lib/page-changes');
 
 const now=new Date('2026-11-28T12:00:00Z');
 const owner='11111111-1111-4111-8111-111111111111';
@@ -84,6 +85,7 @@ function baseState(overrides={}){
       scan_results:overrides.scan_results||[],
       scan_comparisons:[],
       scan_decay:overrides.scan_decay||[],
+      scan_pages:overrides.scan_pages||[],
       findings:overrides.findings||[],
       issues:overrides.issues||[],
       activity:[]
@@ -351,6 +353,89 @@ test('a decay failure does not fail a scan that already paid for its pages',asyn
   assert.equal(body.decay,null);
   assert.equal(state.finishCalls.length,1,'the reservation is still closed');
   assert.ok(state.tables.activity.some(row=>row.event_type==='scan_decay_failed'));
+});
+
+// Page HTML for the change pass. Same URL, different text is an update.
+function pageHtml(title,text){return '<html><head><title>'+title+'</title></head><body><p>'+text+'</p></body></html>';}
+function pagesCrawl(pages,{partial=false}={}){
+  return async(url,options)=>{
+    for(const page of pages)options.onPageHtml(page.html,page.url);
+    return {score:80,pageCount:pages.length,target:url,partial,fixes:[]};
+  };
+}
+const homePage={url:'https://sample.example/',html:pageHtml('Home','We clean offices.')};
+const servicesPage={url:'https://sample.example/services',html:pageHtml('Services','Old service copy.')};
+const oldPage={url:'https://sample.example/old',html:pageHtml('Old','Retired page.')};
+
+test('a baseline scan stores page hashes and reports no changes',async()=>{
+  const state=baseState();
+  const {handler}=handlerFor(state,{crawl:pagesCrawl([homePage,servicesPage])});
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.status,'done');
+  assert.deepEqual(body.pageChanges,{pages:2,added:0,updated:0,removed:0,unchanged:0,complete:true});
+  const rows=state.tables.scan_pages.filter(row=>row.scan_id===scanId);
+  assert.equal(rows.length,2);
+  assert.ok(rows.every(row=>row.website_id===site&&row.content_hash&&row.word_count>0));
+  assert.ok(state.tables.activity.some(row=>row.event_type==='scan_page_changes'));
+});
+
+test('a later complete scan reports added, updated and removed pages',async()=>{
+  const previous=baseState({
+    scans:[
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01',crawl_complete:true},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    scan_pages:[homePage,servicesPage,oldPage].map(page=>({...snapshotFor(page),scan_id:previousId,website_id:site}))
+  });
+  const {handler}=handlerFor(previous,{
+    crawl:pagesCrawl([
+      homePage,
+      {url:servicesPage.url,html:pageHtml('Services','New service copy.')},
+      {url:'https://sample.example/pricing',html:pageHtml('Pricing','New pricing page.')}
+    ])
+  });
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.pageChanges.added,1);
+  assert.equal(body.pageChanges.updated,1);
+  assert.equal(body.pageChanges.removed,1);
+  assert.equal(body.pageChanges.unchanged,1);
+  const event_=previous.tables.activity.find(row=>row.event_type==='scan_page_changes');
+  assert.equal(event_.payload.added,1);
+  assert.equal(previous.tables.scan_pages.filter(row=>row.scan_id===scanId).length,3);
+});
+
+test('a truncated scan reports no removed pages and no updates to absent pages',async()=>{
+  const state=baseState({
+    scans:[
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01',crawl_complete:true},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    scan_pages:[homePage,servicesPage,oldPage].map(page=>({...snapshotFor(page),scan_id:previousId,website_id:site}))
+  });
+  const {handler}=handlerFor(state,{crawl:pagesCrawl([{url:homePage.url,html:pageHtml('Home','We clean offices and warehouses.')}],{partial:true})});
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.pageChanges.complete,false);
+  assert.equal(body.pageChanges.removed,0,'absence from a truncated crawl is not a removal');
+  assert.equal(body.pageChanges.updated,1,'the one page the crawl did reach is still comparable');
+  assert.equal(state.tables.scan_pages.filter(row=>row.scan_id===scanId).length,1);
+});
+
+test('a page is only new when the previous crawl was complete',async()=>{
+  const state=baseState({
+    scans:[
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01'},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    scan_pages:[{...snapshotFor(homePage),scan_id:previousId,website_id:site}]
+  });
+  const {handler}=handlerFor(state,{crawl:pagesCrawl([homePage,{url:'https://sample.example/pricing',html:pageHtml('Pricing','Pricing page.')}])});
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.pageChanges.added,0);
+  assert.equal(body.pageChanges.removed,0);
 });
 
 test('result rows and comparison rows use the audit fingerprint and the crawl ceiling',()=>{

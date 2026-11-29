@@ -13,6 +13,7 @@ const {db:defaultDb,reply,verifySignature:defaultVerifySignature,UUID}=require('
 const {crawlSite:defaultCrawl}=require('./lib/audit-engine');
 const {analysePage}=require('./lib/content-decay-crawler');
 const {decayPayload,issuePlan,completedPatch}=require('./lib/decay-monitor');
+const {MAX_PAGE_ROWS,snapshotFor,changePlan}=require('./lib/page-changes');
 const {subscriptionBillingMode}=require('./lib/plans');
 const {
   PAGE_LIMIT,
@@ -79,6 +80,28 @@ function createScanHandler({
 
     const counts={findings:rows.length,created:plan.create.length,completed:plan.completeIds.length,reopened:plan.reopenIds.length,unverified:plan.unverified.length};
     await recordActivity(scan.website_id,'scan_decay',{scanId:scan.id,...counts});
+    return counts;
+  }
+
+  // Page-level change detection: the crawl's own HTML is hashed per page, and
+  // the next scan compares hashes. Additions and removals are only reported when
+  // the crawl that lacked the page covered the site completely, so a truncated
+  // run cannot invent a new page or a deleted one.
+  async function recordPageChanges(scan,previous,snapshots,complete,at){
+    if(!snapshots.length)return null;
+    const rows=snapshots.slice(0,MAX_PAGE_ROWS).map(page=>({...page,scan_id:scan.id,website_id:scan.website_id}));
+    await db('scan_pages',{method:'POST',body:rows});
+    const before=previous?.id
+      ?(await db('scan_pages?scan_id=eq.'+previous.id+'&select=url,content_hash'))
+      :[];
+    const plan=changePlan({
+      current:rows,
+      previous:before,
+      complete,
+      previousComplete:previous?.crawl_complete===true
+    });
+    const counts={pages:rows.length,added:plan.added.length,updated:plan.updated.length,removed:plan.removed.length,unchanged:plan.unchanged,complete};
+    await recordActivity(scan.website_id,'scan_page_changes',{scanId:scan.id,...counts});
     return counts;
   }
 
@@ -157,9 +180,13 @@ function createScanHandler({
 
       await db('scans?id=eq.'+scan.id,{method:'PATCH',body:{source_job_id:jobId}});
       const decayPages=[];
+      const pageSnapshots=[];
       const report=await crawl(website.url,{
         pageLimit:limit,
-        onPageHtml:(html,url)=>{try{decayPages.push(analysePage(html,url));}catch{/* an unreadable page is not a decay finding */}}
+        onPageHtml:(html,url)=>{
+          try{decayPages.push(analysePage(html,url));}catch{/* an unreadable page is not a decay finding */}
+          try{const snapshot=snapshotFor({html,url});if(snapshot)pageSnapshots.push(snapshot);}catch{/* hashing is best-effort, like decay */}
+        }
       });
       if(!report||!(Number(report.pageCount)>0))throw new Error('The scan did not analyse any pages.');
 
@@ -169,7 +196,7 @@ function createScanHandler({
       }
 
       const [previous]=await db('scans?website_id=eq.'+encodeURIComponent(scan.website_id)
-        +'&id=neq.'+scan.id+'&status=eq.done&select=id&order=created_at.desc&limit=1');
+        +'&id=neq.'+scan.id+'&status=eq.done&select=id,crawl_complete&order=created_at.desc&limit=1');
       const previousFingerprints=previous
         ?(await db('scan_results?scan_id=eq.'+previous.id+'&select=fingerprint')).map(row=>row.fingerprint)
         :[];
@@ -190,6 +217,13 @@ function createScanHandler({
       }catch(error){
         console.warn('Scan decay pass failed',scan.id,error.message);
         await recordActivity(scan.website_id,'scan_decay_failed',{scanId:scan.id,reason:String(error.message||'decay_error').slice(0,300)});
+      }
+      let pageChanges=null;
+      try{
+        pageChanges=await recordPageChanges(scan,previous,pageSnapshots,report.partial!==true,nowIso);
+      }catch(error){
+        console.warn('Scan page-change pass failed',scan.id,error.message);
+        await recordActivity(scan.website_id,'scan_page_changes_failed',{scanId:scan.id,reason:String(error.message||'page_changes_error').slice(0,300)});
       }
 
       // Charge before declaring the scan done: a refused finish must not leave a
@@ -218,7 +252,8 @@ function createScanHandler({
         resolved:comparison.resolved.length,
         recurring:comparison.recurring.length,
         reopened:reopened.length,
-        decay
+        decay,
+        pageChanges
       });
     }catch(error){
       console.error('Monitoring scan failed',scanId,error.message);

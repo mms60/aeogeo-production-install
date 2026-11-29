@@ -42,7 +42,9 @@ function failedPatch(message,nowIso){
 
 function donePatch(report,nowIso){
   const pages=Math.max(0,Math.floor(Number(report?.pageCount)||0));
-  return {status:'done',pages_scanned:pages,finished_at:nowIso};
+  // Recorded so the next scan only calls a page added or removed when this one
+  // actually covered the site. Unknown stays null rather than guessing.
+  return {status:'done',pages_scanned:pages,crawl_complete:report?.partial!==true,finished_at:nowIso};
 }
 
 // The reserved page count can be lower than the crawl ceiling when the plan's

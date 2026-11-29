@@ -1,0 +1,77 @@
+'use strict';
+
+// Offline tests for page-level change detection: no crawler, no database. The
+// HTML strings are what the crawler already hands to the monitoring hook.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {MAX_PAGE_ROWS, normalizeUrl, snapshotFor, changePlan} = require('../netlify/functions/lib/page-changes');
+
+const page = (url, html) => snapshotFor({url, html});
+const body = text => '<html><head><title>Service page</title></head><body><p>' + text + '</p></body></html>';
+
+test('a snapshot hashes a page title and its visible text, not its markup', () => {
+  const compact = page('https://example.com/service/', body('We clean offices.'));
+  const padded = page('https://example.com/service', body('  We   clean\n offices. '));
+  assert.equal(compact.url, 'https://example.com/service');
+  assert.equal(compact.content_hash, padded.content_hash, 'whitespace and a trailing slash do not change a page');
+  assert.equal(compact.title, 'Service page');
+  assert.equal(compact.word_count, 3);
+  assert.ok(MAX_PAGE_ROWS >= 25);
+});
+
+test('scripts, styles and hidden scaffolding do not count as content', () => {
+  const plain = page('https://example.com/service', body('We clean offices.'));
+  const noisy = page('https://example.com/service', '<html><head><title>Service page</title><script>track()</script><style>p{color:red}</style></head><body><noscript>Enable JS</noscript><p>We clean offices.</p><script>var x=1;</script></body></html>');
+  assert.equal(plain.content_hash, noisy.content_hash);
+
+  const changed = page('https://example.com/service', body('We clean offices and warehouses.'));
+  assert.notEqual(plain.content_hash, changed.content_hash);
+});
+
+test('a title change is an update and a missing page returns no snapshot', () => {
+  const before = page('https://example.com/service', body('We clean offices.'));
+  const after = snapshotFor({url: 'https://example.com/service', html: '<html><head><title>Commercial cleaning</title></head><body><p>We clean offices.</p></body></html>'});
+  assert.notEqual(before.content_hash, after.content_hash);
+  assert.equal(after.title, 'Commercial cleaning');
+  assert.equal(snapshotFor({url: 'https://example.com/service'}), null);
+  assert.equal(normalizeUrl('https://example.com/a/#top'), 'https://example.com/a');
+});
+
+test('a complete pair of crawls reports added, updated, removed and unchanged pages', () => {
+  const previous = [
+    page('https://example.com/', body('Home copy')),
+    page('https://example.com/services', body('Old service copy')),
+    page('https://example.com/old', body('Retired page'))
+  ];
+  const current = [
+    page('https://example.com/', body('Home copy')),
+    page('https://example.com/services', body('New service copy')),
+    page('https://example.com/pricing', body('New pricing page'))
+  ];
+  const plan = changePlan({current, previous, complete: true, previousComplete: true});
+  assert.deepEqual(plan.added, ['https://example.com/pricing']);
+  assert.deepEqual(plan.updated, ['https://example.com/services']);
+  assert.deepEqual(plan.removed, ['https://example.com/old']);
+  assert.equal(plan.unchanged, 1);
+  assert.equal(plan.complete, true);
+});
+
+test('a truncated crawl never reports a page as removed', () => {
+  const previous = [page('https://example.com/', body('Home')), page('https://example.com/deep', body('Deep page'))];
+  const current = [page('https://example.com/', body('Home'))];
+  const plan = changePlan({current, previous, complete: false, previousComplete: true});
+  assert.deepEqual(plan.removed, [], 'absence from an incomplete crawl is not a removal');
+  assert.deepEqual(plan.added, []);
+});
+
+test('a page is only new when the previous crawl was complete', () => {
+  const previous = [page('https://example.com/', body('Home'))];
+  const current = [page('https://example.com/', body('Home')), page('https://example.com/pricing', body('Pricing'))];
+
+  const unknown = changePlan({current, previous, complete: true, previousComplete: false});
+  assert.deepEqual(unknown.added, [], 'a page missed by a truncated earlier crawl is not new');
+
+  const known = changePlan({current, previous, complete: true, previousComplete: true});
+  assert.deepEqual(known.added, ['https://example.com/pricing']);
+});
