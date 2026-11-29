@@ -11,6 +11,8 @@
 // reservation, the scan fails with the reason the database returned.
 const {db:defaultDb,reply,verifySignature:defaultVerifySignature,UUID}=require('./lib/db');
 const {crawlSite:defaultCrawl}=require('./lib/audit-engine');
+const {analysePage}=require('./lib/content-decay-crawler');
+const {decayPayload,issuePlan,completedPatch}=require('./lib/decay-monitor');
 const {subscriptionBillingMode}=require('./lib/plans');
 const {
   PAGE_LIMIT,
@@ -42,6 +44,39 @@ function createScanHandler({
     }catch(error){
       console.warn('Scan activity not recorded',websiteId,error.message);
     }
+  }
+
+  // Content decay runs on the pages this scan already fetched (see the
+  // onPageHtml hook below), so it adds no requests and no page allowance. The
+  // comparison against the previous scan is what makes it monitoring rather
+  // than a one-off report: a problem that is gone completes its issue, and a
+  // problem that came back reopens it.
+  async function recordDecay(scan,previousScanId,decayPages,at){
+    // Nothing to compare when the crawl exposed no page HTML (for example a
+    // stubbed crawler); skip the extra queries instead of recording emptiness.
+    if(!decayPages.length)return null;
+    const {rows}=decayPayload({scanId:scan.id,websiteId:scan.website_id,pages:decayPages,today:now()});
+    if(rows.length)await db('scan_decay',{method:'POST',body:rows});
+
+    const previousFingerprints=previousScanId
+      ?(await db('scan_decay?scan_id=eq.'+previousScanId+'&select=fingerprint')).map(row=>row.fingerprint)
+      :[];
+    const issues=await db('issues?website_id=eq.'+encodeURIComponent(scan.website_id)+'&select=id,issue_key,status');
+    const plan=issuePlan({
+      websiteId:scan.website_id,
+      rows,
+      previousFingerprints,
+      issues,
+      nowIso:at
+    });
+
+    if(plan.create.length)await db('issues',{method:'POST',body:plan.create});
+    if(plan.reopenIds.length)await db('issues?id=in.('+plan.reopenIds.join(',')+')',{method:'PATCH',body:reopenPatch()});
+    if(plan.completeIds.length)await db('issues?id=in.('+plan.completeIds.join(',')+')',{method:'PATCH',body:completedPatch(at)});
+
+    const counts={findings:rows.length,created:plan.create.length,completed:plan.completeIds.length,reopened:plan.reopenIds.length};
+    await recordActivity(scan.website_id,'scan_decay',{scanId:scan.id,...counts});
+    return counts;
   }
 
   async function reopenRecurring(websiteId,scanId,fingerprints,at){
@@ -118,7 +153,11 @@ function createScanHandler({
       const limit=pageLimitFor(reserved.page_limit);
 
       await db('scans?id=eq.'+scan.id,{method:'PATCH',body:{source_job_id:jobId}});
-      const report=await crawl(website.url,{pageLimit:limit});
+      const decayPages=[];
+      const report=await crawl(website.url,{
+        pageLimit:limit,
+        onPageHtml:(html,url)=>{try{decayPages.push(analysePage(html,url));}catch{/* an unreadable page is not a decay finding */}}
+      });
       if(!report||!(Number(report.pageCount)>0))throw new Error('The scan did not analyse any pages.');
 
       const rows=resultRows(scan.id,report.fixes||[]);
@@ -140,6 +179,15 @@ function createScanHandler({
       await db('scan_comparisons',{method:'POST',body:comparison});
 
       const reopened=await reopenRecurring(scan.website_id,scan.id,comparison.recurring,nowIso);
+      // Decay is a separate signal set from the audit findings above, and a
+      // failure here must not lose a scan the customer already paid a page for.
+      let decay=null;
+      try{
+        decay=await recordDecay(scan,previous?.id||null,decayPages,nowIso);
+      }catch(error){
+        console.warn('Scan decay pass failed',scan.id,error.message);
+        await recordActivity(scan.website_id,'scan_decay_failed',{scanId:scan.id,reason:String(error.message||'decay_error').slice(0,300)});
+      }
 
       // Charge before declaring the scan done: a refused finish must not leave a
       // done scan that was never paid for.
@@ -166,7 +214,8 @@ function createScanHandler({
         newlyDetected:comparison.newly_detected.length,
         resolved:comparison.resolved.length,
         recurring:comparison.recurring.length,
-        reopened:reopened.length
+        reopened:reopened.length,
+        decay
       });
     }catch(error){
       console.error('Monitoring scan failed',scanId,error.message);

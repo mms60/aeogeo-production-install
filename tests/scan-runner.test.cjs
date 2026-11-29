@@ -83,6 +83,7 @@ function baseState(overrides={}){
       geo_subscriptions:[{user_id:owner,billing_mode:'live'}],
       scan_results:overrides.scan_results||[],
       scan_comparisons:[],
+      scan_decay:overrides.scan_decay||[],
       findings:overrides.findings||[],
       issues:overrides.issues||[],
       activity:[]
@@ -234,6 +235,96 @@ test('rejects a scan id with a bad signature before claiming',async()=>{
   assert.equal(calls.crawl,0);
   assert.equal(state.reserveCalls.length,0);
   assert.equal(state.tables.scans[0].status,'queued');
+});
+
+// Decay HTML shapes for the monitoring pass. The unfixed page has no H1 and an
+// old copyright year; the fixed one is current, dated and substantial.
+function decayHtml({fixed=false}={}){
+  if(fixed){
+    return '<html><head><title>Commercial cleaning</title>'
+      +'<script type="application/ld+json">{"@type":"Article","dateModified":"2026-11-01","author":{"@type":"Person","name":"A"}}</script>'
+      +'</head><body><h1>Commercial cleaning in McKinney</h1><p>'
+      +'We clean offices and explain what the service covers for local businesses. '.repeat(40)
+      +'</p><p>\u00a9 2026</p></body></html>';
+  }
+  // The copyright line sits in the body: the crawler strips footer text before
+  // collecting the year signal, so a footer would never produce this finding.
+  return '<html><head><title>Old services page</title></head><body>'
+    +'<p>Short copy about cleaning.</p><p>\u00a9 2023</p></body></html>';
+}
+
+function decayCrawl(html){
+  return async(url,options)=>{
+    options.onPageHtml(html,url);
+    return {score:70,pageCount:1,target:url,fixes:[]};
+  };
+}
+
+test('the crawl hands page HTML to the decay pass and new decay opens issues',async()=>{
+  const state=baseState();
+  const {handler}=handlerFor(state,{crawl:decayCrawl(decayHtml())});
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.status,'done');
+  assert.ok(body.decay,'the scan reports its decay counts');
+  const rows=state.tables.scan_decay;
+  assert.ok(rows.length>0);
+  assert.ok(rows.every(row=>row.scan_id===scanId&&row.website_id===site));
+  const codes=rows.map(row=>row.code);
+  assert.ok(codes.includes('structure_missing_h1'));
+  assert.ok(codes.includes('outdated_data_copyright_year'));
+  assert.ok(rows.every(row=>row.band==='stale'||row.band==='decayed'||row.band==='watch'));
+
+  const created=state.tables.issues;
+  assert.equal(created.length,body.decay.created);
+  assert.ok(created.length>0);
+  for(const issue of created){
+    assert.equal(issue.website_id,site);
+    assert.equal(issue.recommended_tool,'content_decay');
+    assert.equal(issue.status,'new');
+    assert.ok(issue.issue_key,'a stable key is required');
+    assert.ok(issue.evidence.code);
+    assert.ok(['high','medium'].includes(issue.severity),'only work, not review notes');
+  }
+  const reviewNotes=rows.filter(row=>row.severity==='low').map(row=>row.fingerprint);
+  for(const fingerprint of reviewNotes){
+    assert.ok(!created.some(issue=>issue.issue_key===fingerprint),'low findings stay out of the issue list');
+  }
+  assert.ok(state.tables.activity.some(row=>row.event_type==='scan_decay'));
+});
+
+test('a later scan that no longer finds the decay completes its issue',async()=>{
+  const staleFingerprint='0'.repeat(32);
+  const state=baseState({
+    scans:[
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01'},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    scan_decay:[{scan_id:previousId,website_id:site,url:'https://sample.example/',fingerprint:staleFingerprint,code:'outdated_data_copyright_year',severity:'medium',band:'decayed',title:'Copyright line names an earlier year'}],
+    issues:[{id:issueId,website_id:site,issue_key:staleFingerprint,status:'in_progress',verification:'unverified'}]
+  });
+  const {handler}=handlerFor(state,{crawl:decayCrawl(decayHtml({fixed:true}))});
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.status,'done');
+  assert.equal(body.decay.completed,1);
+  assert.equal(state.tables.issues[0].status,'completed');
+  assert.equal(state.tables.issues[0].verification,'verified');
+  assert.ok(state.tables.issues[0].date_completed);
+  const remaining=state.tables.scan_decay.filter(row=>row.scan_id===scanId);
+  assert.equal(remaining.length,0,'a fixed page records no decay');
+});
+
+test('a decay failure does not fail a scan that already paid for its pages',async()=>{
+  const state=baseState();
+  delete state.tables.scan_decay;
+  const {handler}=handlerFor(state,{crawl:decayCrawl(decayHtml())});
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.status,'done');
+  assert.equal(body.decay,null);
+  assert.equal(state.finishCalls.length,1,'the reservation is still closed');
+  assert.ok(state.tables.activity.some(row=>row.event_type==='scan_decay_failed'));
 });
 
 test('result rows and comparison rows use the audit fingerprint and the crawl ceiling',()=>{
