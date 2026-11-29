@@ -445,41 +445,22 @@ test('every bundle article has a client route with record driven SEO', () => {
   for (const article of ARTICLES) {
     const path = `/resources/${article.anchor}/`;
     if (!paths.has(path)) problems.push(`${article.anchor}: missing client route ${path}`);
-
-    // These are the props the renderer hands to the metadata component, so the
-    // SPA title and description must trace back to the record rather than the map.
-    const expectedTitle = `${article.seoTitle || article.title} | AEOGEO Search`;
-    const expectedDescription = article.metaDescription || article.answer;
-    const seo = SEO_MAP[path.replace(/\/$/, '')];
-    if (!seo) continue;
-    if (seo.title !== expectedTitle) {
-      problems.push(`${article.anchor}: SEO map title "${seo.title}" does not match the record "${expectedTitle}"`);
-    }
-    if (seo.description !== expectedDescription) {
-      problems.push(`${article.anchor}: SEO map description "${seo.description}" does not match the record "${expectedDescription}"`);
+    if (Object.prototype.hasOwnProperty.call(SEO_MAP, path.replace(/\/$/, ''))) {
+      problems.push(`${path}: the record is authoritative, so an article path must not have an AEOGEO_SAFE_SEO entry`);
     }
   }
 
+  // The map is for standalone pages only. An article key, even one that matches
+  // the record today, can go stale and override the record's title, description
+  // or schema again.
   for (const key of Object.keys(SEO_MAP)) {
-    if (!key.startsWith('/resources/')) continue;
-    const anchor = key.slice('/resources/'.length);
-    if (!ARTICLES.some(article => article.anchor === anchor)) {
-      problems.push(`${key}: SEO map entry has no bundle article`);
+    if (key.startsWith('/resources/')) {
+      problems.push(`${key}: article paths must not have an AEOGEO_SAFE_SEO entry`);
     }
   }
 
   assert.ok(routes.length >= 15, `expected at least 15 article routes, found ${routes.length}`);
   assert.deepEqual(problems, [], `Article route or SEO drift:\n${problems.join('\n')}`);
-  assert.match(
-    APP,
-    /isBundleArticle=Co\.some\(x=>"\/resources\/"\+x\.anchor\+"\/"===l\)/,
-    'the metadata component must recognise bundle article paths'
-  );
-  assert.match(
-    APP,
-    /editMetadata&&!isBundleArticle/,
-    'the metadata component must skip AEOGEO_SAFE_SEO for bundle article paths so the record title and description win'
-  );
 });
 
 function jsonLdFrom(node, found = []) {
@@ -523,10 +504,5 @@ test('client article JSON-LD comes from the record, not the SEO map', () => {
     if (!schema.author || schema.author.name !== 'Michelle S.') problems.push(`${article.anchor}: client JSON-LD author is not the record author`);
   }
 
-  assert.match(
-    APP,
-    /isBundleArticle\?void 0:seo\?\.schema/,
-    'client navigation must not inject AEOGEO_SAFE_SEO schema for bundle article paths'
-  );
   assert.deepEqual(problems, [], `Client article JSON-LD drift:\n${problems.join('\n')}`);
 });
