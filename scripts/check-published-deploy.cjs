@@ -43,7 +43,7 @@ const token = process.env.NETLIFY_AUTH_TOKEN || (process.env.CI ? null : localCl
 
 function usage() {
   console.error('Usage: node scripts/check-published-deploy.cjs [--expected <commit>]');
-  console.error('Expected defaults to origin/main. Requires NETLIFY_AUTH_TOKEN in CI; locally falls back to the Netlify CLI login.');
+  console.error('Expected defaults to origin/main. Uses public Netlify site metadata; NETLIFY_AUTH_TOKEN is optional.');
 }
 
 function readOption(name) {
@@ -69,12 +69,8 @@ function sameCommit(left, right) {
 }
 
 async function getSite() {
-  if (!token) {
-    throw new Error('NETLIFY_AUTH_TOKEN is required in CI. Add it as a repository secret, or sign in with the Netlify CLI locally.');
-  }
-
   const response = await fetch(`${API}/sites/${encodeURIComponent(SITE_ID)}`, {
-    headers: { Authorization: `Bearer ${token}` },
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
     signal: AbortSignal.timeout(30000)
   });
   const text = await response.text();

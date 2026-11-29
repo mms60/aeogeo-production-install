@@ -30,13 +30,7 @@ jobs:
         run: git fetch --no-tags origin main
       - name: Verify published deploy matches main
         env:
-          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: 5e907ce6-0971-4862-9d52-651026e37c00
-        run: |
-          if [ -z "$NETLIFY_AUTH_TOKEN" ]; then
-            echo "::error::NETLIFY_AUTH_TOKEN is not configured as a repository secret."
-            exit 1
-          fi
-          node scripts/check-published-deploy.cjs --expected "$(git rev-parse origin/main)"
+        run: node scripts/check-published-deploy.cjs --expected "$(git rev-parse origin/main)"
       - name: Smoke live pages and social preview
         run: node scripts/postdeploy-smoke.cjs
