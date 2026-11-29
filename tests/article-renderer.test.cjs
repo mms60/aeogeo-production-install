@@ -234,6 +234,11 @@ test('each prerendered article page mirrors the bundle article', () => {
     const articleHtml = articleMatch[0];
     const bodyText = text(articleHtml);
     const pageText = text(html);
+    // Compared without the sources block, which the renderer supplies itself.
+    const sourcesAt = articleHtml.indexOf('data-aeogeo-sources');
+    const pageBodyText = text(
+      sourcesAt === -1 ? articleHtml : articleHtml.slice(0, articleHtml.lastIndexOf('<div', sourcesAt))
+    );
 
     const titleMatch = html.match(/<title>([\s\S]*?)<\/title>/);
     if (!titleMatch || text(titleMatch[1]) !== text(expectedTitle)) {
@@ -320,6 +325,23 @@ test('each prerendered article page mirrors the bundle article', () => {
         problems.push(`${label}: heading drift, missing "${heading}"`);
         break;
       }
+    }
+
+    // A record that merely summarizes its page passes every check above, because those
+    // only look for bundle copy inside the page. Compare the body both ways instead.
+    const tableText = article.table
+      ? [article.table.caption, ...(article.table.headers || []), ...(article.table.rows || []).flat()]
+          .filter(Boolean)
+          .join(' ')
+      : '';
+    const bundleText = text(
+      [article.answer || '', ...(article.paras || []), tableText, ...(article.takeaways || [])].join(' ')
+    );
+    const coverage = bundleText.length / pageBodyText.length;
+    if (coverage < 0.8) {
+      problems.push(
+        `${label}: bundle body is ${Math.round(coverage * 100)}% of the page body (${bundleText.length} of ${pageBodyText.length} characters), so the record is a summary rather than the article`
+      );
     }
 
     for (const takeaway of article.takeaways || []) {
