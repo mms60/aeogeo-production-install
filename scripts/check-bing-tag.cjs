@@ -3,45 +3,61 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { JSDOM } = require('jsdom');
 
 const SITE_URL = 'https://aeogeosearch.com/';
 const EXPECTED = '2E167DAFE14DBC1C787CCF4F3D1D6ED9';
 const TAG = `<meta name="msvalidate.01" content="${EXPECTED}" />`;
-const HOMEPAGE = path.join(__dirname, '..', 'site', 'index.html');
-const BING_XML = path.join(__dirname, '..', 'site', 'BingSiteAuth.xml');
+const SITE_ROOT = path.join(__dirname, '..', 'site');
+const HOMEPAGE = path.join(SITE_ROOT, 'index.html');
+const BING_XML = path.join(SITE_ROOT, 'BingSiteAuth.xml');
+const ANALYTICS_SNIPPET = 'aeogeo-analytics.js';
 
+// Every page that loads the analytics snippet is a page Bing has to verify.
+function trackedPages() {
+  const pages = [];
+  const walk = directory => {
+    const entries = fs.readdirSync(directory, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+    for (const entry of entries) {
+      const file = path.join(directory, entry.name);
+      if (entry.isDirectory()) {
+        walk(file);
+      } else if (entry.name.endsWith('.html')) {
+        const html = fs.readFileSync(file, 'utf8');
+        if (html.includes(ANALYTICS_SNIPPET)) pages.push({ file, html });
+      }
+    }
+  };
+  walk(SITE_ROOT);
+  return pages;
+}
+
+// Parsed rather than string-matched: these pages omit optional tags like </body>,
+// and some omit <head> entirely, so only the parser knows what lands in <head>.
 function inspect(html, label) {
-  const headMatch = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i);
-  if (!headMatch) throw new Error(`${label}: no <head> element found`);
+  const { document } = new JSDOM(html).window;
 
-  const body = html.match(/<body\b[^>]*>/i);
-  if (!body) throw new Error(`${label}: no <body> element found`);
-  if ((html.match(/<body\b/gi) || []).length !== 1) throw new Error(`${label}: expected exactly 1 <body> element`);
-  if ((html.match(/<\/body\s*>/gi) || []).length !== 1) throw new Error(`${label}: expected exactly 1 closing </body> tag`);
-  if ((html.match(/<\/html\s*>/gi) || []).length !== 1) throw new Error(`${label}: expected exactly 1 closing </html> tag`);
-
-  const head = headMatch[1];
-  const tags = [...head.matchAll(/<meta\b[^>]*\bname\s*=\s*["']?msvalidate\.01["']?[^>]*>/gi)]
-    .map(match => match[0]);
-
+  const tags = [...document.querySelectorAll('meta[name="msvalidate.01"]')];
   if (tags.length !== 1) {
-    throw new Error(`${label}: expected exactly 1 msvalidate.01 tag in <head>, found ${tags.length}`);
+    throw new Error(`${label}: expected exactly 1 msvalidate.01 tag, found ${tags.length}`);
   }
 
-  const contentPattern = new RegExp(`\\bcontent\\s*=\\s*["']?${EXPECTED}["']?`, 'i');
-  if (!contentPattern.test(tags[0])) {
-    throw new Error(`${label}: msvalidate.01 content does not match ${EXPECTED}`);
+  const headTags = [...document.head.querySelectorAll('meta[name="msvalidate.01"]')];
+  if (headTags.length !== 1) {
+    throw new Error(`${label}: msvalidate.01 must sit inside <head>`);
   }
 
-  const total = (html.match(/msvalidate\.01/gi) || []).length;
-  if (total !== 1) {
-    throw new Error(`${label}: expected exactly 1 msvalidate.01 occurrence in the document, found ${total}`);
-  }
-  if (html.search(/msvalidate\.01/i) > body.index) {
-    throw new Error(`${label}: msvalidate.01 must appear before the <body> tag`);
+  const content = tags[0].getAttribute('content');
+  if (content !== EXPECTED) {
+    throw new Error(`${label}: msvalidate.01 content is "${content}", expected ${EXPECTED}`);
   }
 
-  return tags[0];
+  const raw = (html.match(/msvalidate\.01/gi) || []).length;
+  if (raw !== 1) {
+    throw new Error(`${label}: expected exactly 1 msvalidate.01 occurrence in the source, found ${raw}`);
+  }
+
+  return headTags[0].outerHTML;
 }
 
 function inspectXml(xml, label) {
@@ -60,8 +76,8 @@ function addTag(html) {
     return `${html.slice(0, at)}\n${TAG}${html.slice(at)}`;
   }
 
-  const head = html.match(/<head\b[^>]*>/i);
-  if (!head) throw new Error('no <head> element found');
+  const head = html.match(/<head\b[^>]*>/i) || html.match(/<html\b[^>]*>/i);
+  if (!head) throw new Error('no <head> or <html> element found');
   const at = head.index + head[0].length;
   return `${html.slice(0, at)}\n${TAG}${html.slice(at)}`;
 }
@@ -105,6 +121,13 @@ async function inspectProduction() {
   inspectXml(fs.readFileSync(BING_XML, 'utf8'), BING_XML);
   console.log(`Local OK: ${HOMEPAGE} -> ${tag}`);
   console.log(`Local XML OK: ${BING_XML}`);
+
+  const pages = trackedPages();
+  if (pages.length < 10) {
+    throw new Error(`only ${pages.length} pages load ${ANALYTICS_SNIPPET}; expected the analytics-tracked page set`);
+  }
+  for (const page of pages) inspect(page.html, page.file);
+  console.log(`Local OK: ${pages.length} analytics pages each carry exactly one ${TAG}`);
 
   if (process.argv.includes('--production')) await inspectProduction();
 })().catch(error => {
