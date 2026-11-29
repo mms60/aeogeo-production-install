@@ -604,3 +604,151 @@ test('client article breadcrumb matches the prerendered page', () => {
 
   assert.deepEqual(problems, [], `Article breadcrumb drift:\n${problems.join('\n')}`);
 });
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const isSiteUrl = value => typeof value === 'string' && /^https:\/\/aeogeosearch\.com\//.test(value);
+
+function jsonLdNodesFromHtml(html) {
+  return [...html.matchAll(/<script\b[^>]*type=application\/ld\+json[^>]*>([\s\S]*?)<\/script>/g)]
+    .map(match => {
+      try {
+        return JSON.parse(match[1]);
+      } catch {
+        return null;
+      }
+    })
+    .filter(Boolean)
+    .flatMap(data => (data['@graph'] || [data]).map(node => ({ ...node, '@context': node['@context'] || data['@context'] })));
+}
+
+function jsonLdNodesFromRender(article) {
+  return jsonLdFrom(render(article))
+    .map(script => {
+      try {
+        return JSON.parse(script);
+      } catch {
+        return null;
+      }
+    })
+    .filter(Boolean)
+    .flatMap(data => (data['@graph'] || [data]).map(node => ({ ...node, '@context': node['@context'] || data['@context'] })));
+}
+
+// Schema.org plus Google's required properties for Article and BreadcrumbList:
+// types, absolute URLs, ISO 8601 dates, a named author and a publisher whose
+// name and logo can be resolved, and a three-level breadcrumb in position order.
+function validateArticleNode(node, expected, documentNodes, problems, label) {
+  const require = (condition, message) => {
+    if (!condition) problems.push(`${label}: ${message}`);
+  };
+
+  require(node['@context'] === 'https://schema.org', 'Article @context must be https://schema.org');
+  require(node['@type'] === 'Article', `Article @type must be Article, got "${node['@type']}"`);
+  require(typeof node.headline === 'string' && node.headline.trim() === expected.title, 'Article headline must match the record title');
+  require(node.description === expected.description, 'Article description must match the record description');
+  require(node.url === expected.url, `Article url must be ${expected.url}`);
+  const mainEntity = typeof node.mainEntityOfPage === 'string' ? node.mainEntityOfPage : node.mainEntityOfPage && node.mainEntityOfPage['@id'];
+  require(mainEntity === expected.url, 'Article mainEntityOfPage must point at the article URL');
+
+  const image = node.image;
+  const imageUrl = typeof image === 'string' ? image : image && image.url;
+  require(isSiteUrl(imageUrl), 'Article image must be an absolute site URL');
+  if (image && typeof image === 'object') {
+    require(image['@type'] === 'ImageObject', 'Article image must be an ImageObject or URL');
+  }
+
+  const author = node.author;
+  require(author && author['@type'] === 'Person', 'Article author must be a Person');
+  require(author && typeof author.name === 'string' && author.name.trim(), 'Article author must have a name');
+
+  const publisher = node.publisher;
+  if (publisher && publisher['@id'] && !publisher.name) {
+    const organization = documentNodes.find(candidate => candidate['@id'] === publisher['@id']);
+    require(organization, `Article publisher @id ${publisher['@id']} must resolve to a node in the same document`);
+    if (organization) {
+      require(typeof organization.name === 'string' && organization.name.trim(), 'publisher Organization must have a name');
+      require(organization.logo, 'publisher Organization must have a logo');
+    }
+  } else {
+    require(publisher && publisher['@type'] === 'Organization', 'Article publisher must be an Organization or an @id reference');
+    require(publisher && typeof publisher.name === 'string' && publisher.name.trim(), 'Article publisher must have a name');
+    const logo = publisher && publisher.logo;
+    require(logo && (typeof logo === 'string' ? isSiteUrl(logo) : isSiteUrl(logo.url)), 'Article publisher must have a logo URL');
+  }
+
+  require(ISO_DATE.test(node.datePublished || ''), 'Article datePublished must be an ISO 8601 date');
+  require(ISO_DATE.test(node.dateModified || ''), 'Article dateModified must be an ISO 8601 date');
+  if (ISO_DATE.test(node.datePublished || '') && ISO_DATE.test(node.dateModified || '')) {
+    require(node.dateModified >= node.datePublished, 'Article dateModified must not be before datePublished');
+  }
+}
+
+function validateBreadcrumbNode(node, expected, problems, label) {
+  const require = (condition, message) => {
+    if (!condition) problems.push(`${label}: ${message}`);
+  };
+
+  require(node['@context'] === 'https://schema.org', 'BreadcrumbList @context must be https://schema.org');
+  require(node['@type'] === 'BreadcrumbList', 'BreadcrumbList @type must be BreadcrumbList');
+  const items = node.itemListElement;
+  require(Array.isArray(items) && items.length === 3, 'BreadcrumbList must have three levels');
+  if (!Array.isArray(items)) return;
+
+  items.forEach((item, index) => {
+    require(item['@type'] === 'ListItem', `breadcrumb level ${index + 1} must be a ListItem`);
+    require(item.position === index + 1, `breadcrumb level ${index + 1} position must be ${index + 1}`);
+    require(typeof item.name === 'string' && item.name.trim(), `breadcrumb level ${index + 1} must have a name`);
+    require(isSiteUrl(item.item), `breadcrumb level ${index + 1} must have an absolute site URL`);
+  });
+
+  const last = items[2] || {};
+  require(last.name === expected.crumb, 'breadcrumb last name must match the record label');
+  require(last.item === expected.url, 'breadcrumb last item must be the article URL');
+}
+
+test('article JSON-LD meets Schema.org requirements on pages and in the SPA', () => {
+  const problems = [];
+
+  for (const article of ARTICLES) {
+    const label = article.anchor;
+    const url = `https://aeogeosearch.com/resources/${article.anchor}/`;
+    const expected = {
+      title: article.title,
+      description: article.metaDescription || article.answer,
+      url,
+      crumb: article.breadcrumb,
+    };
+
+    const pageNodes = jsonLdNodesFromHtml(
+      fs.readFileSync(path.join(SITE, 'resources', article.anchor, 'index.html'), 'utf8')
+    );
+    const pageArticle = pageNodes.find(node => node['@type'] === 'Article');
+    const pageBreadcrumb = pageNodes.find(node => node['@type'] === 'BreadcrumbList');
+    if (!pageArticle) problems.push(`${label} page: Article JSON-LD is missing`);
+    else validateArticleNode(pageArticle, expected, pageNodes, problems, `${label} page`);
+    if (!pageBreadcrumb) problems.push(`${label} page: BreadcrumbList JSON-LD is missing`);
+    else validateBreadcrumbNode(pageBreadcrumb, expected, problems, `${label} page`);
+
+    const spaNodes = jsonLdNodesFromRender(article);
+    const spaArticle = spaNodes.find(node => node['@type'] === 'Article');
+    const spaBreadcrumb = spaNodes.find(node => node['@type'] === 'BreadcrumbList');
+    if (!spaArticle) problems.push(`${label} SPA: Article JSON-LD is missing`);
+    else validateArticleNode(spaArticle, expected, spaNodes, problems, `${label} SPA`);
+    if (!spaBreadcrumb) problems.push(`${label} SPA: BreadcrumbList JSON-LD is missing`);
+    else validateBreadcrumbNode(spaBreadcrumb, expected, problems, `${label} SPA`);
+
+    if (pageArticle && spaArticle) {
+      if (spaArticle.datePublished !== pageArticle.datePublished) {
+        problems.push(`${label}: SPA datePublished must match the page`);
+      }
+      if (spaArticle.dateModified !== pageArticle.dateModified) {
+        problems.push(`${label}: SPA dateModified must match the page`);
+      }
+      const pageImage = typeof pageArticle.image === 'string' ? pageArticle.image : pageArticle.image && pageArticle.image.url;
+      const spaImage = typeof spaArticle.image === 'string' ? spaArticle.image : spaArticle.image && spaArticle.image.url;
+      if (spaImage !== pageImage) problems.push(`${label}: SPA Article image must match the page`);
+    }
+  }
+
+  assert.deepEqual(problems, [], `Article structured data drift:\n${problems.join('\n')}`);
+});
