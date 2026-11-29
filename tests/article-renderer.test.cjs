@@ -448,6 +448,26 @@ test('every bundle article has a client route with record driven SEO', () => {
     if (Object.prototype.hasOwnProperty.call(SEO_MAP, path.replace(/\/$/, ''))) {
       problems.push(`${path}: the record is authoritative, so an article path must not have an AEOGEO_SAFE_SEO entry`);
     }
+
+    // What the article component actually hands the metadata component, not what
+    // the SEO map says: title is seoTitle (or title) plus the site suffix, and the
+    // description is metaDescription (or answer).
+    const meta = metaFrom(article);
+    const expectedTitle = `${article.seoTitle || article.title} | AEOGEO Search`;
+    const expectedDescription = article.metaDescription || article.answer;
+    if (meta.length !== 1) {
+      problems.push(`${article.anchor}: article component produced ${meta.length} metadata blocks, expected 1`);
+    } else {
+      if (meta[0].title !== expectedTitle) {
+        problems.push(`${article.anchor}: SPA title "${meta[0].title}" does not match "${expectedTitle}"`);
+      }
+      if (meta[0].description !== expectedDescription) {
+        problems.push(`${article.anchor}: SPA description "${meta[0].description}" does not match the record`);
+      }
+      if (meta[0].path !== path) {
+        problems.push(`${article.anchor}: metadata path "${meta[0].path}" does not match ${path}`);
+      }
+    }
   }
 
   // The map is for standalone pages only. An article key, even one that matches
@@ -462,6 +482,21 @@ test('every bundle article has a client route with record driven SEO', () => {
   assert.ok(routes.length >= 15, `expected at least 15 article routes, found ${routes.length}`);
   assert.deepEqual(problems, [], `Article route or SEO drift:\n${problems.join('\n')}`);
 });
+
+function metaFrom(article) {
+  const found = [];
+  const walk = node => {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) {
+      node.forEach(walk);
+      return;
+    }
+    if (node.type === 'Xt') found.push(node.props);
+    if (node.props) walk(node.props.children);
+  };
+  walk(render(article));
+  return found;
+}
 
 function jsonLdFrom(node, found = []) {
   if (!node || typeof node !== 'object') return found;
