@@ -13,7 +13,7 @@ const {db:defaultDb,reply,verifySignature:defaultVerifySignature,UUID}=require('
 const {crawlSite:defaultCrawl}=require('./lib/audit-engine');
 const {analysePage}=require('./lib/content-decay-crawler');
 const {decayPayload,issuePlan,completedPatch}=require('./lib/decay-monitor');
-const {MAX_PAGE_ROWS,snapshotFor,changePlan}=require('./lib/page-changes');
+const {MAX_PAGE_ROWS,dedupeSnapshots,snapshotFor,changePlan}=require('./lib/page-changes');
 const {subscriptionBillingMode}=require('./lib/plans');
 const {
   PAGE_LIMIT,
@@ -88,8 +88,11 @@ function createScanHandler({
   // the crawl that lacked the page covered the site completely, so a truncated
   // run cannot invent a new page or a deleted one.
   async function recordPageChanges(scan,previous,snapshots,complete,skipped,at){
-    if(!snapshots.length)return null;
-    const rows=snapshots.slice(0,MAX_PAGE_ROWS).map(page=>({...page,scan_id:scan.id,website_id:scan.website_id}));
+    // Dedupe before the row limit and the insert: (scan_id, url) is unique and a
+    // duplicate from a redirect would reject the whole batch.
+    const unique=dedupeSnapshots(snapshots);
+    if(!unique.length)return null;
+    const rows=unique.slice(0,MAX_PAGE_ROWS).map(page=>({...page,scan_id:scan.id,website_id:scan.website_id}));
     await db('scan_pages',{method:'POST',body:rows});
     const before=previous?.id
       ?(await db('scan_pages?scan_id=eq.'+previous.id+'&select=url,content_hash'))

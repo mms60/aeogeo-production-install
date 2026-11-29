@@ -47,6 +47,19 @@ function snapshotFor({html, url} = {}) {
   };
 }
 
+// One page per URL. A redirect can fire onPageHtml twice for the same final URL,
+// and `scan_pages` is unique on (scan_id, url): inserting both would fail the
+// whole batch and lose every page change for the scan. The last snapshot wins,
+// which is the final document for that URL.
+function dedupeSnapshots(list = []) {
+  const byUrl = new Map();
+  for (const page of Array.isArray(list) ? list : []) {
+    if (!page?.url) continue;
+    byUrl.set(normalizeUrl(page.url), page);
+  }
+  return [...byUrl.values()];
+}
+
 // `complete` describes the scan that produced `current`; `previousComplete`
 // describes the scan that produced `previous`. A missing flag means "unknown
 // coverage", which is treated as incomplete for additions and removals.
@@ -102,6 +115,7 @@ function changePlan({current = [], previous = [], complete = false, previousComp
 module.exports = {
   MAX_PAGE_ROWS,
   normalizeUrl,
+  dedupeSnapshots,
   snapshotFor,
   changePlan
 };

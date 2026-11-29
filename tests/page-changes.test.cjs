@@ -5,7 +5,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {MAX_PAGE_ROWS, normalizeUrl, snapshotFor, changePlan} = require('../netlify/functions/lib/page-changes');
+const {MAX_PAGE_ROWS, normalizeUrl, dedupeSnapshots, snapshotFor, changePlan} = require('../netlify/functions/lib/page-changes');
 
 const page = (url, html) => snapshotFor({url, html});
 const body = text => '<html><head><title>Service page</title></head><body><p>' + text + '</p></body></html>';
@@ -63,6 +63,19 @@ test('a truncated crawl never reports a page as removed', () => {
   const plan = changePlan({current, previous, complete: false, previousComplete: true});
   assert.deepEqual(plan.removed, [], 'absence from an incomplete crawl is not a removal');
   assert.deepEqual(plan.added, []);
+});
+
+test('snapshots are deduped by normalized URL, last one winning', () => {
+  const first = page('https://example.com/service', body('Old copy'));
+  const redirected = page('https://example.com/service/#pricing', body('Final copy'));
+  const other = page('https://example.com/about', body('About'));
+
+  const unique = dedupeSnapshots([first, redirected, other]);
+  assert.equal(unique.length, 2, 'one row per normalized URL');
+  assert.equal(unique.filter(entry => entry.url === 'https://example.com/service').length, 1);
+  assert.equal(unique.find(entry => entry.url === 'https://example.com/service').content_hash,
+    redirected.content_hash, 'the last document for that URL wins');
+  assert.deepEqual(dedupeSnapshots([]), []);
 });
 
 test('a robots-skipped page is not removed, and a previously skipped page is not new', () => {

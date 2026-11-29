@@ -3,7 +3,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const {createScanHandler}=require('../netlify/functions/run-scan-background');
 const {fingerprintForFix}=require('../netlify/functions/lib/verification');
 const {resultRows,comparisonRow,allowanceText,pageLimitFor}=require('../netlify/functions/lib/scan-runner');
-const {snapshotFor}=require('../netlify/functions/lib/page-changes');
+const {normalizeUrl,snapshotFor}=require('../netlify/functions/lib/page-changes');
 
 const now=new Date('2026-11-28T12:00:00Z');
 const owner='11111111-1111-4111-8111-111111111111';
@@ -448,6 +448,33 @@ test('a robots-skipped page keeps the crawl complete and is not reported removed
   const scan=state.tables.scans.find(row=>row.id===scanId);
   assert.equal(scan.crawl_complete,true);
   assert.deepEqual(scan.skipped_urls,[servicesPage.url]);
+});
+
+test('a redirect that fires onPageHtml twice for one URL writes one snapshot row',async()=>{
+  const state=baseState({
+    scans:[
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01',crawl_complete:true},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    scan_pages:[{...snapshotFor(homePage),scan_id:previousId,website_id:site}]
+  });
+  // A redirect delivers the same final document twice, once with a fragment.
+  const {handler}=handlerFor(state,{
+    crawl:async(url,options)=>{
+      options.onPageHtml(homePage.html,homePage.url);
+      options.onPageHtml(homePage.html,homePage.url+'#hero');
+      return {score:80,pageCount:1,target:url,truncated:false,skipped:[],fixes:[]};
+    }
+  });
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.ok(body.pageChanges,'the page-change pass survives a duplicate URL');
+  assert.equal(body.pageChanges.unchanged,1);
+  assert.equal(body.pageChanges.added,0);
+  assert.equal(body.pageChanges.removed,0);
+  const rows=state.tables.scan_pages.filter(row=>row.scan_id===scanId);
+  assert.equal(rows.length,1,'one scan_pages row per normalized URL');
+  assert.equal(rows[0].url,normalizeUrl(homePage.url));
 });
 
 test('a page is only new when the previous crawl was complete',async()=>{
