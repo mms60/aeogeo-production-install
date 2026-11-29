@@ -1,0 +1,242 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+const {MONTHLY_QUESTIONS,monthRange,buildMonthlySummary}=require('../netlify/functions/lib/monthly-summary');
+const {createMonthlySummariesHandler}=require('../netlify/functions/monthly-summaries');
+const {postOwnerNotice}=require('../netlify/functions/lib/owner-notice');
+
+const owner='11111111-1111-4111-8111-111111111111';
+const websiteId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const scanOne='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const scanTwo='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+
+function scan(id,finishedAt){return {id,website_id:websiteId,finished_at:finishedAt,status:'done'};}
+
+test('monthRange covers the previous UTC calendar month',()=>{
+  const range=monthRange(new Date('2026-12-15T12:00:00Z'));
+  assert.equal(range.start,'2026-11-01');
+  assert.equal(range.end,'2026-11-30');
+  assert.equal(range.startIso,'2026-11-01T00:00:00.000Z');
+  assert.equal(range.endExclusiveIso,'2026-12-01T00:00:00.000Z');
+});
+
+test('builds five answers from new, resolved and recurring comparisons',()=>{
+  const summary=buildMonthlySummary({
+    website:{id:websiteId,url:'https://sample.example/'},
+    scans:[scan(scanOne,'2026-11-05T10:00:00Z'),scan(scanTwo,'2026-11-19T10:00:00Z')],
+    comparisons:[
+      {scan_id:scanOne,previous_scan_id:null,newly_detected:['fp-a'],resolved:[],recurring:[]},
+      {scan_id:scanTwo,previous_scan_id:scanOne,newly_detected:['fp-b'],resolved:['fp-a'],recurring:['fp-c']}
+    ],
+    results:[
+      {scan_id:scanOne,fingerprint:'fp-a',payload:{title:'Missing schema',severity:'high'}},
+      {scan_id:scanTwo,fingerprint:'fp-b',payload:{title:'Thin page copy',severity:'medium'}},
+      {scan_id:scanTwo,fingerprint:'fp-c',payload:{title:'Broken canonical',severity:'critical'}}
+    ],
+    periodStart:'2026-11-01',
+    periodEnd:'2026-11-30'
+  });
+
+  assert.equal(summary.answers.length,5);
+  assert.deepEqual(summary.answers.map(answer=>answer.key),MONTHLY_QUESTIONS.map(question=>question.key));
+  assert.deepEqual(summary.counts,{changed:3,new:1,resolved:1,recurring:1,open:2,highPriority:1});
+  assert.match(summary.answers[0].answer,/2 completed scans compared 3 findings: 1 new, 1 resolved and 2 still open\./);
+  assert.match(summary.answers[1].answer,/Missing schema/);
+  assert.match(summary.answers[2].answer,/Broken canonical/);
+  assert.match(summary.answers[2].answer,/Thin page copy/);
+  assert.match(summary.answers[3].answer,/Broken canonical/);
+  assert.doesNotMatch(summary.answers[3].answer,/Thin page copy/);
+  assert.match(summary.answers[4].answer,/Fix "Broken canonical" first/);
+});
+
+test('the latest comparison decides whether a finding is still open',()=>{
+  const summary=buildMonthlySummary({
+    scans:[scan(scanOne,'2026-11-05T10:00:00Z'),scan(scanTwo,'2026-11-19T10:00:00Z')],
+    comparisons:[
+      {scan_id:scanOne,newly_detected:['fp-a'],resolved:[],recurring:[]},
+      {scan_id:scanTwo,newly_detected:[],resolved:['fp-a'],recurring:[]}
+    ],
+    results:[{scan_id:scanOne,fingerprint:'fp-a',payload:{title:'Fixed heading order',severity:'high'}}],
+    periodStart:'2026-11-01',
+    periodEnd:'2026-11-30'
+  });
+
+  assert.equal(summary.counts.resolved,1);
+  assert.equal(summary.counts.open,0);
+  assert.match(summary.answers[1].answer,/Fixed heading order/);
+  assert.match(summary.answers[2].answer,/No compared finding remains open/);
+});
+
+test('a month with no completed scan still returns the five answers',()=>{
+  const summary=buildMonthlySummary({periodStart:'2026-11-01',periodEnd:'2026-11-30'});
+  assert.equal(summary.answers.length,5);
+  assert.equal(summary.scanCount,0);
+  assert.match(summary.answers[0].answer,/No completed monitoring scan covered this period/);
+  assert.match(summary.answers[4].answer,/scheduled monitoring scan/);
+});
+
+function matches(row,params){
+  for(const [key,raw] of params){
+    if(['select','order','limit'].includes(key))continue;
+    const value=row[key]===undefined||row[key]===null?undefined:String(row[key]);
+    if(value===undefined)return false;
+    if(raw.startsWith('eq.')&&value!==raw.slice(3))return false;
+    if(raw.startsWith('in.(')){
+      const list=raw.slice(4,-1).split(',');
+      if(!list.includes(value))return false;
+    }
+  }
+  return true;
+}
+
+function fakeDb(state){
+  return async function db(path,opts={}){
+    state.calls.push({path,opts});
+    const [table,query='']=path.split('?');
+    if(!state.tables[table])throw new Error('Unexpected database path: '+path);
+    const params=new URLSearchParams(query);
+    let rows=state.tables[table].filter(row=>matches(row,params));
+    const order=params.get('order');
+    if(order){
+      const [field,dir]=order.split('.');
+      rows=[...rows].sort((a,b)=>String(a[field]||'').localeCompare(String(b[field]||''))*(dir==='desc'?-1:1));
+    }
+    const limit=Number(params.get('limit'));
+    if(limit>0)rows=rows.slice(0,limit);
+    if(opts.method==='PATCH'){
+      for(const row of rows)Object.assign(row,opts.body);
+      return String(opts.headers?.Prefer||'').includes('return=representation')?rows.map(row=>({...row})):[];
+    }
+    if(opts.method==='POST'){
+      const added=(Array.isArray(opts.body)?opts.body:[opts.body]).map(row=>({id:crypto.randomUUID(),...row}));
+      for(const row of added)state.tables[table].push(row);
+      return String(opts.headers?.Prefer||'').includes('return=representation')?added.map(row=>({...row})):[];
+    }
+    return rows.map(row=>({...row}));
+  };
+}
+
+function baseState(overrides={}){
+  return {
+    calls:[],
+    tables:{
+      geo_subscriptions:overrides.geo_subscriptions||[{user_id:owner,plan:'starter'}],
+      websites:overrides.websites||[{id:websiteId,owner_id:owner,url:'https://sample.example/',url_host:'sample.example',name:'Sample'}],
+      scans:overrides.scans||[
+        scan(scanOne,'2026-11-05T10:00:00Z'),
+        scan(scanTwo,'2026-11-19T10:00:00Z'),
+        scan('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','2026-12-02T10:00:00Z')
+      ],
+      scan_comparisons:overrides.scan_comparisons||[
+        {scan_id:scanOne,previous_scan_id:null,newly_detected:['fp-a'],resolved:[],recurring:[]},
+        {scan_id:scanTwo,previous_scan_id:scanOne,newly_detected:[],resolved:['fp-a'],recurring:['fp-b']}
+      ],
+      scan_results:overrides.scan_results||[
+        {scan_id:scanOne,fingerprint:'fp-a',payload:{title:'Missing schema',severity:'high'}},
+        {scan_id:scanTwo,fingerprint:'fp-b',payload:{title:'Broken canonical',severity:'critical'}}
+      ],
+      notification_prefs:overrides.notification_prefs||[],
+      monthly_summaries:overrides.monthly_summaries||[]
+    }
+  };
+}
+
+function handlerFor(state,{env={APP_WORKSPACE_ENABLED:'true',MONITORING_ENABLED:'true'},sendNotice,now=new Date('2026-12-15T12:00:00Z'),customerEmail=async()=> 'customer@example.com'}={}){
+  const notices=[];
+  const handler=createMonthlySummariesHandler({
+    db:fakeDb(state),
+    env,
+    now:()=>now,
+    customerEmail,
+    sendNotice:sendNotice||(async notice=>{notices.push(notice);})
+  });
+  return {handler,notices};
+}
+
+test('stores one summary per website and sends it through the owner notice',async()=>{
+  const state=baseState();
+  const {handler,notices}=handlerFor(state);
+  const first=JSON.parse((await handler()).body);
+
+  assert.deepEqual(first.period,{start:'2026-11-01',end:'2026-11-30'});
+  assert.equal(first.generated,1);
+  assert.equal(first.sent,1);
+  assert.equal(state.tables.monthly_summaries.length,1);
+  const summary=state.tables.monthly_summaries[0];
+  assert.equal(summary.website_id,websiteId);
+  assert.equal(summary.period_start,'2026-11-01');
+  assert.equal(summary.scan_count,2);
+  assert.equal(summary.answers.length,5);
+  assert.equal(summary.state,'sent');
+  assert.equal(notices.length,1);
+  assert.equal(notices[0].lastName,'Monthly Monitoring Summary');
+  for(const question of MONTHLY_QUESTIONS) assert.ok(notices[0].message.includes(question.question),question.key);
+  assert.match(notices[0].message,/Website: https:\/\/sample\.example\//);
+  assert.match(notices[0].message,/customer@example\.com/);
+  assert.match(notices[0].message,/Completed scans: 2/);
+
+  const second=JSON.parse((await handler()).body);
+  assert.equal(second.generated,0);
+  assert.equal(second.skipped,1);
+  assert.equal(notices.length,1,'an already sent month is not emailed twice');
+});
+
+test('notification preferences keep the summary but skip delivery',async()=>{
+  const state=baseState({notification_prefs:[{user_id:owner,monthly_summary:false}]});
+  const {handler,notices}=handlerFor(state);
+  const body=JSON.parse((await handler()).body);
+
+  assert.equal(body.generated,1);
+  assert.equal(body.sent,0);
+  assert.equal(body.skipped,1);
+  assert.equal(notices.length,0);
+  assert.equal(state.tables.monthly_summaries[0].state,'skipped');
+  assert.equal(state.tables.monthly_summaries[0].answers.length,5);
+});
+
+test('a failed owner notice keeps the summary and records the error',async()=>{
+  const state=baseState();
+  const {handler}=handlerFor(state,{sendNotice:async()=>{throw new Error('Owner notice HTTP 500');}});
+  const body=JSON.parse((await handler()).body);
+
+  assert.equal(body.generated,1);
+  assert.equal(body.sent,0);
+  assert.equal(body.failed,1);
+  assert.equal(state.tables.monthly_summaries[0].state,'failed');
+  assert.match(state.tables.monthly_summaries[0].notice_error,/HTTP 500/);
+  assert.equal(state.tables.monthly_summaries[0].answers.length,5);
+});
+
+test('a website with no completed scan in the month is skipped',async()=>{
+  const state=baseState({scans:[scan(scanOne,'2026-12-05T10:00:00Z')]});
+  const {handler,notices}=handlerFor(state);
+  const body=JSON.parse((await handler()).body);
+
+  assert.equal(body.generated,0);
+  assert.equal(body.skipped,1);
+  assert.equal(state.tables.monthly_summaries.length,0);
+  assert.equal(notices.length,0);
+});
+
+test('inactive gates do not read or write the summary tables',async()=>{
+  const state=baseState();
+  const {handler}=handlerFor(state,{env:{APP_WORKSPACE_ENABLED:'false',MONITORING_ENABLED:'true'}});
+  const body=JSON.parse((await handler()).body);
+
+  assert.deepEqual(body,{ok:true,active:false});
+  assert.equal(state.calls.length,0);
+});
+
+test('postOwnerNotice uses the existing contact form channel',async()=>{
+  let request;
+  const fetchImpl=async(url,options)=>{request={url,options};return {status:200,headers:{get:()=>null}};};
+  await postOwnerNotice({lastName:'Monthly Monitoring Summary',message:'Five answers',fetchImpl});
+
+  assert.equal(request.url,'https://aeogeosearch.com/');
+  assert.equal(request.options.method,'POST');
+  const body=new URLSearchParams(request.options.body);
+  assert.equal(body.get('form-name'),'contact');
+  assert.equal(body.get('firstName'),'AEOGEOSearch');
+  assert.equal(body.get('lastName'),'Monthly Monitoring Summary');
+  assert.equal(body.get('email'),'michellesilerschmidt@gmail.com');
+  assert.equal(body.get('message'),'Five answers');
+});

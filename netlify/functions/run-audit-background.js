@@ -1,35 +1,7 @@
 'use strict';
 const {db: defaultDb, reply, verifySignature: defaultVerifySignature, UUID} = require('./lib/db');
 const {crawlSite: defaultCrawlSite} = require('./lib/audit-engine');
-
-const OWNER_EMAIL = 'michellesilerschmidt@gmail.com';
-const SITE_FORM_URL = 'https://aeogeosearch.com/';
-
-const cleanLine = v => String(v ?? '').replace(/[\r\n]+/g, ' ').trim();
-
-async function lookupCustomerEmail(userId, env, fetchImpl) {
-  try {
-    const url = (env.SUPABASE_URL || '').trim().replace(/\/$/, '');
-    const key = (env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
-    if (!url || !key || !UUID.test(userId || '')) return 'Unavailable (User ID: ' + cleanLine(userId || 'unknown') + ')';
-    const headers = {
-      apikey: key,
-      ...(key.startsWith('sb_secret_') ? {} : {Authorization: 'Bearer ' + key})
-    };
-    const r = await fetchImpl(url + '/auth/v1/admin/users/' + encodeURIComponent(userId), {
-      method: 'GET',
-      redirect: 'error',
-      headers,
-      signal: AbortSignal.timeout(8000)
-    });
-    if (!r.ok) return 'Unavailable (User ID: ' + cleanLine(userId) + ')';
-    const data = await r.json();
-    const email = cleanLine(data?.email || data?.user?.email || '');
-    return email || ('Unavailable (User ID: ' + cleanLine(userId) + ')');
-  } catch {
-    return 'Unavailable (User ID: ' + cleanLine(userId || 'unknown') + ')';
-  }
-}
+const {cleanLine, lookupCustomerEmail, postOwnerNotice} = require('./lib/owner-notice');
 
 async function describePlan(job, db) {
   if (job.credit_source !== 'subscription') return 'Free Audit';
@@ -82,31 +54,11 @@ async function sendOwnerNotice({job, report, errorMessage, db, env, fetchImpl}) 
     ];
   }
 
-  const fields = {
-    'form-name': 'contact',
-    firstName: 'AEOGEOSearch',
+  await postOwnerNotice({
     lastName: report ? 'GEO Audit Completed' : 'GEO Audit Failed',
-    email: OWNER_EMAIL,
-    phone: '',
-    'bot-field': '',
-    message: lines.join('\n')
-  };
-  const response = await fetchImpl(SITE_FORM_URL, {
-    method: 'POST',
-    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-    body: new URLSearchParams(fields).toString(),
-    redirect: 'manual',
-    signal: AbortSignal.timeout(10000)
+    message: lines.join('\n'),
+    fetchImpl
   });
-  if (![200, 201, 202, 302, 303].includes(response.status)) {
-    throw new Error('Owner notice HTTP ' + response.status);
-  }
-  if ([302, 303].includes(response.status)) {
-    const dest = new URL(response.headers.get('location') || '', SITE_FORM_URL);
-    if (dest.origin !== 'https://aeogeosearch.com') {
-      throw new Error('Unexpected owner notice redirect');
-    }
-  }
 }
 
 function createAuditBackgroundHandler({
