@@ -472,7 +472,61 @@ test('every bundle article has a client route with record driven SEO', () => {
   assert.deepEqual(problems, [], `Article route or SEO drift:\n${problems.join('\n')}`);
   assert.match(
     APP,
-    /editMetadata&&!Co\.some\(x=>"\/resources\/"\+x\.anchor\+"\/"===l\)/,
+    /isBundleArticle=Co\.some\(x=>"\/resources\/"\+x\.anchor\+"\/"===l\)/,
+    'the metadata component must recognise bundle article paths'
+  );
+  assert.match(
+    APP,
+    /editMetadata&&!isBundleArticle/,
     'the metadata component must skip AEOGEO_SAFE_SEO for bundle article paths so the record title and description win'
   );
+});
+
+function jsonLdFrom(node, found = []) {
+  if (!node || typeof node !== 'object') return found;
+  if (Array.isArray(node)) {
+    for (const child of node) jsonLdFrom(child, found);
+    return found;
+  }
+  if (node.type === 'script' && node.props && node.props.type === 'application/ld+json') {
+    found.push(node.props.dangerouslySetInnerHTML && node.props.dangerouslySetInnerHTML.__html);
+  }
+  if (node.props) jsonLdFrom(node.props.children, found);
+  return found;
+}
+
+test('client article JSON-LD comes from the record, not the SEO map', () => {
+  const problems = [];
+
+  for (const article of ARTICLES) {
+    const scripts = jsonLdFrom(render(article));
+    if (scripts.length !== 1) {
+      problems.push(`${article.anchor}: expected exactly one client JSON-LD script, found ${scripts.length}`);
+      continue;
+    }
+
+    let schema;
+    try {
+      schema = JSON.parse(scripts[0]);
+    } catch {
+      problems.push(`${article.anchor}: client JSON-LD is not valid JSON`);
+      continue;
+    }
+
+    const url = `https://aeogeosearch.com/resources/${article.anchor}/`;
+    const description = article.metaDescription || article.answer;
+    if (schema['@type'] !== 'Article') problems.push(`${article.anchor}: client JSON-LD type is "${schema['@type']}", expected Article`);
+    if (schema.headline !== article.title) problems.push(`${article.anchor}: client JSON-LD headline "${schema.headline}" does not match the record`);
+    if (schema.description !== description) problems.push(`${article.anchor}: client JSON-LD description does not match the record`);
+    if (schema.url !== url) problems.push(`${article.anchor}: client JSON-LD url "${schema.url}" does not match ${url}`);
+    if (schema.mainEntityOfPage !== url) problems.push(`${article.anchor}: client JSON-LD mainEntityOfPage does not match ${url}`);
+    if (!schema.author || schema.author.name !== 'Michelle S.') problems.push(`${article.anchor}: client JSON-LD author is not the record author`);
+  }
+
+  assert.match(
+    APP,
+    /isBundleArticle\?void 0:seo\?\.schema/,
+    'client navigation must not inject AEOGEO_SAFE_SEO schema for bundle article paths'
+  );
+  assert.deepEqual(problems, [], `Client article JSON-LD drift:\n${problems.join('\n')}`);
 });
