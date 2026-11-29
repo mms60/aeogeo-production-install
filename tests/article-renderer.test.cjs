@@ -79,7 +79,33 @@ function bundleArticles() {
   return new Function(`return ${extractArray(APP, 'Co=[')}`)();
 }
 
+function extractObject(source, marker) {
+  const at = source.indexOf(marker);
+  assert.notEqual(at, -1, `${marker} not found in app.js`);
+  const start = source.indexOf('{', at);
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = start; i < source.length; i += 1) {
+    const c = source[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (c === '\\') escaped = true;
+      else if (c === '"') inString = false;
+      continue;
+    }
+    if (c === '"') inString = true;
+    else if (c === '{') depth += 1;
+    else if (c === '}') {
+      depth -= 1;
+      if (depth === 0) return source.slice(start, i + 1);
+    }
+  }
+  throw new Error(`unbalanced object after ${marker}`);
+}
+
 const ARTICLES = bundleArticles();
+const SEO_MAP = new Function(`return ${extractObject(APP, 'AEOGEO_SAFE_SEO={')}`)();
 
 const DEFAULT_SOURCES_INTRO =
   'Every statistic on this page is drawn from the following publicly available research. Figures are cited with their publication dates because AI search trends move fast - verify before quoting in your own materials.';
@@ -398,4 +424,55 @@ test('the Learn page links every bundle article and no removed ones', () => {
   }
 
   assert.deepEqual(problems, [], `Learn page drift:\n${problems.join('\n')}`);
+});
+
+test('every bundle article has a client route with record driven SEO', () => {
+  // The SPA route table, limited to the standalone article element, so a route
+  // added by hand without an anchor or with the wrong one is caught here.
+  const ROUTE = /path:"(\/resources\/[^"]+)",element:r\.jsx\(aeogeoStandaloneArticle,\{anchor:"([a-z0-9-]+)"\}\)/g;
+  const routes = [...APP.matchAll(ROUTE)].map(match => ({ path: match[1], anchor: match[2] }));
+  const paths = new Set();
+  const problems = [];
+
+  for (const route of routes) {
+    if (paths.has(route.path)) problems.push(`${route.path}: duplicate client route`);
+    paths.add(route.path);
+    if (!ARTICLES.some(article => article.anchor === route.anchor && `/resources/${article.anchor}/` === route.path)) {
+      problems.push(`${route.path}: anchor "${route.anchor}" does not match a bundle article`);
+    }
+  }
+
+  for (const article of ARTICLES) {
+    const path = `/resources/${article.anchor}/`;
+    if (!paths.has(path)) problems.push(`${article.anchor}: missing client route ${path}`);
+
+    // These are the props the renderer hands to the metadata component, so the
+    // SPA title and description must trace back to the record rather than the map.
+    const expectedTitle = `${article.seoTitle || article.title} | AEOGEO Search`;
+    const expectedDescription = article.metaDescription || article.answer;
+    const seo = SEO_MAP[path.replace(/\/$/, '')];
+    if (!seo) continue;
+    if (seo.title !== expectedTitle) {
+      problems.push(`${article.anchor}: SEO map title "${seo.title}" does not match the record "${expectedTitle}"`);
+    }
+    if (seo.description !== expectedDescription) {
+      problems.push(`${article.anchor}: SEO map description "${seo.description}" does not match the record "${expectedDescription}"`);
+    }
+  }
+
+  for (const key of Object.keys(SEO_MAP)) {
+    if (!key.startsWith('/resources/')) continue;
+    const anchor = key.slice('/resources/'.length);
+    if (!ARTICLES.some(article => article.anchor === anchor)) {
+      problems.push(`${key}: SEO map entry has no bundle article`);
+    }
+  }
+
+  assert.ok(routes.length >= 15, `expected at least 15 article routes, found ${routes.length}`);
+  assert.deepEqual(problems, [], `Article route or SEO drift:\n${problems.join('\n')}`);
+  assert.match(
+    APP,
+    /editMetadata&&!Co\.some\(x=>"\/resources\/"\+x\.anchor\+"\/"===l\)/,
+    'the metadata component must skip AEOGEO_SAFE_SEO for bundle article paths so the record title and description win'
+  );
 });
