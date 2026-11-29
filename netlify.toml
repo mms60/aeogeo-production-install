@@ -77,10 +77,11 @@
   schedule = "@hourly"
 
 # Previous-month monitoring summary per website, delivered through the existing
-# owner-notice contact form. Inactive unless the workspace and monitoring gates
-# are both true.
+# owner-notice contact form. Runs daily so late scans and failed owner notices
+# are retried; a month already marked sent is skipped. Inactive unless the
+# workspace and monitoring gates are both true.
 [functions."monthly-summaries"]
-  schedule = "@monthly"
+  schedule = "@daily"
 
 # Phase 3 monitoring scheduler: queues due scans within the plan scan allowance.
 # Inactive unless APP_WORKSPACE_ENABLED and MONITORING_ENABLED are both true.

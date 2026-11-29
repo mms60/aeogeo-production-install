@@ -127,6 +127,27 @@ async function issueData(database,userId,id){
   return {issue:decorateIssue(issue),website,finding,audit,verificationRun:verificationRun||null};
 }
 
+// The row is always keyed by the authenticated user. A user_id in the request
+// body is ignored so one account can never change another account's opt-out.
+async function notificationPrefsData(database,userId){
+  const [prefs]=await database('notification_prefs?user_id=eq.'+encodeURIComponent(userId)+'&select=monthly_summary,updated_at&limit=1');
+  return {monthly_summary:prefs?.monthly_summary!==false,updated_at:prefs?.updated_at||null};
+}
+
+async function updateNotificationPrefs(database,userId,event){
+  const body=requestBody(event);
+  if(typeof body.monthly_summary!=='boolean'){
+    throw Object.assign(new Error('monthly_summary must be true or false.'),{status:400,code:'invalid_notification_pref'});
+  }
+  const [saved]=await database('notification_prefs?on_conflict=user_id',{
+    method:'POST',
+    headers:{Prefer:'resolution=merge-duplicates,return=representation'},
+    body:{user_id:userId,monthly_summary:body.monthly_summary}
+  });
+  if(!saved)throw Object.assign(new Error('The notification preference could not be saved.'),{status:503,code:'notification_pref_save_failed'});
+  return {monthly_summary:saved.monthly_summary!==false,updated_at:saved.updated_at||null};
+}
+
 async function updateIssue(database,userId,event){
   const body=requestBody(event);
   const id=body.id,status=body.status;
@@ -256,6 +277,8 @@ function createWorkspaceHandler({db=defaultDb,user=defaultUser,env=process.env,f
       if(method==='GET'&&action==='dashboard')return reply(200,await dashboardData(db,u.id));
       if(method==='GET'&&action==='website')return reply(200,await websiteData(db,u.id,event.queryStringParameters?.id));
       if(method==='GET'&&action==='issue')return reply(200,await issueData(db,u.id,event.queryStringParameters?.id));
+      if(method==='GET'&&action==='notification-prefs')return reply(200,await notificationPrefsData(db,u.id));
+      if(method==='POST'&&action==='notification-prefs')return reply(200,await updateNotificationPrefs(db,u.id,event));
       if(method==='POST'&&action==='issue-status'){
         const issue=await updateIssue(db,u.id,event);
         return reply(200,{issue});
@@ -276,5 +299,7 @@ exports.createWorkspaceHandler=createWorkspaceHandler;
 exports.dashboardData=dashboardData;
 exports.websiteData=websiteData;
 exports.issueData=issueData;
+exports.notificationPrefsData=notificationPrefsData;
+exports.updateNotificationPrefs=updateNotificationPrefs;
 exports.updateIssue=updateIssue;
 exports.verifyIssue=verifyIssue;

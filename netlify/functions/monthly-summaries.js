@@ -1,10 +1,12 @@
 'use strict';
-// Scheduled monthly monitoring summaries (Phase 3).
+// Daily retry of the previous-month monitoring summaries (Phase 3).
 //
 // For each subscribed account it reads the completed scans in the previous UTC
 // month, builds the five answers from scan_comparisons, stores the result in
 // monthly_summaries, and sends one copy through the existing owner-notice
-// channel. notification_prefs can stop delivery without losing the summary.
+// channel. Sent months stay skipped; failed notices and months that had no
+// completed scan yet are rebuilt and retried on the next daily run.
+// notification_prefs can stop delivery without losing the summary.
 const {db: defaultDb, reply} = require('./lib/db');
 const {buildMonthlySummary, monthRange} = require('./lib/monthly-summary');
 const {lookupCustomerEmail, postOwnerNotice} = require('./lib/owner-notice');

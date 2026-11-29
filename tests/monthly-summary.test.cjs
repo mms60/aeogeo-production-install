@@ -217,6 +217,51 @@ test('a website with no completed scan in the month is skipped',async()=>{
   assert.equal(notices.length,0);
 });
 
+test('a failed owner notice is retried on the next daily run',async()=>{
+  const state=baseState();
+  const first=handlerFor(state,{
+    now:new Date('2026-12-15T12:00:00Z'),
+    sendNotice:async()=>{throw new Error('Owner notice HTTP 500');}
+  });
+  const firstBody=JSON.parse((await first.handler()).body);
+  assert.equal(firstBody.generated,1);
+  assert.equal(firstBody.failed,1);
+  assert.equal(state.tables.monthly_summaries.length,1);
+  assert.equal(state.tables.monthly_summaries[0].state,'failed');
+
+  const second=handlerFor(state,{now:new Date('2026-12-16T12:00:00Z')});
+  const secondBody=JSON.parse((await second.handler()).body);
+  assert.equal(secondBody.generated,1);
+  assert.equal(secondBody.sent,1);
+  assert.equal(secondBody.failed,0);
+  assert.equal(state.tables.monthly_summaries.length,1,'the retry updates the existing month');
+  assert.equal(state.tables.monthly_summaries[0].state,'sent');
+  assert.equal(second.notices.length,1,'the failed month is sent once the notice succeeds');
+});
+
+test('a late scan is picked up on a later daily run',async()=>{
+  const state=baseState({scans:[scan(scanTwo,'2026-12-02T10:00:00Z')]});
+  const first=handlerFor(state,{now:new Date('2026-12-15T12:00:00Z')});
+  const firstBody=JSON.parse((await first.handler()).body);
+  assert.equal(firstBody.generated,0);
+  assert.equal(firstBody.skipped,1);
+  assert.equal(state.tables.monthly_summaries.length,0);
+
+  state.tables.scans.push(scan('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','2026-11-30T23:00:00Z'));
+  const lateScan='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+  state.tables.scan_comparisons.push({scan_id:lateScan,previous_scan_id:null,newly_detected:['fp-late'],resolved:[],recurring:[]});
+  state.tables.scan_results.push({scan_id:lateScan,fingerprint:'fp-late',payload:{title:'Late finding',severity:'medium'}});
+
+  const second=handlerFor(state,{now:new Date('2026-12-16T12:00:00Z')});
+  const secondBody=JSON.parse((await second.handler()).body);
+  assert.equal(secondBody.generated,1);
+  assert.equal(secondBody.sent,1);
+  assert.equal(state.tables.monthly_summaries.length,1);
+  assert.equal(state.tables.monthly_summaries[0].scan_count,1);
+  assert.equal(second.notices.length,1);
+  assert.match(second.notices[0].message,/Completed scans: 1/);
+});
+
 test('inactive gates do not read or write the summary tables',async()=>{
   const state=baseState();
   const {handler}=handlerFor(state,{env:{APP_WORKSPACE_ENABLED:'false',MONITORING_ENABLED:'true'}});

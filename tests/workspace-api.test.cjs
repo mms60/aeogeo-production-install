@@ -33,7 +33,8 @@ function fixture(){
  ];
  const activity=[{id:'activity-1',website_id:websiteId,actor:'scan',event_type:'audit.imported',payload:{score:60},created_at:'2026-01-03T00:00:00Z'}];
  const verificationRuns=[];
- return {websites,audits,issues,findings,activity,verificationRuns,calls:[]};
+ const notificationPrefs=[];
+ return {websites,audits,issues,findings,activity,verificationRuns,notificationPrefs,calls:[]};
 }
 
 function fakeDb(state){
@@ -91,6 +92,18 @@ function fakeDb(state){
   if(table==='issues'){
    return state.issues.filter(row=>matches(row,params,['website_id','id']));
   }
+  if(table==='notification_prefs'&&opts.method==='POST'){
+   const rows=(Array.isArray(opts.body)?opts.body:[opts.body]).map(body=>{
+    let row=state.notificationPrefs.find(row=>row.user_id===body.user_id);
+    if(row)Object.assign(row,body,{updated_at:'2026-01-04T00:00:00Z'});
+    else{row={updated_at:'2026-01-04T00:00:00Z',...body};state.notificationPrefs.push(row);}
+    return {...row};
+   });
+   return rows;
+  }
+  if(table==='notification_prefs'){
+   return state.notificationPrefs.filter(row=>matches(row,params,['user_id']));
+  }
   throw new Error('Unexpected database path: '+path);
  };
 }
@@ -121,6 +134,64 @@ test('dashboard is scoped to the signed-in owner and summarizes open work',async
  assert.deepEqual(body.stats,{websites:1,openIssues:1,highPriority:1,completedImprovements:0,audits:1,lastAuditAt:'2026-01-03T00:00:00Z'});
  assert.equal(body.activity[0].website_name,'Sample site');
  assert.ok(state.calls.some(call=>call.path==='rpc/workspace_import_completed_jobs'&&call.opts.method==='POST'));
+});
+
+test('notification preferences default on and can be turned off by the signed-in owner',async()=>{
+ const state=fixture();
+ const handler=createWorkspaceHandler({db:fakeDb(state),user,env:{APP_WORKSPACE_ENABLED:'true'}});
+ const initial=await handler(event('notification-prefs'));
+ assert.equal(initial.statusCode,200);
+ assert.deepEqual(JSON.parse(initial.body),{monthly_summary:true,updated_at:null});
+
+ const update=await handler({httpMethod:'POST',queryStringParameters:{action:'notification-prefs'},body:JSON.stringify({monthly_summary:false})});
+ assert.equal(update.statusCode,200);
+ assert.equal(JSON.parse(update.body).monthly_summary,false);
+ assert.equal(state.notificationPrefs.length,1);
+ assert.equal(state.notificationPrefs[0].user_id,owner);
+ assert.equal(state.notificationPrefs[0].monthly_summary,false);
+
+ const after=await handler(event('notification-prefs'));
+ assert.equal(after.statusCode,200);
+ assert.equal(JSON.parse(after.body).monthly_summary,false);
+});
+
+test('notification preferences are always scoped to the signed-in owner',async()=>{
+ const state=fixture();
+ state.notificationPrefs.push({user_id:otherOwner,monthly_summary:true,updated_at:'2026-01-03T00:00:00Z'});
+ const handler=createWorkspaceHandler({db:fakeDb(state),user,env:{APP_WORKSPACE_ENABLED:'true'}});
+
+ const before=await handler(event('notification-prefs'));
+ assert.equal(JSON.parse(before.body).monthly_summary,true);
+ const update=await handler({httpMethod:'POST',queryStringParameters:{action:'notification-prefs'},body:JSON.stringify({user_id:otherOwner,monthly_summary:false})});
+ assert.equal(update.statusCode,200);
+ assert.equal(state.notificationPrefs.find(row=>row.user_id===owner).monthly_summary,false);
+ assert.equal(state.notificationPrefs.find(row=>row.user_id===otherOwner).monthly_summary,true);
+
+ const otherHandler=createWorkspaceHandler({db:fakeDb(state),user:async()=>({id:otherOwner,email:'other@example.com',email_confirmed_at:'2026-01-01T00:00:00Z'}),env:{APP_WORKSPACE_ENABLED:'true'}});
+ const other=await otherHandler(event('notification-prefs'));
+ assert.equal(JSON.parse(other.body).monthly_summary,true);
+});
+
+test('notification preferences reject non-boolean values before writing',async()=>{
+ const state=fixture();
+ const handler=createWorkspaceHandler({db:fakeDb(state),user,env:{APP_WORKSPACE_ENABLED:'true'}});
+ const response=await handler({httpMethod:'POST',queryStringParameters:{action:'notification-prefs'},body:JSON.stringify({monthly_summary:'false'})});
+ assert.equal(response.statusCode,400);
+ assert.equal(JSON.parse(response.body).code,'invalid_notification_pref');
+ assert.equal(state.notificationPrefs.length,0);
+});
+
+test('notification preferences require a signed-in account',async()=>{
+ let touched=false;
+ const handler=createWorkspaceHandler({
+  db:async()=>{touched=true;throw Error('should not run');},
+  user:async()=>{throw Object.assign(new Error('Please sign in.'),{status:401,code:'sign_in_required'});},
+  env:{APP_WORKSPACE_ENABLED:'true'}
+ });
+ const response=await handler(event('notification-prefs'));
+ assert.equal(response.statusCode,401);
+ assert.equal(JSON.parse(response.body).code,'sign_in_required');
+ assert.equal(touched,false);
 });
 
 test('website and issue views reject records owned by another account',async()=>{
