@@ -516,16 +516,21 @@ test('client article JSON-LD comes from the record, not the SEO map', () => {
 
   for (const article of ARTICLES) {
     const scripts = jsonLdFrom(render(article));
-    if (scripts.length !== 1) {
-      problems.push(`${article.anchor}: expected exactly one client JSON-LD script, found ${scripts.length}`);
+    const schemas = scripts.map(script => {
+      try {
+        return JSON.parse(script);
+      } catch {
+        return null;
+      }
+    });
+    if (schemas.includes(null)) {
+      problems.push(`${article.anchor}: client JSON-LD is not valid JSON`);
       continue;
     }
 
-    let schema;
-    try {
-      schema = JSON.parse(scripts[0]);
-    } catch {
-      problems.push(`${article.anchor}: client JSON-LD is not valid JSON`);
+    const schema = schemas.find(data => data['@type'] === 'Article');
+    if (!schema) {
+      problems.push(`${article.anchor}: client Article JSON-LD is missing`);
       continue;
     }
 
@@ -540,4 +545,62 @@ test('client article JSON-LD comes from the record, not the SEO map', () => {
   }
 
   assert.deepEqual(problems, [], `Client article JSON-LD drift:\n${problems.join('\n')}`);
+});
+
+test('client article breadcrumb matches the prerendered page', () => {
+  const problems = [];
+  const normalize = elements => elements.map(({ position, name, item }) => ({ position, name, item }));
+
+  for (const article of ARTICLES) {
+    if (typeof article.breadcrumb !== 'string' || !article.breadcrumb.trim()) {
+      problems.push(`${article.anchor}: bundle record has no breadcrumb label`);
+      continue;
+    }
+
+    const url = `https://aeogeosearch.com/resources/${article.anchor}/`;
+    const expected = normalize([
+      { position: 1, name: 'Home', item: 'https://aeogeosearch.com/' },
+      { position: 2, name: 'Resources', item: 'https://aeogeosearch.com/resources' },
+      { position: 3, name: article.breadcrumb, item: url },
+    ]);
+
+    const schemas = jsonLdFrom(render(article)).map(script => {
+      try {
+        return JSON.parse(script);
+      } catch {
+        return null;
+      }
+    });
+    const client = schemas
+      .filter(Boolean)
+      .flatMap(data => data['@graph'] || [data])
+      .find(data => data['@type'] === 'BreadcrumbList');
+
+    const html = fs.readFileSync(path.join(SITE, 'resources', article.anchor, 'index.html'), 'utf8');
+    const page = [...html.matchAll(/<script\b[^>]*type=application\/ld\+json[^>]*>([\s\S]*?)<\/script>/g)]
+      .map(match => {
+        try {
+          return JSON.parse(match[1]);
+        } catch {
+          return null;
+        }
+      })
+      .filter(Boolean)
+      .flatMap(data => data['@graph'] || [data])
+      .find(data => data['@type'] === 'BreadcrumbList');
+
+    if (!client) {
+      problems.push(`${article.anchor}: client breadcrumb JSON-LD is missing`);
+    } else if (JSON.stringify(normalize(client.itemListElement || [])) !== JSON.stringify(expected)) {
+      problems.push(`${article.anchor}: client breadcrumb does not match the record and route`);
+    }
+
+    if (!page) {
+      problems.push(`${article.anchor}: prerendered breadcrumb JSON-LD is missing`);
+    } else if (JSON.stringify(normalize(page.itemListElement || [])) !== JSON.stringify(expected)) {
+      problems.push(`${article.anchor}: prerendered breadcrumb does not match the record`);
+    }
+  }
+
+  assert.deepEqual(problems, [], `Article breadcrumb drift:\n${problems.join('\n')}`);
 });
