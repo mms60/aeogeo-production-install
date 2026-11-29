@@ -32,16 +32,22 @@ plus the test-project plumbing added in this branch.
       LIVE customer). Replace the email and Stripe customer id:
 
 ```sql
--- Run in the TEST project only.
-insert into public.geo_checkouts (
+-- Run in the TEST project only. user_id is the primary key of
+-- geo_checkout_sessions, so the ON CONFLICT target is backed by a unique constraint.
+insert into public.geo_checkout_sessions (
   user_id, state, plan, interval, livemode, customer_id, expires_at
 )
 select id, 'open', 'professional', 'month', true, 'cus_test_stale_customer', now() - interval '1 day'
 from auth.users where email = 'TEST_USER_EMAIL'
 on conflict (user_id) do update
   set state = 'open', plan = 'professional', interval = 'month', livemode = true,
-      customer_id = 'cus_test_stale_customer', expires_at = now() - interval '1 day';
+      customer_id = 'cus_test_stale_customer', expires_at = now() - interval '1 day',
+      lock_id = null, lock_until = null;
 ```
+
+`geo_checkout_sessions` is the table migration `database/04-checkout-locks.sql` creates
+(there is no `geo_checkouts`). The insert matches zero rows if the email is not in
+`auth.users`, so check that the user exists before moving on.
 
 ## 2. Stripe (test mode)
 
