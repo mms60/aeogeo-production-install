@@ -2,8 +2,11 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const HOME = 'https://aeogeosearch.com/';
+const ROBOTS = 'https://aeogeosearch.com/robots.txt';
 const BING_XML = 'https://aeogeosearch.com/BingSiteAuth.xml';
 const FREE_TOOLS = 'https://aeogeosearch.com/free-tools/';
 const EXPECTED_BING = '2E167DAFE14DBC1C787CCF4F3D1D6ED9';
@@ -172,7 +175,24 @@ async function fetchText(url) {
   return response.text();
 }
 
-(async () => {
+async function fetchBytes(url) {
+  const response = await fetch(url, {
+    cache: 'no-store',
+    redirect: 'follow',
+    signal: AbortSignal.timeout(30000),
+    headers: { 'user-agent': USER_AGENT }
+  });
+  assert.equal(response.status, 200, `${url}: HTTP ${response.status}`);
+  return Buffer.from(await response.arrayBuffer());
+}
+
+function checkRobots(expected, live) {
+  assert.ok(Buffer.isBuffer(expected), 'the local robots.txt must be read as bytes');
+  assert.ok(Buffer.isBuffer(live), 'the live robots.txt must be read as bytes');
+  assert.deepEqual(live, expected, `robots.txt differs from site/robots.txt (${expected.length} expected bytes, ${live.length} live bytes)`);
+}
+
+async function main() {
   const home = await fetchText(HOME);
   checkBing(home);
   console.log(`Bing tag OK: ${HOME}`);
@@ -187,7 +207,18 @@ async function fetchText(url) {
   assert.ok(title, `${FREE_TOOLS}: no <title> found`);
   assert.equal(clean(title), EXPECTED_FREE_TOOLS_TITLE);
   console.log(`Free-tools title OK: ${EXPECTED_FREE_TOOLS_TITLE}`);
-})().catch(error => {
-  console.error(`Post-deploy smoke check failed: ${error.message}`);
-  process.exitCode = 1;
-});
+
+  const localRobots = fs.readFileSync(path.join(__dirname, '..', 'site', 'robots.txt'));
+  const liveRobots = await fetchBytes(ROBOTS);
+  checkRobots(localRobots, liveRobots);
+  console.log(`Robots.txt OK: ${ROBOTS} (${liveRobots.length} exact bytes)`);
+}
+
+module.exports = { checkRobots };
+
+if (require.main === module) {
+  main().catch(error => {
+    console.error(`Post-deploy smoke check failed: ${error.message}`);
+    process.exitCode = 1;
+  });
+}
