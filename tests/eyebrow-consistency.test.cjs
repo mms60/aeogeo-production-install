@@ -58,6 +58,18 @@ test('every HTML page loads the shared typography stylesheet', () => {
   }
 });
 
+test('site.css keeps the .list-disc utility that article bullet lists depend on', () => {
+  const css = fs.readFileSync(path.join(SITE, 'assets', 'site.css'), 'utf8');
+  const rule = css.match(/\.list-disc\s*\{([^}]*)\}/);
+  assert.ok(rule, 'site/assets/site.css must define a .list-disc rule');
+  const declarations = rule[1].replace(/\s+/g, '').toLowerCase();
+  assert.match(
+    declarations,
+    /(?:^|;)list-style-type:disc(?:!important)?(?:;|$)/,
+    '.list-disc must set list-style-type:disc, or article bullet lists lose their markers'
+  );
+});
+
 test('the shared eyebrow rule covers every eyebrow class at the standard color and size', () => {
   const rule = typographyCss.match(/html\s+body\s+:is\(([\s\S]*?)\)\s*\{([^}]*)\}/i);
   assert.ok(rule, 'expected the shared eyebrow rule in typography-consistency.css');
