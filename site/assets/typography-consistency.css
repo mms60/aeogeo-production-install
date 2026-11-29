@@ -207,3 +207,24 @@ html body :is(main,.card,.wrap,.page-wrap) dl.hr-metrics dd{
 [data-aeogeo-standalone-article] article.glass td{
   line-height:1.8!important;
 }
+
+/* List items and table cells carry no size utility, so they were falling back to
+   the global 17px while the paragraphs around them read at 15.5px. Match them to
+   the paragraph size; line spacing stays on the shared 1.8 rhythm above. */
+[data-aeogeo-standalone-article] article.glass :is(li,td){
+  font-size:.97rem!important;
+}
+
+/* Sources are small print under a 14px intro, so their items stay 14px instead
+   of growing back to body size and towering over the paragraph above them. */
+[data-aeogeo-standalone-article] article.glass [data-aeogeo-sources] li{
+  font-size:.875rem!important;
+  line-height:1.65!important;
+}
+
+/* The comparison table read as a stack of cards: 30.6px lines inside 16px of
+   cell padding. Tighten only table cells, leaving paragraphs and lists alone. */
+[data-aeogeo-standalone-article] article.glass td{
+  line-height:1.55!important;
+  padding-block:.75rem!important;
+}
