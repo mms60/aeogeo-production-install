@@ -140,8 +140,9 @@ test('an issue that already exists is not opened twice', () => {
   const plan = issuePlan({
     websiteId,
     rows,
-    previousFingerprints: [fingerprint],
+    previous: [{fingerprint, url: base.url}],
     issues: [{id: issueId, issue_key: fingerprint, status: 'in_progress'}],
+    scannedUrls: [base.url],
     nowIso: '2026-11-28T12:00:00.000Z'
   });
   assert.equal(plan.create.length, 0);
@@ -157,8 +158,9 @@ test('decay that is gone completes the issue, decay that returns reopens it', ()
   const resolved = issuePlan({
     websiteId,
     rows: [],
-    previousFingerprints: [fingerprint],
+    previous: [{fingerprint, url: base.url}],
     issues: [{id: issueId, issue_key: fingerprint, status: 'in_progress'}],
+    scannedUrls: [base.url],
     nowIso: '2026-11-28T12:00:00.000Z'
   });
   assert.deepEqual(resolved.completeIds, [issueId]);
@@ -173,8 +175,9 @@ test('decay that is gone completes the issue, decay that returns reopens it', ()
   const recurring = issuePlan({
     websiteId,
     rows,
-    previousFingerprints: [fingerprint],
+    previous: [{fingerprint, url: base.url}],
     issues: [{id: issueId, issue_key: fingerprint, status: 'completed'}],
+    scannedUrls: [base.url],
     nowIso: '2026-11-28T12:00:00.000Z'
   });
   assert.deepEqual(recurring.reopenIds, [issueId], 'a closed issue whose page decayed again is reopened');
@@ -185,11 +188,53 @@ test('an issue the customer already closed stays closed if the scan still misses
   const plan = issuePlan({
     websiteId,
     rows: [],
-    previousFingerprints: ['fp-old'],
+    previous: [{fingerprint: 'fp-old', url: 'https://example.com/retired'}],
     issues: [{id: issueId, issue_key: 'fp-old', status: 'completed'}],
+    scannedUrls: ['https://example.com/retired'],
     nowIso: '2026-11-28T12:00:00.000Z'
   });
   assert.deepEqual(plan.completeIds, [], 'already completed, nothing to rewrite');
+});
+
+test('a finding whose page was not re-crawled is never resolved', () => {
+  // The page-limit cutoff, a deadline, a robots skip and a sitemap removal all
+  // drop a page from the scan without saying anything about its content.
+  const plan = issuePlan({
+    websiteId,
+    rows: [],
+    previous: [
+      {fingerprint: 'fp-offcut', url: 'https://example.com/deep/page'},
+      {fingerprint: 'fp-robots', url: 'https://example.com/private'},
+      {fingerprint: 'fp-scanned', url: 'https://example.com/service/'}
+    ],
+    issues: [
+      {id: issueId, issue_key: 'fp-offcut', status: 'new'},
+      {id: 'other-issue', issue_key: 'fp-robots', status: 'in_progress'}
+    ],
+    // Only the third page was fetched this scan; the trailing slash must not
+    // break the match against the stored URL.
+    scannedUrls: ['https://example.com/service', 'https://example.com/about'],
+    nowIso: '2026-11-28T12:00:00.000Z'
+  });
+
+  assert.deepEqual(plan.resolved, ['fp-scanned']);
+  assert.deepEqual(plan.unverified, ['fp-offcut', 'fp-robots']);
+  assert.deepEqual(plan.completeIds, [], 'an unreached page cannot close its issue');
+  assert.deepEqual(plan.recurring, []);
+});
+
+test('a legacy finding with no recorded page stays open', () => {
+  const plan = issuePlan({
+    websiteId,
+    rows: [],
+    previous: ['fp-legacy'],
+    issues: [{id: issueId, issue_key: 'fp-legacy', status: 'new'}],
+    scannedUrls: [base.url],
+    nowIso: '2026-11-28T12:00:00.000Z'
+  });
+  assert.deepEqual(plan.resolved, []);
+  assert.deepEqual(plan.unverified, ['fp-legacy']);
+  assert.deepEqual(plan.completeIds, []);
 });
 
 test('the summary counts what the monthly report needs', () => {

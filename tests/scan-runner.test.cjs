@@ -315,6 +315,32 @@ test('a later scan that no longer finds the decay completes its issue',async()=>
   assert.equal(remaining.length,0,'a fixed page records no decay');
 });
 
+test('a truncated scan that never reached the page leaves its issue open',async()=>{
+  const staleFingerprint='1'.repeat(32);
+  const state=baseState({
+    scans:[
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01'},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    scan_decay:[{scan_id:previousId,website_id:site,url:'https://sample.example/deep/services',fingerprint:staleFingerprint,code:'outdated_data_copyright_year',severity:'medium',band:'decayed',title:'Copyright line names an earlier year'}],
+    issues:[{id:issueId,website_id:site,issue_key:staleFingerprint,status:'in_progress',verification:'unverified'}]
+  });
+  // The page-limit cutoff means only the home page was analysed this run.
+  const {handler}=handlerFor(state,{
+    crawl:async(url,options)=>{
+      options.onPageHtml(decayHtml({fixed:true}),url);
+      return {score:95,pageCount:25,target:url,partial:true,fixes:[]};
+    }
+  });
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.status,'done');
+  assert.equal(body.decay.completed,0,'absence from a truncated crawl is not a fix');
+  assert.equal(body.decay.unverified,1);
+  assert.equal(state.tables.issues[0].status,'in_progress');
+  assert.equal(state.tables.issues[0].verification,'unverified');
+});
+
 test('a decay failure does not fail a scan that already paid for its pages',async()=>{
   const state=baseState();
   delete state.tables.scan_decay;

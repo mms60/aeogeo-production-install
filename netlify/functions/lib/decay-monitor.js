@@ -122,10 +122,27 @@ function issueRow({websiteId, row, nowIso}) {
 }
 
 // Decide what a scan should do to the workspace, given the decay rows it just
-// recorded and the fingerprints the previous scan recorded.
-function issuePlan({websiteId, rows = [], previousFingerprints = [], issues = [], nowIso} = {}) {
+// recorded, the findings the previous scan recorded, and the pages this scan
+// actually fetched.
+//
+// A page can be missing from a scan for reasons that say nothing about its
+// content: the page-limit cutoff, a crawl deadline, a robots or non-HTML skip, or
+// the URL dropping out of the sitemap. Closing the issue on that absence would
+// report a fix that never happened, so a previous finding is only resolved when
+// this scan fetched its page. Truncation therefore costs coverage, not
+// correctness: the crawl completes only the issues whose pages it reached, and
+// reports the rest as still unverified.
+function issuePlan({websiteId, rows = [], previous = [], issues = [], scannedUrls = [], nowIso} = {}) {
   const current = new Set((rows || []).map(row => row.fingerprint).filter(Boolean));
-  const previous = new Set((previousFingerprints || []).map(String).filter(Boolean));
+  const scanned = new Set((scannedUrls || []).map(normalizeUrl).filter(Boolean));
+  // Accept strings for backwards compatibility, but a finding with no page can
+  // never be proven fixed: it stays open.
+  const previousFindings = (previous || [])
+    .map(entry => (typeof entry === 'string'
+      ? {fingerprint: String(entry), url: null}
+      : {fingerprint: String(entry?.fingerprint || ''), url: entry?.url || null}))
+    .filter(entry => entry.fingerprint);
+  const previousKeys = new Set(previousFindings.map(entry => entry.fingerprint));
   const byKey = new Map();
   for (const issue of issues || []) {
     if (issue?.issue_key && !byKey.has(issue.issue_key)) byKey.set(issue.issue_key, issue);
@@ -142,15 +159,24 @@ function issuePlan({websiteId, rows = [], previousFingerprints = [], issues = []
 
   const reopenIds = [];
   for (const fingerprint of current) {
-    if (!previous.has(fingerprint)) continue;
+    if (!previousKeys.has(fingerprint)) continue;
     const issue = byKey.get(fingerprint);
     if (issue && REOPENABLE.has(issue.status)) reopenIds.push(issue.id);
   }
 
+  const resolved = [];
+  const unverified = [];
   const completeIds = [];
-  for (const fingerprint of previous) {
-    if (current.has(fingerprint)) continue;
-    const issue = byKey.get(fingerprint);
+  for (const entry of previousFindings) {
+    if (current.has(entry.fingerprint)) continue;
+    // Not fetched this scan: the page may be fine, broken, or gone. None of those
+    // is proof, so the issue keeps its current state.
+    if (!entry.url || !scanned.has(normalizeUrl(entry.url))) {
+      unverified.push(entry.fingerprint);
+      continue;
+    }
+    resolved.push(entry.fingerprint);
+    const issue = byKey.get(entry.fingerprint);
     if (issue && COMPLETABLE.has(issue.status)) completeIds.push(issue.id);
   }
 
@@ -158,8 +184,9 @@ function issuePlan({websiteId, rows = [], previousFingerprints = [], issues = []
     create,
     reopenIds: [...new Set(reopenIds)],
     completeIds: [...new Set(completeIds)],
-    resolved: [...previous].filter(fingerprint => !current.has(fingerprint)).sort(),
-    recurring: [...current].filter(fingerprint => previous.has(fingerprint)).sort()
+    resolved: resolved.sort(),
+    unverified: unverified.sort(),
+    recurring: [...current].filter(fingerprint => previousKeys.has(fingerprint)).sort()
   };
 }
 

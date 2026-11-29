@@ -58,15 +58,18 @@ function createScanHandler({
     const {rows}=decayPayload({scanId:scan.id,websiteId:scan.website_id,pages:decayPages,today:now()});
     if(rows.length)await db('scan_decay',{method:'POST',body:rows});
 
-    const previousFingerprints=previousScanId
-      ?(await db('scan_decay?scan_id=eq.'+previousScanId+'&select=fingerprint')).map(row=>row.fingerprint)
+    // The URL is required, not just the fingerprint: a finding may only be
+    // resolved when this crawl actually fetched that page.
+    const previousRows=previousScanId
+      ?(await db('scan_decay?scan_id=eq.'+previousScanId+'&select=fingerprint,url'))
       :[];
     const issues=await db('issues?website_id=eq.'+encodeURIComponent(scan.website_id)+'&select=id,issue_key,status');
     const plan=issuePlan({
       websiteId:scan.website_id,
       rows,
-      previousFingerprints,
+      previous:previousRows,
       issues,
+      scannedUrls:decayPages.map(page=>page.url),
       nowIso:at
     });
 
@@ -74,7 +77,7 @@ function createScanHandler({
     if(plan.reopenIds.length)await db('issues?id=in.('+plan.reopenIds.join(',')+')',{method:'PATCH',body:reopenPatch()});
     if(plan.completeIds.length)await db('issues?id=in.('+plan.completeIds.join(',')+')',{method:'PATCH',body:completedPatch(at)});
 
-    const counts={findings:rows.length,created:plan.create.length,completed:plan.completeIds.length,reopened:plan.reopenIds.length};
+    const counts={findings:rows.length,created:plan.create.length,completed:plan.completeIds.length,reopened:plan.reopenIds.length,unverified:plan.unverified.length};
     await recordActivity(scan.website_id,'scan_decay',{scanId:scan.id,...counts});
     return counts;
   }
