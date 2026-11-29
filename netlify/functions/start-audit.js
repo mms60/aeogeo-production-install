@@ -5,11 +5,13 @@ const {configuredBillingSync}=require('./lib/billing-sync');
 const {origin}=require('./lib/stripe');
 exports.handler=async event=>{if(event.httpMethod!=='POST')return reply(405,{error:'POST required.'});try{
  const u=await user(event);const b=JSON.parse(event.body||'{}');if(!UUID.test(b.requestId||''))return reply(400,{error:'Invalid request identifier.'});let target;try{target=normalURL(b.url);}catch(e){return reply(400,{error:e.message});}
+ // Reconcile first so a subscription created during checkout is present before
+ // its billing mode is read. Reading first would fall back to live for a test row.
+ await configuredBillingSync().account(u.id);
  const [subscription]=await db('geo_subscriptions?user_id=eq.'+u.id+'&select=billing_mode');
  // The subscription row decides the mode, exactly as the monitoring scan runner does.
  const mode=subscriptionBillingMode(subscription);
  if(mode==='test'&&!testBillingAllowed(u.email))return reply(403,{error:'Test paid audits are restricted to the configured website test account.'});
- await configuredBillingSync().account(u.id);
  const job=await db('rpc/geo_reserve_job',{method:'POST',body:{p_user:u.id,p_billing_mode:mode,p_request:b.requestId,p_url:target.href,p_host:target.hostname.replace(/^www\./,''),p_pages:Math.max(1,Math.min(25,Number(b.pages)||25))}});
  if(!job.allowed){const messages={billing_hold:'New paid audits are paused because this account has a billing hold. Saved reports remain available.',subscription_required:'Your free audit is complete. Check your account for available billing options. Your saved reports remain available.',page_limit_reached:'Your page-analysis allowance is used for this period. No overage was charged.',domain_limit_reached:'Your plan’s active domain allowance has been reached.',plan_not_ready:'This plan is not approved for paid audits yet.',audit_running:'An audit is already running. Check your reports.'};return reply(402,{code:job.reason,error:messages[job.reason]||'Audit not available.'});}
  if(job.status==='failed')return reply(409,{code:'audit_failed',error:'That audit did not complete. Its unused reservation was restored. Please try again.'});
