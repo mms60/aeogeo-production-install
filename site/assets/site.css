@@ -201,3 +201,18 @@ html body footer details.footer-accordion summary::after{content:"+";font-size:1
 html body footer details.footer-accordion[open] summary::after{content:"−"}
 html body footer details.footer-accordion>ul{margin-top:0!important;padding:0 0 16px}
 html body footer details.footer-accordion summary:focus-visible{outline:2px solid #9fc6ff;outline-offset:4px;border-radius:2px}
+
+/* Article reading rhythm: every guide gets the same roomier line spacing and section gaps. */
+[data-aeogeo-standalone-article] article .resource-prose,
+[data-aeogeo-standalone-article] article p[class*="leading-relaxed"]{margin-bottom:1.3rem}
+[data-aeogeo-standalone-article] article h1 + p{margin-top:1rem}
+[data-aeogeo-standalone-article] article h2{margin-top:3rem;margin-bottom:1rem}
+[data-aeogeo-standalone-article] article h3{margin-top:2.25rem;margin-bottom:.85rem}
+[data-aeogeo-standalone-article] article ul,
+[data-aeogeo-standalone-article] article ol{margin-bottom:1.35rem}
+[data-aeogeo-standalone-article] article li + li{margin-top:.75rem}
+[data-aeogeo-standalone-article] article td{padding-block:1rem}
+[data-aeogeo-standalone-article] [data-aeogeo-sources]{margin-top:3.5rem;padding-top:2rem}
+[data-aeogeo-standalone-article] [data-aeogeo-sources] h2{margin:0 0 1.25rem}
+[data-aeogeo-standalone-article] [data-aeogeo-sources] p{margin-bottom:1.25rem}
+[data-aeogeo-standalone-article] [data-aeogeo-sources] ul{margin-top:0}

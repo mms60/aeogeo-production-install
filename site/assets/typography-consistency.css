@@ -198,3 +198,12 @@ html body :is(main,.card,.wrap,.page-wrap) dl.hr-metrics dd{
   line-height:1.2!important;
   font-weight:700!important;
 }
+
+/* Article reading rhythm: guide copy keeps one line spacing whether it is a
+   paragraph, a list item, a table cell or a small-print source line. This file
+   loads last, so it also settles text that carries a .text-sm utility. */
+[data-aeogeo-standalone-article] article.glass p,
+[data-aeogeo-standalone-article] article.glass li,
+[data-aeogeo-standalone-article] article.glass td{
+  line-height:1.8!important;
+}
