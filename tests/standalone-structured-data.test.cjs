@@ -80,6 +80,17 @@ function canonicalOf(html) {
   return href ? href[1] ?? href[2] ?? href[3] : null;
 }
 
+const decodeText = value =>
+  String(value)
+    .replace(/&amp;/g, '&')
+    .replace(/&#39;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\s+/g, ' ')
+    .trim();
+
 const isSiteUrl = value => typeof value === 'string' && value.startsWith(SITE_URL);
 
 function validateBreadcrumb(node, expected, problems, label) {
@@ -149,6 +160,15 @@ test('standalone page JSON-LD meets Schema.org requirements', () => {
 
     const html = fs.readFileSync(file, 'utf8');
     const nodes = nodesFromHtml(html);
+
+    const titleTag = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    const pageTitle = titleTag ? decodeText(titleTag[1]) : null;
+    if (!pageTitle) {
+      problems.push(`${key}: page has no <title>`);
+    } else if (pageTitle !== SEO_MAP[key].title) {
+      problems.push(`${key}: page title "${pageTitle}" does not match the map title "${SEO_MAP[key].title}"`);
+    }
+
     const canonical = canonicalOf(html);
     if (!canonical) {
       problems.push(`${key}: page has no canonical URL`);
