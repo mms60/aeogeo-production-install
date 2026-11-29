@@ -87,6 +87,8 @@ main .h-\[46vh\].min-h-\[320px\] > .absolute.inset-x-0.bottom-0 > div > p{
 [data-aeogeo-learn] :is(section,nav,a.glass,a.glass>div){min-width:0;max-width:100%}
 [data-aeogeo-learn] :is(h1,h2,h3,p,a){overflow-wrap:anywhere;word-break:normal}
 [data-aeogeo-learn] a.glass span.bg-current{background-color:#6ee7b7!important;flex:none}
+/* Owner-requested Resources indicators: the same green Guide dot the Learn cards show. */
+[data-guide-dot]{background-color:#6ee7b7!important;flex:none;color:#6ee7b7!important;-webkit-text-fill-color:#6ee7b7!important}
 [data-aeogeo-learn] nav[aria-label="Browse categories"] a{max-width:100%;white-space:normal;text-align:center}
 [data-aeogeo-learn] .mt-7>span{min-width:0;max-width:100%;flex-wrap:wrap;justify-content:center}
 @media(max-width:639px){

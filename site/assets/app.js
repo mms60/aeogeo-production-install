@@ -271,7 +271,7 @@ function CT(){
           r.jsx("p",{className:"mt-3 max-w-3xl text-base leading-relaxed text-ice-300/80",children:section.desc})
         ]}),
         r.jsx("div",{className:"mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3",children:section.cards.map(card=>r.jsxs("a",{href:card.href,className:"group glass flex h-full flex-col rounded-2xl p-6 transition-all duration-300 hover:-translate-y-1 hover:border-royal-400/50 hover:shadow-2xl hover:shadow-royal-600/20",children:[
-          r.jsx("span",{className:"inline-flex w-fit items-center rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 font-display text-[0.62rem] font-bold uppercase tracking-[0.12em] text-emerald-300",children:"Guide"}),
+          r.jsxs("span",{className:"inline-flex w-fit items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 font-display text-[0.62rem] font-bold uppercase tracking-[0.12em] text-emerald-300",children:[r.jsx("span",{"data-guide-dot":!0,className:"size-1.5 rounded-full bg-current"}),"Guide"]}),
           r.jsx("h3",{className:"mt-4 font-display text-lg font-bold leading-snug tracking-tight text-white",children:card.title}),
           r.jsx("p",{className:"mt-3 flex-1 text-sm leading-relaxed text-ice-300/70",children:card.desc}),
           r.jsx("span",{className:"mt-5 inline-flex text-sm font-semibold text-royal-400 group-hover:text-royal-300",children:card.cta})
