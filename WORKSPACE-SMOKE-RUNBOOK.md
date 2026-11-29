@@ -4,7 +4,7 @@ Last updated: 2026-11-28
 
 Script: `scripts/workspace-auth-smoke.cjs`
 Command: `npm run smoke:workspace`
-Default target: `https://aegeosearch.com`
+Default target: `https://aeogeosearch.com`
 
 ## What it verifies
 
@@ -57,7 +57,7 @@ Optional:
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `WORKSPACE_SMOKE_BASE_URL` | `https://aegeosearch.com` | HTTPS origin to test |
+| `WORKSPACE_SMOKE_BASE_URL` | `https://aeogeosearch.com` | HTTPS origin to test |
 | `WORKSPACE_SMOKE_TIMEOUT_MS` | `45000` | Per-action timeout, 5000-180000 |
 | `WORKSPACE_SMOKE_HEADLESS` | headless | Set to `0` to watch locally |
 | `WORKSPACE_SMOKE_ISSUE_ID` | first issue encountered | Dedicated issue UUID to open |

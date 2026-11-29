@@ -13,7 +13,7 @@ exports.handler = async event => {try {
  if(['account','report'].includes(action))await db('rpc/geo_recover_audit_jobs',{method:'POST',body:{p_user:u.id}});
  if (action === 'account') {
   await configuredBillingSync().account(u.id);
-  const checkoutConfiguration=await configuredReadiness().check();
+  const checkoutConfiguration=await configuredReadiness().check({email:u.email});
   const [accounts,subs,jobs,legacy,domains] = await Promise.all([
    db('aeogeo_audit_accounts?user_id=eq.'+u.id+'&select=free_audit_consumed_at'),
    db('geo_subscriptions?user_id=eq.'+u.id+'&select=plan,status,paid_through,billing_mode,subscription_id,cancel_at_period_end'),

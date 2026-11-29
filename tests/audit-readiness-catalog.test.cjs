@@ -3,22 +3,26 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const {PLANS}=require('../netlify/functions/lib/plans'),{createReadiness}=require('../netlify/functions/lib/audit-checkout-readiness');
 const planAmounts=()=>Object.fromEntries(Object.entries(PLANS).map(([id,p])=>[id,{month:p.monthly,year:p.annual}]));
 
-function fixture(rows,{stripeAmounts=planAmounts(),dbError=false}={}){
+function fixture(rows,{stripeAmounts=planAmounts(),dbError=false,mode='live',testEnabled=true,testEmails='tester@example.com',stripeLivemode}={}){
  const amounts=planAmounts();
- const env={STRIPE_WEBHOOK_SECRET:'whsec_fixture',STRIPE_PORTAL_CONFIGURATION_ID:'bpc_fixture'};
+ const live=mode!=='test',objectLive=stripeLivemode===undefined?live:stripeLivemode;
+ const env={STRIPE_WEBHOOK_SECRET:'whsec_fixture',STRIPE_PORTAL_CONFIGURATION_ID:'bpc_fixture',STRIPE_SECRET_KEY:live?'sk_live_fixture':'sk_test_fixture'};
+ if(!live){env.BILLING_TEST_ENABLED=testEnabled?'true':'false';env.BILLING_TEST_EMAILS=testEmails;}
  for(const plan of Object.keys(amounts))for(const period of ['month','year'])env['STRIPE_PRICE_'+plan.toUpperCase()+'_'+period.toUpperCase()]='price_'+plan+period;
  const stripe=async path=>{
   if(path.startsWith('prices/')){
    const id=path.slice('prices/'.length),match=Object.entries(stripeAmounts).flatMap(([plan,periods])=>Object.entries(periods).map(([period,amount])=>({plan,period,amount,id:'price_'+plan+period}))).find(p=>p.id===id);
    if(!match)throw Error('unexpected price '+id);
-   return {id,active:true,livemode:true,currency:'usd',unit_amount:match.amount,type:'recurring',billing_scheme:'per_unit',recurring:{interval:match.period,interval_count:1,usage_type:'licensed'}};
+   return {id,active:true,livemode:objectLive,currency:'usd',unit_amount:match.amount,type:'recurring',billing_scheme:'per_unit',recurring:{interval:match.period,interval_count:1,usage_type:'licensed'}};
   }
-  if(path.startsWith('webhook_endpoints'))return {data:[{status:'enabled',livemode:true,url:'https://aeogeosearch.com/.netlify/functions/stripe-webhook',enabled_events:['*']}]};
-  if(path.startsWith('billing_portal/configurations/'))return {active:true,is_default:true,default_return_url:'https://aeogeosearch.com/account/'};
+  if(path.startsWith('webhook_endpoints'))return {data:[{status:'enabled',livemode:objectLive,url:live?'https://aeogeosearch.com/.netlify/functions/stripe-webhook':'https://aeogeosearch-site.netlify.app/.netlify/functions/stripe-webhook',enabled_events:['*']}]};
+  if(path.startsWith('billing_portal/configurations/'))return {active:true,is_default:true,livemode:objectLive,default_return_url:live?'https://aeogeosearch.com/account/':'https://aeogeosearch-site.netlify.app/account/'};
   throw Error('unexpected Stripe path '+path);
  };
  const db=async path=>{assert.match(path,/^geo_plan_catalog\?/);assert.match(path,/select=.*scans_per_month/);if(dbError)throw Error('catalog read failed');return rows;};
- return createReadiness({stripe,db,validatePortalConfiguration:()=>true,env});
+ let portalLive;
+ const readiness=createReadiness({stripe,db,validatePortalConfiguration:(config,expectedLive)=>{portalLive=expectedLive;return true;},env});
+ return {...readiness,portalLive:()=>portalLive};
 }
 
 const catalog=()=>Object.entries(PLANS).map(([id,p])=>({id,domains:p.domains,per_audit:p.pagesPerAudit,monthly_pages:p.monthlyPages,scans_per_month:p.scansPerMonth,approved:true}));
@@ -28,6 +32,42 @@ test('readiness accepts a catalog that matches plans.js',async()=>{
  assert.equal(result.ready,true);
  assert.equal(result.code,'AUDIT_CONFIGURATION_VERIFIED');
  assert.equal(result.catalogVerified,true);
+});
+
+test('test-mode readiness requires an enabled sandbox and an allowlisted account',async()=>{
+ const f=fixture(catalog(),{mode:'test'});
+ const allowed=await f.check({fresh:true,email:'TESTER@EXAMPLE.COM'});
+ assert.equal(allowed.ready,true);
+ assert.equal(allowed.pricesVerified,6);
+ assert.equal(f.portalLive(),false);
+
+ const denied=await f.check({fresh:true,email:'other@example.com'});
+ assert.equal(denied.ready,false);
+ assert.equal(denied.code,'AUDIT_TEST_ACCOUNT_REQUIRED');
+
+ const missing=await f.check({fresh:true});
+ assert.equal(missing.ready,false);
+ assert.equal(missing.code,'AUDIT_TEST_ACCOUNT_REQUIRED');
+});
+
+test('test-mode readiness is disabled unless BILLING_TEST_ENABLED is true',async()=>{
+ const disabled=await fixture(catalog(),{mode:'test',testEnabled:false}).check({fresh:true,email:'tester@example.com'});
+ assert.equal(disabled.ready,false);
+ assert.equal(disabled.code,'AUDIT_TEST_MODE_DISABLED');
+});
+
+test('test-mode readiness rejects live Stripe objects',async()=>{
+ const result=await fixture(catalog(),{mode:'test',stripeLivemode:true}).check({fresh:true,email:'tester@example.com'});
+ assert.equal(result.ready,false);
+ assert.equal(result.code,'AUDIT_PRICE_MISMATCH_STARTER_MONTH');
+ assert.ok(result.checks.prices.find(price=>price.plan==='starter'&&price.period==='month').issues.includes('NOT_TEST'));
+});
+
+test('live readiness rejects test Stripe objects',async()=>{
+ const result=await fixture(catalog(),{mode:'live',stripeLivemode:false}).check({fresh:true,email:'tester@example.com'});
+ assert.equal(result.ready,false);
+ assert.equal(result.code,'AUDIT_PRICE_MISMATCH_STARTER_MONTH');
+ assert.ok(result.checks.prices.find(price=>price.plan==='starter'&&price.period==='month').issues.includes('NOT_LIVE'));
 });
 
 test('readiness reports approval as the failing catalog expectation',async()=>{

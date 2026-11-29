@@ -3,7 +3,7 @@
 Last updated: 2026-11-23
 
 Production site: `https://aeogeosearch.com/`
-Netlify site: `geoaeosearch` (`5e907ce6-0971-4862-9d52-651026e37c00`)
+Netlify site: `aeogeosearch-site` (`5e907ce6-0971-4862-9d52-651026e37c00`)
 
 ## Critical invariant
 

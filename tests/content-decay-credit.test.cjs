@@ -26,7 +26,7 @@ const ENTITLEMENT = '55555555-5555-4555-8555-555555555555';
 const CREDIT = '66666666-6666-4666-8666-666666666666';
 const PRICE_ID = 'price_test_123';
 
-process.env.PUBLIC_SITE_URL = 'https://aegeosearch.com';
+process.env.PUBLIC_SITE_URL = 'https://aeogeosearch.com';
 const SESSION_ID = 'cs_test_credit1';
 const EVENT_ID = 'evt_test_credit12345';
 
@@ -215,7 +215,7 @@ test('a stale configured price sells at the approved price and says so', async (
     database: fakeDatabase(routes()),
     mode: 'live',
     priceId: STALE_PRICE,
-    origin: 'https://aegeosearch.com'
+    origin: 'https://aeogeosearch.com'
   });
 
   assert.equal(params['line_items[0][price]'], APPROVED_PRICE,
@@ -246,7 +246,7 @@ test('a configured price Stripe cannot read also falls back to the approved pric
     database: fakeDatabase(routes()),
     mode: 'live',
     priceId: STALE_PRICE,
-    origin: 'https://aegeosearch.com'
+    origin: 'https://aeogeosearch.com'
   });
 
   assert.equal(params['line_items[0][price]'], APPROVED_PRICE);
@@ -260,7 +260,7 @@ test('a valid configured price is used without a notice', async () => {
     database: fakeDatabase(routes()),
     mode: 'test',
     priceId: PRICE_ID,
-    origin: 'https://aegeosearch.com'
+    origin: 'https://aeogeosearch.com'
   });
 
   assert.equal(result.credit, true);
@@ -308,7 +308,7 @@ test('an existing open credit is returned instead of starting a second payment',
     database,
     mode: 'test',
     priceId: PRICE_ID,
-    origin: 'https://aegeosearch.com'
+    origin: 'https://aeogeosearch.com'
   });
 
   assert.equal(result.alreadyCredited, true);
@@ -697,7 +697,7 @@ test('an insert refused by the one-open-credit index reuses the winner instead o
     database,
     mode: 'test',
     priceId: PRICE_ID,
-    origin: 'https://aegeosearch.com'
+    origin: 'https://aeogeosearch.com'
   });
 
   assert.equal(result.alreadyCredited, true);
@@ -720,7 +720,7 @@ test('a second attempt resumes the unpaid checkout instead of starting another p
     database: store,
     mode: 'test',
     priceId: PRICE_ID,
-    origin: 'https://aegeosearch.com'
+    origin: 'https://aeogeosearch.com'
   });
 
   const first = await open();
@@ -750,7 +750,7 @@ test('two simultaneous checkouts create one payment and one credit', async () =>
     database: store,
     mode: 'test',
     priceId: PRICE_ID,
-    origin: 'https://aegeosearch.com'
+    origin: 'https://aeogeosearch.com'
   });
 
   const results = await Promise.all([open(), open()]);
@@ -785,7 +785,7 @@ test('an abandoned checkout is expired and replaced instead of blocking the buye
     database: store,
     mode: 'test',
     priceId: PRICE_ID,
-    origin: 'https://aegeosearch.com'
+    origin: 'https://aeogeosearch.com'
   });
 
   assert.equal(result.credit, true);
@@ -815,7 +815,7 @@ test('a failed price check gives the reservation back so the next attempt works'
       database,
       mode: 'test',
       priceId: PRICE_ID,
-      origin: 'https://aegeosearch.com'
+      origin: 'https://aeogeosearch.com'
     }),
     error => error.status === 503 && error.code === 'CONTENT_DECAY_PRICE_MISMATCH'
   );
@@ -850,7 +850,7 @@ test('a reservation with no payment link is reclaimed instead of blocking', asyn
     database: store,
     mode: 'test',
     priceId: PRICE_ID,
-    origin: 'https://aegeosearch.com'
+    origin: 'https://aeogeosearch.com'
   });
 
   assert.equal(result.credit, true, 'the buyer can buy again after a failed attempt');
@@ -878,7 +878,7 @@ test('a session whose reservation moved on is expired instead of handed back', a
       database,
       mode: 'test',
       priceId: PRICE_ID,
-      origin: 'https://aegeosearch.com'
+      origin: 'https://aeogeosearch.com'
     }),
     error => error.status === 409 && error.code === 'CONTENT_DECAY_CREDIT_RESERVATION_LOST'
   );
@@ -906,7 +906,7 @@ test('a reservation that is no longer pending cannot receive a payment link', as
       database,
       mode: 'test',
       priceId: PRICE_ID,
-      origin: 'https://aegeosearch.com'
+      origin: 'https://aeogeosearch.com'
     }),
     error => error.status === 409 && error.code === 'CONTENT_DECAY_CREDIT_RESERVATION_LOST'
   );
@@ -976,7 +976,7 @@ test('buying the report for a scan spends an open credit instead of charging aga
     database,
     mode: 'test',
     priceId: PRICE_ID,
-    origin: 'https://aegeosearch.com'
+    origin: 'https://aeogeosearch.com'
   });
 
   assert.equal(result.alreadyPurchased, true, 'the paid credit is spent, not sold again');
@@ -1007,7 +1007,7 @@ test('a scan checkout continues the unpaid checkout it already has', async () =>
     database,
     mode: 'test',
     priceId: PRICE_ID,
-    origin: 'https://aegeosearch.com'
+    origin: 'https://aeogeosearch.com'
   });
 
   assert.equal(result.pending, true);
@@ -1035,7 +1035,7 @@ test('a reservation still being created blocks a second payment instead of charg
       database,
       mode: 'test',
       priceId: PRICE_ID,
-      origin: 'https://aegeosearch.com'
+      origin: 'https://aeogeosearch.com'
     }),
     error => error.status === 409 && error.code === 'CONTENT_DECAY_CREDIT_PENDING'
   );
@@ -1091,7 +1091,7 @@ test('a checkout lapsed in the 60 to 65 minute gap starts a fresh payment', asyn
     database: store,
     mode: 'test',
     priceId: PRICE_ID,
-    origin: 'https://aegeosearch.com'
+    origin: 'https://aeogeosearch.com'
   });
 
   assert.equal(result.credit, true, 'a fresh checkout replaces the dead link');
@@ -1230,7 +1230,7 @@ test('a session Stripe already expired still releases its reservation', async ()
     database: store,
     mode: 'test',
     priceId: PRICE_ID,
-    origin: 'https://aegeosearch.com'
+    origin: 'https://aeogeosearch.com'
   });
 
   assert.equal(fresh.credit, true);
@@ -1266,7 +1266,7 @@ test('a completed session stays with the webhook and never starts a second payme
       database: store,
       mode: 'test',
       priceId: PRICE_ID,
-      origin: 'https://aegeosearch.com'
+      origin: 'https://aeogeosearch.com'
     }),
     error => error.status === 409 && error.code === 'CONTENT_DECAY_CREDIT_PENDING'
   );
@@ -1340,7 +1340,7 @@ test('an abandoned checkout frees the slot at once and no longer looks pending',
     database: store,
     mode: 'test',
     priceId: PRICE_ID,
-    origin: 'https://aegeosearch.com'
+    origin: 'https://aeogeosearch.com'
   });
 
   assert.equal(fresh.credit, true, 'the buyer can start a new checkout straight away');
@@ -1490,7 +1490,7 @@ test('a credit checkout is tied to its reservation by an idempotency key', async
     database: fakeDatabase(routes()),
     mode: 'test',
     priceId: PRICE_ID,
-    origin: 'https://aegeosearch.com'
+    origin: 'https://aeogeosearch.com'
   });
 
   assert.equal(options.idempotency, 'content-decay-credit-' + CREDIT);
@@ -1505,7 +1505,7 @@ test('two report checkouts in the same minute share one idempotency key', async 
     }
   });
   const database = fakeDatabase(routes());
-  const options = {client, database, mode: 'test', priceId: PRICE_ID, origin: 'https://aegeosearch.com'};
+  const options = {client, database, mode: 'test', priceId: PRICE_ID, origin: 'https://aeogeosearch.com'};
 
   await createCheckout({scanId: SCAN, user: {id: USER}, ...options});
   await createCheckout({scanId: SCAN, user: {id: USER}, ...options});

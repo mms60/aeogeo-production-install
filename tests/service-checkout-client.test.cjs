@@ -38,7 +38,7 @@ function mount(responses) {
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', () => {});
   const dom = new JSDOM(HTML, {
-    url: 'https://aegeosearch.com/service-checkout/?service=knowledge-base',
+    url: 'https://aeogeosearch.com/service-checkout/?service=knowledge-base',
     runScripts: 'outside-only',
     virtualConsole
   });

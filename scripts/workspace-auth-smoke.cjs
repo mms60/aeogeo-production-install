@@ -9,7 +9,7 @@
  *   WORKSPACE_SMOKE_PASSWORD   That account's password.
  *
  * Optional:
- *   WORKSPACE_SMOKE_BASE_URL   Defaults to https://aegeosearch.com.
+ *   WORKSPACE_SMOKE_BASE_URL   Defaults to https://aeogeosearch.com.
  *   WORKSPACE_SMOKE_TIMEOUT_MS Defaults to 45000.
  *   WORKSPACE_SMOKE_HEADLESS=0 Show the browser instead of running headless.
  *   WORKSPACE_SMOKE_ISSUE_ID   Open this dedicated issue instead of the first Action Center item.
@@ -37,7 +37,7 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 
-const DEFAULT_BASE_URL = 'https://aegeosearch.com';
+const DEFAULT_BASE_URL = 'https://aeogeosearch.com';
 const DEFAULT_TIMEOUT_MS = 45000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const REVERSIBLE_STATUS = {
