@@ -241,6 +241,41 @@ test('start-audit reserves a live subscription as live even when the server key 
  }finally{global.fetch=oldFetch;for(const k of keys){if(old[k]===undefined)delete process.env[k];else process.env[k]=old[k];}}
 });
 
+test('start-audit reads a subscription created by billing sync before reserving',async()=>{
+ const oldFetch=global.fetch,keys=['SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY','STRIPE_SECRET_KEY','STRIPE_PRICE_STARTER_MONTH','BILLING_TEST_EMAILS'];
+ const old=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
+ const uid=crypto.randomUUID(),end=Math.floor(Date.now()/1000)+86400*20,reserved=[];
+ let subscription=null;
+ try{
+  // A test checkout completed but the webhook has not written the subscription row yet.
+  Object.assign(process.env,{SUPABASE_URL:'https://fixture.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'unit-only-not-a-key',STRIPE_SECRET_KEY:'sk_test_unit_not_real',STRIPE_PRICE_STARTER_MONTH:'price_month',BILLING_TEST_EMAILS:'owner@example.com'});
+  const invoice={id:'in_1',status:'paid',paid:true,subscription:'sub_owned',charge:{id:'ch_1'},lines:{data:[{type:'subscription',price:{id:'price_month'},period:{end}}]}};
+  const sub={id:'sub_owned',metadata:{user_id:uid},customer:'cus_owned',livemode:false,status:'active',start_date:end-86400*30,items:{data:[{price:{id:'price_month',currency:'usd',unit_amount:4900,recurring:{interval:'month',interval_count:1}}}]},latest_invoice:invoice,cancel_at_period_end:false};
+  const charge={id:'ch_1',customer:'cus_owned',invoice:'in_1',amount:4900,amount_refunded:0,currency:'usd'};
+  global.fetch=async (url,opts={})=>{
+   const s=String(url);
+   if(s.includes('/auth/v1/user'))return Response.json({id:uid,email:'owner@example.com',email_confirmed_at:new Date().toISOString()});
+   if(s.includes('/rest/v1/geo_subscriptions'))return Response.json(subscription?[subscription]:[]);
+   if(s.includes('/rest/v1/geo_checkout_sessions'))return Response.json([{customer_id:'cus_owned',stripe_id:'cs_test_one',livemode:false}]);
+   if(s.includes('/rest/v1/geo_billing_holds'))return Response.json([]);
+   if(s.includes('/rest/v1/rpc/geo_billing_lock'))return Response.json(true);
+   if(s.includes('/rest/v1/rpc/geo_billing_unlock'))return Response.json({});
+   if(s.includes('/rest/v1/rpc/geo_billing_apply')){const b=JSON.parse(opts.body);subscription={user_id:uid,customer_id:'cus_owned',subscription_id:'sub_owned',plan:'starter',billing_mode:b.p_mode,last_paid_invoice_id:'in_1'};return Response.json(true);}
+   if(s.includes('/rest/v1/rpc/geo_reserve_job')){reserved.push(JSON.parse(opts.body));return Response.json({allowed:true,id:crypto.randomUUID(),status:'completed',page_limit:25});}
+   if(s.includes('/checkout/sessions/cs_test_one'))return Response.json({client_reference_id:uid,customer:'cus_owned',status:'complete',subscription:'sub_owned'});
+   if(s.includes('/subscriptions/sub_owned?'))return Response.json(sub);
+   if(s.endsWith('/subscriptions/sub_owned'))return Response.json(sub);
+   if(s.endsWith('/invoices/in_1'))return Response.json(invoice);
+   if(s.endsWith('/charges/ch_1'))return Response.json(charge);
+   throw Error('Unexpected request '+s);
+  };
+  const out=await require('../netlify/functions/start-audit').handler({httpMethod:'POST',headers:{authorization:'Bearer fixture'},body:JSON.stringify({url:'https://example.com/',pages:25,requestId:crypto.randomUUID()})});
+  assert.equal(out.statusCode,202);
+  assert.equal(reserved.length,1);
+  assert.equal(reserved[0].p_billing_mode,'test','the synced test row must decide the reservation mode');
+ }finally{global.fetch=oldFetch;for(const k of keys){if(old[k]===undefined)delete process.env[k];else process.env[k]=old[k];}}
+});
+
 // product-api decides paid access from the subscription row's billing mode, the same
 // way start-audit and the scan runner do. Reading the deployment key's mode here once
 // marked a live-key deployment's test subscription inactive while its audits still ran.
