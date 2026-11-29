@@ -1,8 +1,10 @@
 [build]
   publish = "site"
   functions = "netlify/functions"
-  # Block publishing if the shared eyebrow styling regresses.
-  command = "npm run ci:site"
+  # Block publishing if the shared eyebrow styling regresses. A separate test
+  # site sets TEST_DEPLOY=1 so the public Supabase values are repointed first;
+  # production never sets it, so the live assets are built exactly as before.
+  command = "npm run build:site"
 [build.environment]
   NODE_VERSION = "22"
 [functions]

@@ -1,0 +1,105 @@
+# Separate test deployment — what to create
+
+Production is untouched by everything below. The branch `fix/checkout-expired-mode-reconciliation`
+carries the durable checkout fix (migration `database/24-checkout-expiry-reconciliation.sql`)
+plus the test-project plumbing added in this branch.
+
+## What the branch already handles
+
+- Server database calls read `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY`, and the website
+  session check now reads `SUPABASE_PUBLISHABLE_KEY` (or `SUPABASE_ANON_KEY`) instead of
+  only the built-in public key.
+- `npm run build:site` runs `scripts/apply-test-supabase-config.cjs` before the usual
+  `ci:site` checks. With `TEST_DEPLOY=1` and the test project's public values it repoints
+  the browser assets; without them it changes nothing, so the live build is identical.
+- `npm run test:schema` writes `test-build/test-schema.sql`: migrations `01`–`24` in order,
+  ready to paste into the test project once.
+
+## 1. Supabase (new project)
+
+- [ ] Create a **new** Supabase project (not the production one). Note its URL
+      `https://<ref>.supabase.co`.
+- [ ] Copy from Project Settings → API: the **service role** key (server only) and the
+      **publishable/anon** key (public).
+- [ ] Run `npm run test:schema`, open the test project's SQL editor and run
+      `test-build/test-schema.sql` once. It ends with migration 24, so the reconciliation
+      behaviour is present from the start.
+- [ ] Authentication → Providers → Email: enable it, and turn **off** "Confirm email" or
+      create the user pre-confirmed below.
+- [ ] Create one test user (email + password). Use a fresh address: it lives only in the
+      test project, so the production test account cannot be reused. Record it.
+- [ ] Seed the exact case being fixed (expired open checkout row, no subscription, stale
+      LIVE customer). Replace the email and Stripe customer id:
+
+```sql
+-- Run in the TEST project only.
+insert into public.geo_checkouts (
+  user_id, state, plan, interval, livemode, customer_id, expires_at
+)
+select id, 'open', 'professional', 'month', true, 'cus_test_stale_customer', now() - interval '1 day'
+from auth.users where email = 'TEST_USER_EMAIL'
+on conflict (user_id) do update
+  set state = 'open', plan = 'professional', interval = 'month', livemode = true,
+      customer_id = 'cus_test_stale_customer', expires_at = now() - interval '1 day';
+```
+
+## 2. Stripe (test mode)
+
+- [ ] In test mode, copy the secret key (`sk_test_…`).
+- [ ] Create the six test prices with the lookup keys the code resolves:
+      `aeogeo-starter-month`, `aeogeo-starter-year`, `aeogeo-professional-month`,
+      `aeogeo-professional-year`, `aeogeo-agency-month`, `aeogeo-agency-year`.
+      Their product names may be anything; the lookup keys must match.
+- [ ] Add a webhook endpoint `https://<test-site>/.netlify/functions/stripe-webhook` with
+      `checkout.session.completed`, `checkout.session.expired`,
+      `customer.subscription.updated`, `customer.subscription.deleted`. Copy the signing
+      secret.
+
+## 3. Netlify (new site)
+
+- [ ] Add a new site from the same repository, branch
+      `fix/checkout-expired-mode-reconciliation`. Leave the build command from
+      `netlify.toml` (`npm run build:site`) alone.
+- [ ] Environment variables (Site configuration → Environment variables):
+
+| Variable | Value |
+| --- | --- |
+| `TEST_DEPLOY` | `1` |
+| `TEST_SUPABASE_URL` | test project URL |
+| `TEST_SUPABASE_PUBLISHABLE_KEY` | test project publishable key |
+| `TEST_SUPABASE_ANON_KEY` | test project anon key (if different) |
+| `SUPABASE_URL` | test project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | test project service role key |
+| `SUPABASE_PUBLISHABLE_KEY` | test project publishable key |
+| `STRIPE_SECRET_KEY` | test-mode secret key |
+| `STRIPE_WEBHOOK_SECRET` | test-mode webhook signing secret |
+| `BILLING_TEST_ENABLED` | `true` |
+| `BILLING_TEST_EMAILS` | the test user's email |
+| `ENTITY_SIGNING_SECRET` | any random string, 32+ characters |
+| `CONTENT_DECAY_SIGNING_SECRET` | any random string, 32+ characters |
+| `PUBLIC_SITE_URL` | the test site URL |
+
+- [ ] Do **not** set `LIVE_PAYMENTS_ENABLED`, `BILLING_ENABLED`, `BILLING_REVIEW_COMPLETE`
+      or `PLAN_LIMITS_APPROVED` to `true`. Sandbox checkout requires them to stay closed.
+- [ ] `STRIPE_PRICE_*` variables are optional: checkout falls back to the lookup keys.
+
+## 4. Verify on the test site
+
+- [ ] Build log shows `apply-test-supabase-config: repointed …` and `ci:site` passes.
+- [ ] The test site's browser assets reference the test project ref, not
+      `ftwohoenimegsmtliqgz`.
+- [ ] Sign in as the test user, then start a Starter checkout (sandbox mode is Starter
+      only). Before the fix this returns "Test and live billing records must be reviewed…";
+      with migration 24 it should proceed and clear the stale LIVE customer id.
+- [ ] Confirm in the test project that the row switched to the test mode and the old
+      `customer_id` was cleared, and that no `geo_subscriptions` row was created.
+
+## Limitations
+
+- `owner-billing-check`, `owner-monthly-test` and the `product-api` config flag still
+  compare against the production Supabase project and production prices, so those
+  owner-only diagnostics report configuration errors on the test site. They are not on the
+  checkout path and were left unchanged.
+- The AI Visibility Studio page keeps a separate anon-key literal; the build step rewrites
+  it, but its serverless functions (`avss-*`) are production-only and not exercised here.
+- Nothing is deployed, pushed, or applied to production by this branch.
