@@ -241,6 +241,68 @@ test('start-audit reserves a live subscription as live even when the server key 
  }finally{global.fetch=oldFetch;for(const k of keys){if(old[k]===undefined)delete process.env[k];else process.env[k]=old[k];}}
 });
 
+// product-api decides paid access from the subscription row's billing mode, the same
+// way start-audit and the scan runner do. Reading the deployment key's mode here once
+// marked a live-key deployment's test subscription inactive while its audits still ran.
+// Expiry and billing holds must still win over an otherwise active subscription.
+async function productAccount({subscription=null,holds=[]}={}){
+ const oldFetch=global.fetch;
+ const keys=['SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY','STRIPE_SECRET_KEY','BILLING_TEST_EMAILS'];
+ const old=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
+ const uid=crypto.randomUUID(),seen=[];
+ try{
+  // The deployment key is live; only the subscription row can say test.
+  Object.assign(process.env,{SUPABASE_URL:'https://fixture.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'unit-only-not-a-key',STRIPE_SECRET_KEY:'sk_live_unit_not_real',BILLING_TEST_EMAILS:'owner@example.com'});
+  global.fetch=async url=>{
+   const s=String(url);seen.push(s);
+   if(s.includes('/auth/v1/user'))return Response.json({id:uid,email:'owner@example.com',email_confirmed_at:new Date().toISOString()});
+   if(s.includes('rpc/geo_recover_audit_jobs'))return Response.json({});
+   if(s.includes('/rest/v1/geo_subscriptions'))return Response.json(subscription?[subscription]:[]);
+   if(s.includes('/rest/v1/aeogeo_audit_accounts'))return Response.json([]);
+   if(s.includes('/rest/v1/geo_billing_holds')){
+    // Behave like the PostgREST filter: only holds in the requested mode come back.
+    const wanted=s.match(/billing_mode=eq\.([a-z]+)/)?.[1];
+    return Response.json(holds.filter(h=>(h.billing_mode||'live')===wanted));
+   }
+   if(s.includes('/rest/v1/geo_jobs?'))return Response.json([]);
+   if(s.includes('/rest/v1/aeogeo_audit_jobs'))return Response.json([]);
+   if(s.includes('/rest/v1/geo_domains'))return Response.json([]);
+   if(s.includes('/rest/v1/geo_usage_periods'))return Response.json([]);
+   if(s.includes('/rest/v1/geo_plan_catalog'))return Response.json([]);
+   if(s.startsWith('https://api.stripe.com/'))return Response.json({data:[]});
+   throw Error('Unexpected request '+s);
+  };
+  const out=await require('../netlify/functions/product-api').handler({headers:{authorization:'Bearer fixture'},queryStringParameters:{action:'account'}});
+  assert.equal(out.statusCode,200);
+  return {body:JSON.parse(out.body),seen};
+ }finally{global.fetch=oldFetch;for(const k of keys){if(old[k]===undefined)delete process.env[k];else process.env[k]=old[k];}}
+}
+
+const testSubscription=extra=>({plan:'starter',status:'active',paid_through:'2027-01-28T00:00:00Z',billing_mode:'test',subscription_id:'sub_row',cancel_at_period_end:false,...extra});
+
+test('product-api reports a test-mode subscription as paid while the deployment key is live',async()=>{
+ const {body,seen}=await productAccount({subscription:testSubscription()});
+ assert.equal(body.billingMode,'live','the deployment key is live, so only the row can say test');
+ assert.equal(body.subscription.billing_mode,'test');
+ assert.equal(body.paidActive,true);
+ assert.equal(body.billingHold,null);
+ // Holds are looked up in the row's mode, not the deployment key's mode.
+ assert.ok(seen.some(s=>s.includes('/rest/v1/geo_billing_holds')&&s.includes('billing_mode=eq.test')),'billing holds must be read in the subscription row\'s mode');
+});
+
+test('product-api reports an expired test-mode subscription as inactive',async()=>{
+ const {body}=await productAccount({subscription:testSubscription({paid_through:'2020-01-01T00:00:00Z'})});
+ assert.equal(body.paidActive,false);
+ assert.equal(body.billingHold,null);
+});
+
+test('product-api keeps a dispute hold blocking an active test-mode subscription',async()=>{
+ const reason='New paid audits are paused while a bank dispute is open.';
+ const {body}=await productAccount({subscription:testSubscription(),holds:[{kind:'dispute',subscription_id:'sub_row',billing_mode:'test',active:true,expires_at:null,reason}]});
+ assert.equal(body.paidActive,false);
+ assert.equal(body.billingHold,reason);
+});
+
 test('background worker rejects non-hex signatures safely instead of throwing a length error',()=>{
  const {verifySignature}=require('../netlify/functions/lib/db');assert.equal(verifySignature(crypto.randomUUID(),String(Date.now()),'z'.repeat(64)),false);
 });
