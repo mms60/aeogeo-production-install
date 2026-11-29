@@ -87,7 +87,7 @@ function createScanHandler({
   // the next scan compares hashes. Additions and removals are only reported when
   // the crawl that lacked the page covered the site completely, so a truncated
   // run cannot invent a new page or a deleted one.
-  async function recordPageChanges(scan,previous,snapshots,complete,at){
+  async function recordPageChanges(scan,previous,snapshots,complete,skipped,at){
     if(!snapshots.length)return null;
     const rows=snapshots.slice(0,MAX_PAGE_ROWS).map(page=>({...page,scan_id:scan.id,website_id:scan.website_id}));
     await db('scan_pages',{method:'POST',body:rows});
@@ -98,7 +98,9 @@ function createScanHandler({
       current:rows,
       previous:before,
       complete,
-      previousComplete:previous?.crawl_complete===true
+      previousComplete:previous?.crawl_complete===true,
+      skipped,
+      previousSkipped:previous?.skipped_urls||[]
     });
     const counts={pages:rows.length,added:plan.added.length,updated:plan.updated.length,removed:plan.removed.length,unchanged:plan.unchanged,complete};
     await recordActivity(scan.website_id,'scan_page_changes',{scanId:scan.id,...counts});
@@ -196,7 +198,7 @@ function createScanHandler({
       }
 
       const [previous]=await db('scans?website_id=eq.'+encodeURIComponent(scan.website_id)
-        +'&id=neq.'+scan.id+'&status=eq.done&select=id,crawl_complete&order=created_at.desc&limit=1');
+        +'&id=neq.'+scan.id+'&status=eq.done&select=id,crawl_complete,skipped_urls&order=created_at.desc&limit=1');
       const previousFingerprints=previous
         ?(await db('scan_results?scan_id=eq.'+previous.id+'&select=fingerprint')).map(row=>row.fingerprint)
         :[];
@@ -220,7 +222,9 @@ function createScanHandler({
       }
       let pageChanges=null;
       try{
-        pageChanges=await recordPageChanges(scan,previous,pageSnapshots,report.partial!==true,nowIso);
+        const skippedUrls=(Array.isArray(report.skipped)?report.skipped:[])
+          .map(entry=>entry?.url).filter(Boolean);
+        pageChanges=await recordPageChanges(scan,previous,pageSnapshots,report.truncated!==true,skippedUrls,nowIso);
       }catch(error){
         console.warn('Scan page-change pass failed',scan.id,error.message);
         await recordActivity(scan.website_id,'scan_page_changes_failed',{scanId:scan.id,reason:String(error.message||'page_changes_error').slice(0,300)});

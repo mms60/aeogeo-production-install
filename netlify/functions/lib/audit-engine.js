@@ -41,6 +41,12 @@ async function crawlSite(target,options={}){
  }
  await options.onProgress?.(progress());
  if(!pages.length)throw new Error(oversizedPages().length?'No pages could be analyzed. '+oversizedPages().length+' page(s) exceeded the 1.8 MB per-file limit and were skipped. No other eligible pages could be analyzed within the scan limits. An audit can include up to 25 eligible pages, not oversized files.':'No readable, permitted pages were available to analyze. An audit can include up to 25 eligible pages.');
- return summarize(pages.map(({internalLinks,...p})=>p),start.href,{pageLimit:limit,skipped,sitemap:{documents:readMaps.size,urls:sitemapURLs.size},partial:queue.length>0||skipped.length>0,source:'Live HTTPS fetch; initial HTML only'});
+ // `partial` describes audit coverage: a robots or oversized skip leaves pages
+ // unread, which the report should say. `truncated` is narrower and is what
+ // monitoring uses for completeness: the crawl stopped early (page limit,
+ // seen-limit or deadline), so pages it never reached are unknown rather than
+ // absent. A skip is a known URL that was deliberately not read, and the
+ // runner records those separately so a page cannot be called removed.
+ return summarize(pages.map(({internalLinks,...p})=>p),start.href,{pageLimit:limit,skipped,sitemap:{documents:readMaps.size,urls:sitemapURLs.size},partial:queue.length>0||skipped.length>0,truncated:queue.length>0,source:'Live HTTPS fetch; initial HTML only'});
 }
 module.exports={crawlSite};

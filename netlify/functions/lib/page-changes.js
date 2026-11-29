@@ -50,7 +50,14 @@ function snapshotFor({html, url} = {}) {
 // `complete` describes the scan that produced `current`; `previousComplete`
 // describes the scan that produced `previous`. A missing flag means "unknown
 // coverage", which is treated as incomplete for additions and removals.
-function changePlan({current = [], previous = [], complete = false, previousComplete = false} = {}) {
+//
+// `skipped` and `previousSkipped` are the URLs the crawler deliberately did not
+// read (robots, oversized, non-HTML, redirect out of scope). Those are known
+// pages, not missing ones, so a skip never becomes a removal, and a page that
+// was skipped last time is not "new" merely because it is readable now.
+function changePlan({current = [], previous = [], complete = false, previousComplete = false, skipped = [], previousSkipped = []} = {}) {
+  const skippedNow = new Set((Array.isArray(skipped) ? skipped : []).map(normalizeUrl).filter(Boolean));
+  const skippedBefore = new Set((Array.isArray(previousSkipped) ? previousSkipped : []).map(normalizeUrl).filter(Boolean));
   const now = new Map();
   for (const page of Array.isArray(current) ? current : []) {
     if (page?.url) now.set(normalizeUrl(page.url), page);
@@ -67,8 +74,8 @@ function changePlan({current = [], previous = [], complete = false, previousComp
     const old = before.get(url);
     if (!old) {
       // Without a complete previous crawl the page may simply not have been
-      // reached last time, so it is not "new".
-      if (previousComplete) added.push(url);
+      // reached last time, and a page that was skipped is known to have existed.
+      if (previousComplete && !skippedBefore.has(url)) added.push(url);
       continue;
     }
     if (old.content_hash !== page.content_hash) updated.push(url);
@@ -77,7 +84,9 @@ function changePlan({current = [], previous = [], complete = false, previousComp
 
   const removed = [];
   if (complete) {
-    for (const url of before.keys()) if (!now.has(url)) removed.push(url);
+    for (const url of before.keys()) {
+      if (!now.has(url) && !skippedNow.has(url)) removed.push(url);
+    }
   }
 
   return {

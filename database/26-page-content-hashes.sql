@@ -7,13 +7,19 @@
 -- crawl and without storing customer copy.
 --
 -- Absence is only evidence when the crawl was complete. `scans.crawl_complete`
--- records whether the crawl stopped early (page limit, deadline, robots or
--- non-HTML skips), so a page missing from a truncated run is never reported as
--- removed, and a page that first appears after a truncated run is never reported
--- as new.
+-- records whether the crawl stopped early — the page limit, the seen-URL limit or
+-- the deadline left discovered pages unread. It deliberately ignores robots,
+-- oversized, non-HTML and out-of-scope redirect skips: those are known URLs the
+-- crawler chose not to read, and most real sites have a few, so treating a skip
+-- as an incomplete crawl would turn the whole feature off.
+--
+-- Those skipped URLs are recorded in `scans.skipped_urls` instead, and the diff
+-- excludes them from both sides: a page skipped now is not removed, and a page
+-- skipped in the previous crawl is not newly added.
 begin;
 
 alter table public.scans add column if not exists crawl_complete boolean;
+alter table public.scans add column if not exists skipped_urls text[];
 
 create table if not exists public.scan_pages (
   id uuid primary key default gen_random_uuid(),

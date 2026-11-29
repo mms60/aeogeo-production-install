@@ -357,10 +357,10 @@ test('a decay failure does not fail a scan that already paid for its pages',asyn
 
 // Page HTML for the change pass. Same URL, different text is an update.
 function pageHtml(title,text){return '<html><head><title>'+title+'</title></head><body><p>'+text+'</p></body></html>';}
-function pagesCrawl(pages,{partial=false}={}){
+function pagesCrawl(pages,{partial=false,truncated=false,skipped=[]}={}){
   return async(url,options)=>{
     for(const page of pages)options.onPageHtml(page.html,page.url);
-    return {score:80,pageCount:pages.length,target:url,partial,fixes:[]};
+    return {score:80,pageCount:pages.length,target:url,partial,truncated,skipped,fixes:[]};
   };
 }
 const homePage={url:'https://sample.example/',html:pageHtml('Home','We clean offices.')};
@@ -414,13 +414,40 @@ test('a truncated scan reports no removed pages and no updates to absent pages',
     ],
     scan_pages:[homePage,servicesPage,oldPage].map(page=>({...snapshotFor(page),scan_id:previousId,website_id:site}))
   });
-  const {handler}=handlerFor(state,{crawl:pagesCrawl([{url:homePage.url,html:pageHtml('Home','We clean offices and warehouses.')}],{partial:true})});
+  const {handler}=handlerFor(state,{crawl:pagesCrawl([{url:homePage.url,html:pageHtml('Home','We clean offices and warehouses.')}],{partial:true,truncated:true})});
   const body=JSON.parse((await handler(event())).body);
 
   assert.equal(body.pageChanges.complete,false);
   assert.equal(body.pageChanges.removed,0,'absence from a truncated crawl is not a removal');
   assert.equal(body.pageChanges.updated,1,'the one page the crawl did reach is still comparable');
   assert.equal(state.tables.scan_pages.filter(row=>row.scan_id===scanId).length,1);
+  assert.equal(state.tables.scans[1].crawl_complete,false);
+});
+
+test('a robots-skipped page keeps the crawl complete and is not reported removed',async()=>{
+  const state=baseState({
+    scans:[
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01',crawl_complete:true},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    scan_pages:[homePage,servicesPage].map(page=>({...snapshotFor(page),scan_id:previousId,website_id:site}))
+  });
+  // The audit report still calls itself partial because a skip left a page
+  // unread, but the crawl did not stop early: the queue was exhausted.
+  const {handler}=handlerFor(state,{
+    crawl:pagesCrawl([homePage],{
+      partial:true,
+      truncated:false,
+      skipped:[{url:servicesPage.url,reason:'Disallowed by robots.txt'}]
+    })
+  });
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.pageChanges.complete,true,'a skip does not make the crawl incomplete');
+  assert.equal(body.pageChanges.removed,0,'a known skipped page is not removed');
+  const scan=state.tables.scans.find(row=>row.id===scanId);
+  assert.equal(scan.crawl_complete,true);
+  assert.deepEqual(scan.skipped_urls,[servicesPage.url]);
 });
 
 test('a page is only new when the previous crawl was complete',async()=>{

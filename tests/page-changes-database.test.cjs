@@ -30,6 +30,14 @@ test('page hash migration stores one row per scan page and records crawl complet
     assert.equal((await db.query('select crawl_complete from public.scans where id=$1', [second.id])).rows[0].crawl_complete, false);
   });
 
+  await t.test('a scan records the URLs it skipped without making itself incomplete', async () => {
+    assert.equal((await db.query('select skipped_urls from public.scans where id=$1', [first.id])).rows[0].skipped_urls, null);
+    await db.query('update public.scans set skipped_urls=$2 where id=$1', [first.id, ['https://pages.example/private', 'https://pages.example/large']]);
+    const row = (await db.query('select crawl_complete,skipped_urls from public.scans where id=$1', [first.id])).rows[0];
+    assert.equal(row.crawl_complete, true, 'a skip does not clear completeness');
+    assert.deepEqual(row.skipped_urls, ['https://pages.example/private', 'https://pages.example/large']);
+  });
+
   await t.test('one page row per scan and URL, with a valid word count', async () => {
     await db.query("insert into public.scan_pages(scan_id,website_id,url,content_hash,title,word_count) values($1,$2,'https://pages.example/','hash-1','Home',120)", [first.id, website.id]);
     await assert.rejects(db.query("insert into public.scan_pages(scan_id,website_id,url,content_hash) values($1,$2,'https://pages.example/','hash-2')", [first.id, website.id]), /duplicate key/);

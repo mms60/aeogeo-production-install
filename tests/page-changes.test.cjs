@@ -65,6 +65,36 @@ test('a truncated crawl never reports a page as removed', () => {
   assert.deepEqual(plan.added, []);
 });
 
+test('a robots-skipped page is not removed, and a previously skipped page is not new', () => {
+  const previous = [
+    page('https://example.com/', body('Home')),
+    page('https://example.com/private', body('Known page'))
+  ];
+  const current = [page('https://example.com/', body('Home'))];
+
+  // The live crawl completed: it reached its whole queue. The private page was
+  // known but skipped by robots, which is not evidence that it was deleted.
+  const skippedNow = changePlan({
+    current,
+    previous,
+    complete: true,
+    previousComplete: true,
+    skipped: ['https://example.com/private']
+  });
+  assert.deepEqual(skippedNow.removed, [], 'a robots skip is not a removal');
+
+  // The reverse case: the page was skipped last time and readable now, so it
+  // existed all along and is not a newly added page.
+  const skippedBefore = changePlan({
+    current: [...current, page('https://example.com/private', body('Known page'))],
+    previous: [page('https://example.com/', body('Home'))],
+    complete: true,
+    previousComplete: true,
+    previousSkipped: ['https://example.com/private']
+  });
+  assert.deepEqual(skippedBefore.added, [], 'a previously skipped page is not new');
+});
+
 test('a page is only new when the previous crawl was complete', () => {
   const previous = [page('https://example.com/', body('Home'))];
   const current = [page('https://example.com/', body('Home')), page('https://example.com/pricing', body('Pricing'))];
