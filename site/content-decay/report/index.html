@@ -25,7 +25,7 @@
 <script defer src=/assets/audit-scroll-top.js></script>
 <script defer src=/assets/supabase.js></script>
 <script defer src=/assets/content-decay-session.js></script>
-<script defer src="/assets/content-decay-report.js?v=facts1"></script>
+<script defer src="/assets/content-decay-report.js?v=monitor1"></script>
 </head>
 <body>
 <!-- site-header:start --><header class="site-nav website-header" data-header-revision="site-header-v1">
@@ -110,6 +110,15 @@
           <tbody id=cd-pages-body></tbody>
         </table>
       </div>
+    </section>
+
+    <section class=cd-panel id=cd-monitoring hidden aria-labelledby=cd-monitoring-title>
+      <p class=cd-kicker>Recurring monitoring</p>
+      <h2 id=cd-monitoring-title class=cd-panel-title>Keep this report current every month</h2>
+      <p id=cd-monitoring-copy class=cd-help>Monitoring re-crawls this site on your plan's schedule, runs the same Content Decay rules, and opens each fix as a workspace action item that a later scan verifies. It also reports added, updated and removed pages.</p>
+      <p><button id=cd-monitoring-start class=cd-buy type=button>Start monitoring — $49/month</button> <a id=cd-monitoring-manage href=/account/ hidden>Manage monitoring →</a></p>
+      <p id=cd-monitoring-status class=cd-status role=status aria-live=polite></p>
+      <p class=cd-help>Starter includes 2 monitoring scans a month, 1 website and 300 pages a month. Cancel from your account at any time. <a href=/pricing>Compare plans</a>.</p>
     </section>
   </div>
 

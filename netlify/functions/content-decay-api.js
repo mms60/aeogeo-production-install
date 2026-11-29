@@ -18,6 +18,7 @@ const {db, user, reply, UUID} = require('./lib/db');
 const {normalURL} = require('./lib/content-decay-crawler');
 const config = require('./lib/content-decay-config');
 const purchases = require('./lib/content-decay-purchases');
+const {monitoringOffer} = require('./lib/content-decay-monitoring-offer');
 const {buildReport} = require('./lib/content-decay-pdf');
 
 const TOKEN = /^[0-9a-f]{32,64}$/;
@@ -474,6 +475,26 @@ async function reportPdf(event) {
   };
 }
 
+// The post-purchase offer. A paid report is the entry point to recurring
+// monitoring, which is the Starter plan's scheduled scan. The server decides
+// eligibility from the buyer's own rows; the page only renders the answer.
+async function monitoring(event) {
+  const account = await user(event);
+  const purchases_ = await db(
+    'content_decay_purchases?user_id=eq.' + encodeURIComponent(account.id)
+    + '&status=eq.paid&select=id&limit=1'
+  );
+  const subscriptions = await db(
+    'geo_subscriptions?user_id=eq.' + encodeURIComponent(account.id)
+    + '&select=subscription_id,plan,paid_through&limit=1'
+  );
+  return reply(200, monitoringOffer({
+    purchase: (purchases_ || [])[0] || null,
+    subscription: (subscriptions || [])[0] || null,
+    now: new Date()
+  }));
+}
+
 exports.handler = async event => {
   const method = String(event.httpMethod || 'GET').toUpperCase();
   try {
@@ -494,6 +515,7 @@ exports.handler = async event => {
       const action = String(event.queryStringParameters?.action || '').toLowerCase();
       if (action === 'report') return await report(event);
       if (action === 'report.pdf') return await reportPdf(event);
+      if (action === 'monitoring') return await monitoring(event);
       return await status(event);
     }
     return reply(405, {error: 'Use GET or POST.'});
