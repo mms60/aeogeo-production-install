@@ -12,6 +12,8 @@ const MONTHLY_QUESTIONS = Object.freeze([
   {key: 'next_steps', question: 'What should we do next?'}
 ]);
 
+const {summary: decaySummary} = require('./decay-monitor');
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function isoDate(date) {
@@ -106,6 +108,7 @@ function buildMonthlySummary({
   scans = [],
   comparisons = [],
   results = [],
+  decay = [],
   periodStart = null,
   periodEnd = null
 } = {}) {
@@ -123,6 +126,11 @@ function buildMonthlySummary({
     return severity === 'critical' || severity === 'high';
   }), payloads);
   const nextTargets = bySeverity(highPriority.length ? highPriority : totals.open, payloads);
+  // Decay counts come from the period's latest scan, not a sum over scans: the
+  // same page flagged twice in a month is one current finding, not two.
+  const latestScanId = usableScans.length ? String(usableScans[usableScans.length - 1].id) : null;
+  const decayCounts = decaySummary((Array.isArray(decay) ? decay : [])
+    .filter(row => row && String(row.scan_id || '') === latestScanId));
 
   const changedAnswer = usableScans.length === 0
     ? 'No completed monitoring scan covered this period, so there is no comparison to report.'
@@ -132,6 +140,14 @@ function buildMonthlySummary({
         ? plural(usableScans.length, 'completed scan') + ' found no difference from the previous scan.'
         : plural(usableScans.length, 'completed scan') + ' compared ' + plural(totals.changed, 'finding') + ': '
           + totals.newlyDetected.length + ' new, ' + totals.resolved.length + ' resolved and ' + totals.open.length + ' still open.';
+
+  const decayClause = decayCounts.findings === 0
+    ? ' The latest scan in this period recorded no content decay findings.'
+    : ' Content decay screening flagged ' + plural(decayCounts.findings, 'finding') + ' on '
+      + plural(decayCounts.pagesAffected, 'page') + ' (' + plural(decayCounts.stale, 'stale finding')
+      + ', ' + plural(decayCounts.decayed, 'decaying finding') + ' and '
+      + plural(decayCounts.watch, 'review note') + ').';
+  const changedWithDecay = usableScans.length === 0 ? changedAnswer : changedAnswer + decayClause;
 
   const improvedAnswer = totals.resolved.length === 0
     ? 'No findings were resolved in this period.'
@@ -155,7 +171,7 @@ function buildMonthlySummary({
 
   const answers = MONTHLY_QUESTIONS.map(({key, question}) => {
     const text = {
-      what_changed: changedAnswer,
+      what_changed: changedWithDecay,
       what_improved: improvedAnswer,
       still_open: openAnswer,
       needs_attention: attentionAnswer,
@@ -182,7 +198,8 @@ function buildMonthlySummary({
       resolved: totals.resolved.length,
       recurring: totals.recurring.length,
       open: totals.open.length,
-      highPriority: highPriority.length
+      highPriority: highPriority.length,
+      decay: decayCounts
     },
     answers
   };

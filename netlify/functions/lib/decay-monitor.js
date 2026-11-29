@@ -215,6 +215,35 @@ function summary(rows = []) {
   };
 }
 
+// What the dashboard shows for one website: the state recorded by its latest
+// completed monitoring scan. An empty row set is a real answer (the scan ran and
+// found nothing), so it must not read the same as "never scanned".
+function contentFreshness({scan = null, rows = []} = {}) {
+  if (!scan) {
+    return {
+      status: 'unknown',
+      label: 'No monitoring scan yet',
+      scannedAt: null,
+      findings: 0,
+      pagesAffected: 0,
+      stale: 0,
+      decayed: 0,
+      watch: 0
+    };
+  }
+  const counts = summary(rows);
+  const attention = counts.stale + counts.decayed;
+  return {
+    status: attention > 0 ? 'attention' : 'fresh',
+    label: attention > 0
+      ? attention + ' content decay ' + (attention === 1 ? 'finding needs' : 'findings need') + ' attention'
+      : 'No content decay in the latest scan',
+    scannedAt: scan.finished_at || scan.created_at || null,
+    ...counts
+  };
+}
+
+
 module.exports = {
   DAY_MS,
   MAX_DECAY_ROWS,
@@ -224,6 +253,7 @@ module.exports = {
   bandFor,
   ageDays,
   decayPayload,
+  contentFreshness,
   issueRow,
   issuePlan,
   completedPatch,

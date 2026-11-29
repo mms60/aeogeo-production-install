@@ -99,21 +99,31 @@ function createMonthlySummariesHandler({
             continue;
           }
 
+          const latestScan = scans[scans.length - 1];
           const scanIds = scans.map(scan => scan.id).join(',');
           const comparisons = await db('scan_comparisons?scan_id=in.(' + scanIds
             + ')&select=scan_id,previous_scan_id,newly_detected,resolved,recurring');
           const results = await db('scan_results?scan_id=in.(' + scanIds
             + ')&select=scan_id,fingerprint,payload&limit=' + SUMMARY_ROWS_PER_WEBSITE);
+          // Migration 25 may not be applied yet; a summary without decay counts is
+          // still worth sending, so a missing table does not fail the month.
+          let decay = [];
+          try {
+            decay = await db('scan_decay?scan_id=eq.' + encodeURIComponent(latestScan.id)
+              + '&select=scan_id,url,band,severity&limit=400');
+          } catch (error) {
+            console.warn('Monthly summary could not read content decay', website.id, error.message);
+          }
 
           const summary = buildMonthlySummary({
             website,
             scans,
             comparisons,
             results,
+            decay,
             periodStart: range.start,
             periodEnd: range.end
           });
-          const latestScan = scans[scans.length - 1];
           const lastComparison = (comparisons || []).find(row => row.scan_id === latestScan.id);
 
           const body = {

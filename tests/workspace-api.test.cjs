@@ -34,7 +34,9 @@ function fixture(){
  const activity=[{id:'activity-1',website_id:websiteId,actor:'scan',event_type:'audit.imported',payload:{score:60},created_at:'2026-01-03T00:00:00Z'}];
  const verificationRuns=[];
  const notificationPrefs=[];
- return {websites,audits,issues,findings,activity,verificationRuns,notificationPrefs,calls:[]};
+ const scans=[];
+ const scanDecay=[];
+ return {websites,audits,issues,findings,activity,verificationRuns,notificationPrefs,scans,scanDecay,calls:[]};
 }
 
 function fakeDb(state){
@@ -82,6 +84,17 @@ function fakeDb(state){
   }
   if(table==='activity'){
    return state.activity.filter(row=>matches(row,params,['website_id']));
+  }
+  if(table==='scans'){
+   const rows=state.scans.filter(row=>matches(row,params,['website_id','id','status']));
+   const order=params.get('order');
+   if(!order)return rows;
+   const [field,dir]=order.split('.');
+   return [...rows].sort((a,b)=>String(a[field]||'').localeCompare(String(b[field]||''))*(dir==='desc'?-1:1));
+  }
+  if(table==='scan_decay'){
+   if(state.decayMissing)throw new Error('relation "public.scan_decay" does not exist');
+   return state.scanDecay.filter(row=>matches(row,params,['scan_id','website_id']));
   }
   if(table==='issues'&&opts.method==='PATCH'){
    const row=state.issues.find(row=>matches(row,params,['id','website_id']));
@@ -134,6 +147,49 @@ test('dashboard is scoped to the signed-in owner and summarizes open work',async
  assert.deepEqual(body.stats,{websites:1,openIssues:1,highPriority:1,completedImprovements:0,audits:1,lastAuditAt:'2026-01-03T00:00:00Z'});
  assert.equal(body.activity[0].website_name,'Sample site');
  assert.ok(state.calls.some(call=>call.path==='rpc/workspace_import_completed_jobs'&&call.opts.method==='POST'));
+});
+
+test('dashboard shows content freshness from each website\'s latest completed scan',async()=>{
+ const state=fixture();
+ const oldScan='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+ const lastScan='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+ const quietWebsiteId='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+ state.websites.push({id:quietWebsiteId,owner_id:owner,name:'Quiet site',url:'https://quiet.example/',url_host:'quiet.example',created_at:'2026-01-02T00:00:00Z',updated_at:'2026-01-02T00:00:00Z'});
+ state.scans.push(
+  {id:oldScan,website_id:websiteId,status:'done',finished_at:'2026-01-04T00:00:00Z'},
+  {id:lastScan,website_id:websiteId,status:'done',finished_at:'2026-01-10T00:00:00Z'}
+ );
+ state.scanDecay.push(
+  {scan_id:oldScan,website_id:websiteId,url:'https://sample.example/old',band:'stale',severity:'high'},
+  {scan_id:lastScan,website_id:websiteId,url:'https://sample.example/',band:'decayed',severity:'medium'},
+  {scan_id:lastScan,website_id:websiteId,url:'https://sample.example/pricing',band:'watch',severity:'low'}
+ );
+ const handler=createWorkspaceHandler({db:fakeDb(state),user,env:{APP_WORKSPACE_ENABLED:'true'}});
+ const response=await handler(event('dashboard'));
+ assert.equal(response.statusCode,200);
+ const body=JSON.parse(response.body);
+ const site=body.websites.find(w=>w.id===websiteId);
+ assert.equal(site.freshness.status,'attention');
+ assert.equal(site.freshness.scannedAt,'2026-01-10T00:00:00Z');
+ assert.equal(site.freshness.findings,2);
+ assert.equal(site.freshness.pagesAffected,2);
+ assert.equal(site.freshness.stale,0,'an older scan\'s stale finding is not carried forward');
+ assert.equal(site.freshness.decayed,1);
+ assert.equal(site.freshness.watch,1);
+ const quiet=body.websites.find(w=>w.id===quietWebsiteId);
+ assert.equal(quiet.freshness.status,'unknown');
+ assert.equal(quiet.freshness.label,'No monitoring scan yet');
+});
+
+test('dashboard still renders when the decay table is not migrated yet',async()=>{
+ const state=fixture();
+ state.decayMissing=true;
+ const handler=createWorkspaceHandler({db:fakeDb(state),user,env:{APP_WORKSPACE_ENABLED:'true'}});
+ const response=await handler(event('dashboard'));
+ assert.equal(response.statusCode,200);
+ const body=JSON.parse(response.body);
+ assert.equal(body.websites.length,1);
+ assert.equal(body.websites[0].freshness.status,'unknown');
 });
 
 test('notification preferences default on and can be turned off by the signed-in owner',async()=>{

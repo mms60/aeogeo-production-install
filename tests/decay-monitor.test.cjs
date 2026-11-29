@@ -14,7 +14,8 @@ const {
   decayPayload,
   issuePlan,
   completedPatch,
-  summary
+  summary,
+  contentFreshness
 } = require('../netlify/functions/lib/decay-monitor');
 
 const TODAY = new Date('2026-11-20T00:00:00Z');
@@ -249,4 +250,34 @@ test('the summary counts what the monthly report needs', () => {
   assert.equal(counts.watch, 1);
   assert.ok(counts.decayed >= 1);
   assert.ok(MAX_DECAY_ROWS >= rows.length);
+});
+
+test('a website without a completed scan reads as not scanned, not as fresh', () => {
+  const freshness = contentFreshness();
+  assert.equal(freshness.status, 'unknown');
+  assert.equal(freshness.label, 'No monitoring scan yet');
+  assert.equal(freshness.scannedAt, null);
+  assert.equal(freshness.findings, 0);
+});
+
+test('freshness is read from the latest scan rows and only real decay needs attention', () => {
+  const scan = {id: scanId, finished_at: '2026-11-19T10:00:00Z'};
+  const decaying = contentFreshness({
+    scan,
+    rows: [
+      {url: 'https://example.com/service', band: 'decayed', severity: 'medium'},
+      {url: 'https://example.com/pricing', band: 'watch', severity: 'low'}
+    ]
+  });
+  assert.equal(decaying.status, 'attention');
+  assert.equal(decaying.label, '1 content decay finding needs attention');
+  assert.equal(decaying.scannedAt, '2026-11-19T10:00:00Z');
+  assert.deepEqual(
+    {findings: decaying.findings, pages: decaying.pagesAffected, stale: decaying.stale, decayed: decaying.decayed, watch: decaying.watch},
+    {findings: 2, pages: 2, stale: 0, decayed: 1, watch: 1}
+  );
+
+  const clean = contentFreshness({scan, rows: [{url: 'https://example.com/service', band: 'watch', severity: 'low'}]});
+  assert.equal(clean.status, 'fresh');
+  assert.equal(clean.label, 'No content decay in the latest scan');
 });
