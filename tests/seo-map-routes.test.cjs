@@ -76,7 +76,39 @@ function normalizeRoute(route) {
   return route !== '/' && route.endsWith('/') ? route.slice(0, -1) : route;
 }
 
-test('every AEOGEO_SAFE_SEO key points at a route the site serves', () => {
+function pageFile(key) {
+  if (key === '/') return path.join(SITE, 'index.html');
+  const relative = key.replace(/^\//, '');
+  const flat = path.join(SITE, `${relative}.html`);
+  if (fs.existsSync(flat)) return flat;
+  const nested = path.join(SITE, relative, 'index.html');
+  return fs.existsSync(nested) ? nested : null;
+}
+
+const decodeText = value =>
+  String(value)
+    .replace(/&amp;/g, '&')
+    .replace(/&#39;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+function titleOf(html) {
+  const match = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  return match ? decodeText(match[1]) : null;
+}
+
+function descriptionOf(html) {
+  const tag = (html.match(/<meta\b[^>]*\bname=["']?description["']?[^>]*>/i) || [])[0];
+  if (!tag) return null;
+  const content = tag.match(/\bcontent=(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+  return content ? decodeText(content[1] ?? content[2] ?? content[3]) : null;
+}
+
+test('every AEOGEO_SAFE_SEO key points at a served route with matching page metadata', () => {
   const staticRoutes = servedStaticRoutes();
   const clientRoutes = servedClientRoutes();
   const keys = Object.keys(SEO_MAP);
@@ -84,11 +116,34 @@ test('every AEOGEO_SAFE_SEO key points at a route the site serves', () => {
     const route = normalizeRoute(key);
     return !staticRoutes.has(route) && !clientRoutes.has(route);
   });
+  const metadata = [];
+
+  for (const key of keys) {
+    const file = pageFile(key);
+    if (!file) {
+      metadata.push(`${key}: no static page to compare title and description against`);
+      continue;
+    }
+    const html = fs.readFileSync(file, 'utf8');
+    const title = titleOf(html);
+    const description = descriptionOf(html);
+    if (title !== SEO_MAP[key].title) {
+      metadata.push(`${key}: map title "${SEO_MAP[key].title}" does not match page title "${title}"`);
+    }
+    if (description !== SEO_MAP[key].description) {
+      metadata.push(`${key}: map description "${SEO_MAP[key].description}" does not match page description "${description}"`);
+    }
+  }
 
   assert.ok(keys.length > 0, 'AEOGEO_SAFE_SEO should not be empty');
   assert.deepEqual(
     missing,
     [],
     `AEOGEO_SAFE_SEO keys with no page or client route:\n${missing.join('\n')}`
+  );
+  assert.deepEqual(
+    metadata,
+    [],
+    `AEOGEO_SAFE_SEO metadata that drifted from its page:\n${metadata.join('\n')}`
   );
 });
