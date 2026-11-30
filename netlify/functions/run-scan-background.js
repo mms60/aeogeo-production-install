@@ -13,7 +13,7 @@ const {db:defaultDb,reply,verifySignature:defaultVerifySignature,UUID}=require('
 const {crawlSite:defaultCrawl}=require('./lib/audit-engine');
 const {analysePage}=require('./lib/content-decay-crawler');
 const {decayPayload,issuePlan,completedPatch}=require('./lib/decay-monitor');
-const {MAX_PAGE_ROWS,dedupeSnapshots,snapshotFor,changePlan}=require('./lib/page-changes');
+const {MAX_PAGE_ROWS,dedupeSnapshots,snapshotFor,changePlan,pageChangePlan,pageChangeReopenPatch}=require('./lib/page-changes');
 const {MAX_HEALTH_ROWS,technicalSnapshot,healthPlan,summary:healthSummary}=require('./lib/technical-health');
 const {subscriptionBillingMode}=require('./lib/plans');
 const {
@@ -138,7 +138,7 @@ function createScanHandler({
     const rows=unique.slice(0,MAX_PAGE_ROWS).map(page=>({...page,scan_id:scan.id,website_id:scan.website_id}));
     await db('scan_pages',{method:'POST',body:rows});
     const before=previous?.id
-      ?(await db('scan_pages?scan_id=eq.'+previous.id+'&select=url,content_hash'))
+      ?(await db('scan_pages?scan_id=eq.'+previous.id+'&select=url,content_hash,title'))
       :[];
     const plan=changePlan({
       current:rows,
@@ -149,7 +149,45 @@ function createScanHandler({
       previousSkipped:previous?.skipped_urls||[]
     });
     const counts={pages:rows.length,added:plan.added.length,updated:plan.updated.length,removed:plan.removed.length,unchanged:plan.unchanged,complete};
-    await recordActivity(scan.website_id,'scan_page_changes',{scanId:scan.id,...counts});
+
+    // A page change is review work for the Action Center. A failure to write an
+    // issue must not lose the hashes or the comparison the customer paid for, so
+    // this side is recorded separately from the page-change counts.
+    let issueCounts=null;
+    try{
+      const issues=await db('issues?website_id=eq.'+encodeURIComponent(scan.website_id)
+        +'&select=id,issue_key,status,page_url,evidence');
+      const changeIssues=pageChangePlan({
+        websiteId:scan.website_id,
+        plan,
+        current:rows,
+        previous:before,
+        issues,
+        complete,
+        scanId:scan.id,
+        previousScanId:previous?.id||null,
+        nowIso:at
+      });
+      if(changeIssues.create.length)await db('issues',{method:'POST',body:changeIssues.create});
+      if(changeIssues.reopenIds.length){
+        await db('issues?id=in.('+changeIssues.reopenIds.join(',')+')',{method:'PATCH',body:pageChangeReopenPatch(at)});
+      }
+      if(changeIssues.completeIds.length){
+        await db('issues?id=in.('+changeIssues.completeIds.join(',')+')',{method:'PATCH',body:completedPatch(at)});
+      }
+      issueCounts={
+        created:changeIssues.create.length,
+        completed:changeIssues.completeIds.length,
+        reopened:changeIssues.reopenIds.length,
+        unverified:changeIssues.unverified.length,
+        truncated:changeIssues.truncated
+      };
+    }catch(error){
+      console.warn('Scan page-change issue pass failed',scan.id,error.message);
+      await recordActivity(scan.website_id,'scan_page_change_issues_failed',{scanId:scan.id,reason:String(error.message||'page_change_issues_error').slice(0,300)});
+    }
+
+    await recordActivity(scan.website_id,'scan_page_changes',{scanId:scan.id,...counts,...(issueCounts?{issues:issueCounts}:{})});
     return counts;
   }
 

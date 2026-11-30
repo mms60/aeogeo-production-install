@@ -132,6 +132,229 @@ function changePlan({current = [], previous = [], complete = false, previousComp
   };
 }
 
+// Page changes are review work, not defects: an added or updated page is worth a
+// look, and a removed page is worth confirming. One stable issue per page and
+// change type lets the existing Action Center lifecycle own the follow-up. The
+// issue is verified by the next scan: a page that is stable again closes its
+// added/updated item, a removed page closes its item when it comes back, and a
+// page the crawl never reached stays open rather than claiming a fix.
+const MAX_PAGE_CHANGE_ISSUES = 25;
+const PAGE_CHANGE_PREFIX = 'page_change:';
+const PAGE_CHANGE_KINDS = ['removed', 'updated', 'added'];
+const PAGE_CHANGE_REOPENABLE = new Set(['completed', 'resolved']);
+const PAGE_CHANGE_COMPLETABLE = new Set(['new', 'in_progress', 'needs_rechecking', 'reopened']);
+
+function fingerprintForPageChange({change, url} = {}) {
+  return PAGE_CHANGE_PREFIX + String(change || '') + ':' + crypto
+    .createHash('md5')
+    .update(normalizeUrl(url))
+    .digest('hex');
+}
+
+function pageChangeKind(issue) {
+  const key = String(issue?.issue_key || '');
+  if (key.startsWith(PAGE_CHANGE_PREFIX)) {
+    const kind = key.slice(PAGE_CHANGE_PREFIX.length).split(':')[0];
+    if (PAGE_CHANGE_KINDS.includes(kind)) return kind;
+  }
+  // Evidence is the fallback for a row whose key predates the prefix. Require
+  // the explicit kind so an audit issue with an unrelated `change` field is not
+  // mistaken for page-change work.
+  if (issue?.evidence?.kind === 'page_change') {
+    const fromEvidence = String(issue.evidence.change || '');
+    if (PAGE_CHANGE_KINDS.includes(fromEvidence)) return fromEvidence;
+  }
+  return '';
+}
+
+function isPageChangeIssue(issue) {
+  return Boolean(pageChangeKind(issue));
+}
+
+function pagePath(value) {
+  try {
+    const url = new URL(String(value));
+    const path = (url.pathname || '/') + (url.search || '');
+    return [...wellFormed(path)].slice(0, 120).join('');
+  } catch {
+    return [...wellFormed(String(value || '/'))].slice(0, 120).join('');
+  }
+}
+
+function pageChangeCopy(change, url, previousTitle, title) {
+  const path = pagePath(url);
+  const titles = [
+    previousTitle ? 'Previous title: “' + wellFormed(previousTitle) + '”.' : '',
+    title ? 'Current title: “' + wellFormed(title) + '”.' : ''
+  ].filter(Boolean).join(' ');
+  if (change === 'added') {
+    return {
+      title: 'New page: ' + path,
+      explanation: 'This page was not in the previous complete crawl and appeared in the latest scan. ' + titles,
+      correction: 'Review the new page’s title, headings and internal links. Add it to navigation or the sitemap if it should be discoverable.'
+    };
+  }
+  if (change === 'removed') {
+    return {
+      title: 'Page removed: ' + path,
+      explanation: 'This page was present in the previous complete crawl and is missing from the latest scan. ' + titles,
+      correction: 'Confirm the page was retired intentionally. Restore it or add a redirect if it still has traffic or inbound links.'
+    };
+  }
+  return {
+    title: 'Page changed: ' + path,
+    explanation: 'The page’s visible title or body text differs from the previous scan. ' + titles,
+    correction: 'Review the changed copy and confirm the page still answers the query it targets and its internal links are intact.'
+  };
+}
+
+function pageChangeIssueRow({websiteId, change, url, title, previousTitle, scanId, previousScanId, nowIso}) {
+  const copy = pageChangeCopy(change, url, previousTitle, title);
+  return {
+    website_id: websiteId,
+    issue_key: fingerprintForPageChange({change, url}),
+    title: copy.title.slice(0, 300),
+    page_url: url,
+    severity: 'medium',
+    explanation: copy.explanation.trim().slice(0, 2000),
+    recommended_correction: copy.correction.slice(0, 2000),
+    recommended_tool: 'content_checker',
+    evidence: {
+      kind: 'page_change',
+      change,
+      url,
+      scanId: scanId || null,
+      previousScanId: previousScanId || null,
+      previousTitle: previousTitle || null,
+      title: title || null,
+      affectedPages: [url]
+    },
+    status: 'new',
+    verification: 'unverified',
+    date_discovered: nowIso
+  };
+}
+
+// `plan` is changePlan()'s result for this scan; `current` and `previous` are the
+// snapshot rows that produced it. Existing page-change issues are matched by
+// their stable key, never by title or row order.
+function pageChangePlan({websiteId, plan = {}, current = [], previous = [], issues = [], complete = false, scanId = null, previousScanId = null, nowIso = new Date().toISOString()} = {}) {
+  const currentByUrl = new Map();
+  for (const page of Array.isArray(current) ? current : []) {
+    if (page?.url) currentByUrl.set(normalizeUrl(page.url), page);
+  }
+  const previousByUrl = new Map();
+  for (const page of Array.isArray(previous) ? previous : []) {
+    if (page?.url) previousByUrl.set(normalizeUrl(page.url), page);
+  }
+
+  const entries = [];
+  const seen = new Set();
+  for (const change of PAGE_CHANGE_KINDS) {
+    for (const value of Array.isArray(plan?.[change]) ? plan[change] : []) {
+      const url = normalizeUrl(value);
+      const key = fingerprintForPageChange({change, url});
+      if (!url || seen.has(key)) continue;
+      seen.add(key);
+      const currentPage = currentByUrl.get(url);
+      const previousPage = previousByUrl.get(url);
+      entries.push({
+        key,
+        change,
+        url,
+        // A removed page has no current title; a new page has no previous one.
+        title: change === 'removed' ? null : (currentPage?.title || null),
+        previousTitle: change === 'added' ? null : (previousPage?.title || null)
+      });
+    }
+  }
+
+  const pageIssues = (Array.isArray(issues) ? issues : []).filter(isPageChangeIssue);
+  const byKey = new Map();
+  for (const issue of pageIssues) if (!byKey.has(issue.issue_key)) byKey.set(issue.issue_key, issue);
+
+  const create = [];
+  const created = new Set();
+  let truncated = 0;
+  for (const entry of entries) {
+    if (byKey.has(entry.key) || created.has(entry.key)) continue;
+    if (create.length >= MAX_PAGE_CHANGE_ISSUES) {
+      truncated += 1;
+      continue;
+    }
+    created.add(entry.key);
+    create.push(pageChangeIssueRow({
+      websiteId,
+      change: entry.change,
+      url: entry.url,
+      title: entry.title,
+      previousTitle: entry.previousTitle,
+      scanId,
+      previousScanId,
+      nowIso
+    }));
+  }
+
+  const currentKeys = new Set(entries.map(entry => entry.key));
+  const reopenIds = [];
+  for (const entry of entries) {
+    const issue = byKey.get(entry.key);
+    if (issue && PAGE_CHANGE_REOPENABLE.has(issue.status)) reopenIds.push(issue.id);
+  }
+
+  const scanned = new Set(currentByUrl.keys());
+  const removed = new Set((Array.isArray(plan?.removed) ? plan.removed : []).map(normalizeUrl));
+  const resolved = [];
+  const unverified = [];
+  const completeIds = [];
+  for (const issue of pageIssues) {
+    if (currentKeys.has(issue.issue_key)) continue;
+    // Only open work can be completed or counted as awaiting verification.
+    if (!PAGE_CHANGE_COMPLETABLE.has(issue.status)) continue;
+    const change = pageChangeKind(issue);
+    const url = normalizeUrl(issue.evidence?.url || issue.page_url || '');
+    if (!url) {
+      unverified.push(issue.issue_key);
+      continue;
+    }
+    if (change === 'removed') {
+      // A removed page is only proven back when this crawl fetched it.
+      if (!scanned.has(url)) {
+        unverified.push(issue.issue_key);
+        continue;
+      }
+    } else if (!scanned.has(url) && !(complete && removed.has(url))) {
+      // Not fetched, and not a complete-crawl removal: the page may be fine or
+      // unreachable for reasons this scan cannot see, so it stays open.
+      unverified.push(issue.issue_key);
+      continue;
+    }
+    resolved.push(issue.issue_key);
+    completeIds.push(issue.id);
+  }
+
+  return {
+    create,
+    reopenIds: [...new Set(reopenIds)],
+    completeIds: [...new Set(completeIds)],
+    resolved: resolved.sort(),
+    unverified: unverified.sort(),
+    changes: entries.length,
+    truncated
+  };
+}
+
+// A completed page-change item reopens as unverified, not failed: the page
+// changed again, which is a new event, not proof that a fix was wrong.
+function pageChangeReopenPatch(nowIso) {
+  return {
+    status: 'reopened',
+    verification: 'unverified',
+    date_completed: null,
+    last_verification_at: nowIso
+  };
+}
+
 // The dashboard and monthly summary read the counts the runner already logged
 // as a `scan_page_changes` activity row, not a new table or a second diff. Only
 // the latest completed scan's own event is shown: an older comparison must not
@@ -174,9 +397,14 @@ function changeSummary({ scan = null, event = null } = {}) {
 module.exports = {
   MAX_PAGE_ROWS,
   MAX_URL_BYTES,
+  MAX_PAGE_CHANGE_ISSUES,
+  PAGE_CHANGE_PREFIX,
   normalizeUrl,
   dedupeSnapshots,
   snapshotFor,
   changePlan,
-  changeSummary
+  changeSummary,
+  fingerprintForPageChange,
+  pageChangePlan,
+  pageChangeReopenPatch
 };

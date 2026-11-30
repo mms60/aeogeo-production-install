@@ -173,3 +173,196 @@ test('a page is only new when the previous crawl was complete', () => {
   const known = changePlan({current, previous, complete: true, previousComplete: true});
   assert.deepEqual(known.added, ['https://example.com/pricing']);
 });
+
+// Page-change review items use the same Action Center lifecycle as decay and
+// technical-health findings. One stable key per page and change type, created
+// only from a real comparison, completed by the next scan that can see the page
+// is stable, and reopened when a page changes again.
+const {MAX_PAGE_CHANGE_ISSUES, fingerprintForPageChange, pageChangePlan, pageChangeReopenPatch} = require('../netlify/functions/lib/page-changes');
+
+const websiteId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const scanId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const previousScanId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+const nowIso = '2026-11-30T12:00:00.000Z';
+
+function issueFor(row, id) {
+  return {...row, id};
+}
+
+test('a baseline or empty diff opens no page-change items', () => {
+  const baseline = [page('https://example.com/', body('Home'))];
+  const plan = changePlan({current: baseline, previous: [], complete: true, previousComplete: false});
+  const result = pageChangePlan({
+    websiteId, plan, current: baseline, previous: [], issues: [], complete: true,
+    scanId, previousScanId: null, nowIso
+  });
+  assert.deepEqual(result.create, []);
+  assert.equal(result.changes, 0);
+});
+
+test('a complete change set opens one medium Action Center item per added, updated and removed page', () => {
+  const previous = [
+    page('https://example.com/', body('Home')),
+    page('https://example.com/services', body('Old service copy', 'Old service page')),
+    page('https://example.com/old', body('Retired page'))
+  ];
+  const current = [
+    page('https://example.com/', body('Home')),
+    page('https://example.com/services', body('New service copy', 'New service page')),
+    page('https://example.com/pricing', body('New pricing page'))
+  ];
+  const plan = changePlan({current, previous, complete: true, previousComplete: true});
+  const result = pageChangePlan({
+    websiteId, plan, current, previous, issues: [], complete: true,
+    scanId, previousScanId, nowIso
+  });
+
+  assert.equal(result.create.length, 3);
+  assert.deepEqual(result.create.map(row => row.evidence.change).sort(), ['added', 'removed', 'updated']);
+  assert.equal(new Set(result.create.map(row => row.issue_key)).size, 3, 'one stable key per change');
+  for (const row of result.create) {
+    assert.equal(row.website_id, websiteId);
+    assert.equal(row.severity, 'medium');
+    assert.equal(row.status, 'new');
+    assert.equal(row.verification, 'unverified');
+    assert.equal(row.recommended_tool, 'content_checker');
+    assert.equal(row.evidence.kind, 'page_change');
+    assert.equal(row.evidence.scanId, scanId);
+    assert.equal(row.evidence.previousScanId, previousScanId);
+    assert.deepEqual(row.evidence.affectedPages, [row.page_url]);
+    assert.ok(row.title.length <= 300);
+  }
+  const updated = result.create.find(row => row.evidence.change === 'updated');
+  assert.match(updated.title, /^Page changed: \/services$/);
+  assert.match(updated.explanation, /Old service page/);
+  assert.match(updated.explanation, /New service page/);
+  assert.equal(updated.evidence.title, 'New service page');
+  assert.equal(updated.evidence.previousTitle, 'Old service page');
+});
+
+test('the next scan completes added and updated items, and leaves a still-missing removed page open', () => {
+  const before = [
+    page('https://example.com/', body('Home')),
+    page('https://example.com/services', body('Old service copy')),
+    page('https://example.com/old', body('Retired page'))
+  ];
+  const changed = [
+    page('https://example.com/', body('Home')),
+    page('https://example.com/services', body('New service copy')),
+    page('https://example.com/pricing', body('New pricing page'))
+  ];
+  const firstPlan = changePlan({current: changed, previous: before, complete: true, previousComplete: true});
+  const created = pageChangePlan({
+    websiteId, plan: firstPlan, current: changed, previous: before, issues: [], complete: true,
+    scanId, previousScanId, nowIso
+  }).create.map((row, index) => issueFor(row, 'issue-' + index));
+
+  // The next scan reaches the same pages with no further changes. The removed
+  // page is still absent, so its removal item cannot be verified yet.
+  const stable = changePlan({current: changed, previous: changed, complete: true, previousComplete: true});
+  const result = pageChangePlan({
+    websiteId, plan: stable, current: changed, previous: changed, issues: created, complete: true,
+    scanId: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', previousScanId: scanId, nowIso
+  });
+
+  assert.equal(result.create.length, 0);
+  assert.equal(result.completeIds.length, 2, 'the added and updated pages are stable now');
+  assert.equal(result.completeIds.includes(created.find(row => row.evidence.change === 'removed').id), false);
+  assert.equal(result.unverified.length, 1);
+  assert.equal(result.unverified[0], created.find(row => row.evidence.change === 'removed').issue_key);
+
+  // If the removed page comes back, that removal item is verified as resolved.
+  const returned = [...changed, page('https://example.com/old', body('Retired page'))];
+  const returnedPlan = changePlan({current: returned, previous: changed, complete: true, previousComplete: true});
+  const reopened = pageChangePlan({
+    websiteId, plan: returnedPlan, current: returned, previous: changed,
+    issues: created.filter(row => row.evidence.change === 'removed'), complete: true,
+    scanId: 'ffffffff-ffff-4fff-8fff-ffffffffffff', previousScanId: scanId, nowIso
+  });
+  assert.ok(reopened.completeIds.includes(created.find(row => row.evidence.change === 'removed').id));
+});
+
+test('a completed page-change item reopens when the page changes again, without duplicating an open one', () => {
+  const addedKey = fingerprintForPageChange({change: 'added', url: 'https://example.com/pricing'});
+  const completed = {
+    id: 'issue-completed', website_id: websiteId, issue_key: addedKey,
+    page_url: 'https://example.com/pricing', status: 'completed',
+    evidence: {kind: 'page_change', change: 'added', url: 'https://example.com/pricing'}
+  };
+  const previous = [page('https://example.com/', body('Home'))];
+  const current = [page('https://example.com/', body('Home')), page('https://example.com/pricing', body('Pricing'))];
+  const plan = changePlan({current, previous, complete: true, previousComplete: true});
+
+  const reopened = pageChangePlan({
+    websiteId, plan, current, previous, issues: [completed], complete: true,
+    scanId, previousScanId, nowIso
+  });
+  assert.deepEqual(reopened.reopenIds, [completed.id]);
+  assert.equal(reopened.create.length, 0, 'the existing item is reused');
+  assert.deepEqual(pageChangeReopenPatch(nowIso), {
+    status: 'reopened', verification: 'unverified', date_completed: null, last_verification_at: nowIso
+  });
+
+  const alreadyOpen = {...completed, id: 'issue-open', status: 'new'};
+  const noop = pageChangePlan({
+    websiteId, plan, current, previous, issues: [alreadyOpen], complete: true,
+    scanId, previousScanId, nowIso
+  });
+  assert.deepEqual(noop.reopenIds, []);
+  assert.equal(noop.create.length, 0);
+});
+
+test('an audit issue with a change field is not treated as page-change work', () => {
+  const auditIssue = {
+    id: 'audit-issue', website_id: websiteId, issue_key: 'audit-fingerprint', status: 'new',
+    page_url: 'https://example.com/services',
+    evidence: {change: 'added', url: 'https://example.com/services'}
+  };
+  const result = pageChangePlan({
+    websiteId, plan: {}, current: [], previous: [], issues: [auditIssue], complete: true,
+    scanId, previousScanId, nowIso
+  });
+  assert.deepEqual(result.completeIds, []);
+  assert.deepEqual(result.unverified, []);
+});
+
+test('an incomplete crawl leaves an unfetched page-change item open and unverified', () => {
+  const key = fingerprintForPageChange({change: 'updated', url: 'https://example.com/services'});
+  const issue = {
+    id: 'issue-updated', website_id: websiteId, issue_key: key,
+    page_url: 'https://example.com/services', status: 'in_progress',
+    evidence: {kind: 'page_change', change: 'updated', url: 'https://example.com/services'}
+  };
+  const previous = [page('https://example.com/', body('Home')), page('https://example.com/services', body('Old'))];
+  const current = [page('https://example.com/', body('Home'))];
+  const plan = changePlan({current, previous, complete: false, previousComplete: true});
+
+  const result = pageChangePlan({
+    websiteId, plan, current, previous, issues: [issue], complete: false,
+    scanId, previousScanId, nowIso
+  });
+  assert.deepEqual(result.completeIds, []);
+  assert.deepEqual(result.unverified, [key]);
+
+  // A complete crawl that proves the page was removed does close the superseded
+  // update item: the change it asked the customer to review no longer exists.
+  const removedPlan = changePlan({current, previous, complete: true, previousComplete: true});
+  const afterRemoval = pageChangePlan({
+    websiteId, plan: removedPlan, current, previous, issues: [issue], complete: true,
+    scanId, previousScanId, nowIso
+  });
+  assert.deepEqual(afterRemoval.completeIds, [issue.id]);
+});
+
+test('page-change issue creation is capped per scan', () => {
+  const previous = Array.from({length: MAX_PAGE_CHANGE_ISSUES + 5}, (_, index) =>
+    page('https://example.com/page-' + index, body('Page ' + index)));
+  const plan = changePlan({current: [], previous, complete: true, previousComplete: true});
+  const result = pageChangePlan({
+    websiteId, plan, current: [], previous, issues: [], complete: true,
+    scanId, previousScanId, nowIso
+  });
+  assert.equal(result.create.length, MAX_PAGE_CHANGE_ISSUES);
+  assert.equal(result.truncated, 5);
+  assert.equal(result.changes, MAX_PAGE_CHANGE_ISSUES + 5);
+});
