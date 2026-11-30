@@ -307,7 +307,7 @@ test('a later scan that no longer finds the decay completes its issue',async()=>
       {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
     ],
     scan_decay:[{scan_id:previousId,website_id:site,url:'https://sample.example/',fingerprint:staleFingerprint,code:'outdated_data_copyright_year',severity:'medium',band:'decayed',title:'Copyright line names an earlier year'}],
-    issues:[{id:issueId,website_id:site,issue_key:staleFingerprint,status:'in_progress',verification:'unverified'}]
+    issues:[{id:issueId,website_id:site,issue_key:staleFingerprint,status:'in_progress',verification:'unverified',page_url:'https://sample.example/',recommended_tool:'content_decay'}]
   });
   const {handler}=handlerFor(state,{crawl:decayCrawl(decayHtml({fixed:true}))});
   const body=JSON.parse((await handler(event())).body);
@@ -329,7 +329,7 @@ test('a truncated scan that never reached the page leaves its issue open',async(
       {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
     ],
     scan_decay:[{scan_id:previousId,website_id:site,url:'https://sample.example/deep/services',fingerprint:staleFingerprint,code:'outdated_data_copyright_year',severity:'medium',band:'decayed',title:'Copyright line names an earlier year'}],
-    issues:[{id:issueId,website_id:site,issue_key:staleFingerprint,status:'in_progress',verification:'unverified'}]
+    issues:[{id:issueId,website_id:site,issue_key:staleFingerprint,status:'in_progress',verification:'unverified',page_url:'https://sample.example/deep/services',recommended_tool:'content_decay'}]
   });
   // The page-limit cutoff means only the home page was analysed this run.
   const {handler}=handlerFor(state,{
