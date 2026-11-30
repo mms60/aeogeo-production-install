@@ -16,6 +16,8 @@ test('test mode is refused on the production site without CONTEXT', () => {
     {...testMode, URL: 'https://www.aeogeosearch.com'},
     {...testMode, URL: 'https://aeogeosearch.com.'},
     {...testMode, PUBLIC_SITE_URL: 'https://aeogeosearch.com'},
+    {...testMode, URL: 'https://aeogeosearch-site.netlify.app'},
+    {...testMode, PUBLIC_SITE_URL: 'https://aeogeosearch-site.netlify.app'},
     {...testMode, CONTEXT: 'deploy-preview', URL: 'https://aeogeosearch.com'}
   ]) {
     assert.throws(
@@ -30,7 +32,7 @@ test('a branch or test deploy can still use test mode', () => {
   assert.equal(environment({
     ...testMode,
     URL: 'https://aeogeosearch.com',
-    PUBLIC_SITE_URL: 'https://deploy-preview-12--aeogeosearch.netlify.app'
+    PUBLIC_SITE_URL: 'https://deploy-preview-12--aeo-test.netlify.app'
   }), 'test');
 
   assert.equal(environment({
@@ -43,7 +45,7 @@ test('CONTEXT is not consulted in either direction', () => {
   assert.equal(environment({
     ...testMode,
     CONTEXT: 'production',
-    PUBLIC_SITE_URL: 'https://deploy-preview-12--aeogeosearch.netlify.app'
+    PUBLIC_SITE_URL: 'https://deploy-preview-12--aeo-test.netlify.app'
   }), 'test');
 
   assert.throws(

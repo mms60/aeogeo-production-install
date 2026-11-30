@@ -17,7 +17,11 @@ const MAX_FREE_PAGES_CEILING = 10;
 // The public production hostnames. Netlify's runtime does not expose CONTEXT,
 // but it does expose URL (the site's main address) and PUBLIC_SITE_URL is the
 // deploy-specific origin used by the rest of this service.
-const PRODUCTION_HOSTNAMES = new Set(['aeogeosearch.com', 'www.aeogeosearch.com']);
+const PRODUCTION_HOSTNAMES = new Set([
+  'aeogeosearch.com',
+  'www.aeogeosearch.com',
+  'aeogeosearch-site.netlify.app'
+]);
 
 function fail(code, message) {
   return Object.assign(new Error(message + ' Reference: ' + code + '.'), {status: 503, code});
