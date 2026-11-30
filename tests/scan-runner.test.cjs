@@ -4,6 +4,7 @@ const {createScanHandler}=require('../netlify/functions/run-scan-background');
 const {fingerprintForFix}=require('../netlify/functions/lib/verification');
 const {resultRows,comparisonRow,allowanceText,pageLimitFor}=require('../netlify/functions/lib/scan-runner');
 const {normalizeUrl,snapshotFor}=require('../netlify/functions/lib/page-changes');
+const {fingerprintForHealth}=require('../netlify/functions/lib/technical-health');
 
 const now=new Date('2026-11-28T12:00:00Z');
 const owner='11111111-1111-4111-8111-111111111111';
@@ -86,6 +87,7 @@ function baseState(overrides={}){
       scan_comparisons:[],
       scan_decay:overrides.scan_decay||[],
       scan_pages:overrides.scan_pages||[],
+      scan_health:overrides.scan_health||[],
       findings:overrides.findings||[],
       issues:overrides.issues||[],
       activity:[]
@@ -277,7 +279,9 @@ test('the crawl hands page HTML to the decay pass and new decay opens issues',as
   assert.ok(codes.includes('outdated_data_copyright_year'));
   assert.ok(rows.every(row=>row.band==='stale'||row.band==='decayed'||row.band==='watch'));
 
-  const created=state.tables.issues;
+  // The technical-health pass also runs on this HTML; decay's own issues are
+  // what this assertion is about.
+  const created=state.tables.issues.filter(issue=>issue.recommended_tool==='content_decay');
   assert.equal(created.length,body.decay.created);
   assert.ok(created.length>0);
   for(const issue of created){
@@ -356,7 +360,14 @@ test('a decay failure does not fail a scan that already paid for its pages',asyn
 });
 
 // Page HTML for the change pass. Same URL, different text is an update.
-function pageHtml(title,text){return '<html><head><title>'+title+'</title></head><body><p>'+text+'</p></body></html>';}
+// Complete enough that the technical-health pass finds nothing to open on a
+// healthy fixture page; tests that need a problem add it explicitly.
+function pageHtml(title,text){return '<html lang="en"><head><title>'+title+'</title>'
+  +'<meta name="description" content="'+title+' summary.">'
+  +'<meta name="viewport" content="width=device-width, initial-scale=1">'
+  +'<link rel="canonical" href="https://sample.example/">'
+  +'<script type="application/ld+json">{"@type":"WebPage"}</script>'
+  +'</head><body><h1>'+title+'</h1><p>'+text+'</p></body></html>';}
 function pagesCrawl(pages,{partial=false,truncated=false,skipped=[]}={}){
   return async(url,options)=>{
     for(const page of pages)options.onPageHtml(page.html,page.url);
@@ -502,6 +513,51 @@ test('an unusable URL drops only that page, not the whole batch',async()=>{
   const rows=state.tables.scan_pages.filter(row=>row.scan_id===scanId);
   assert.equal(rows.length,1,'only the storable page is written');
   assert.equal(rows[0].url,normalizeUrl(homePage.url));
+});
+
+test('a technical health pass records facts and opens an issue for a noindex page',async()=>{
+  const state=baseState();
+  const noindexHtml='<html lang="en"><head><title>Home</title>'
+    +'<meta name="robots" content="noindex">'
+    +'<meta name="description" content="Home summary.">'
+    +'<meta name="viewport" content="width=device-width">'
+    +'<link rel="canonical" href="https://sample.example/">'
+    +'<script type="application/ld+json">{"@type":"WebPage"}</script>'
+    +'</head><body><h1>Home</h1><p>We clean offices.</p></body></html>';
+  const {handler}=handlerFor(state,{crawl:pagesCrawl([{url:homePage.url,html:noindexHtml}])});
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.health.issues,1);
+  assert.equal(body.health.high,1);
+  assert.equal(body.health.created,1);
+  assert.equal(state.tables.scan_health.length,1);
+  assert.equal(state.tables.scan_health[0].scan_id,scanId);
+  assert.equal(state.tables.scan_health[0].noindex,true);
+  assert.equal(state.tables.issues.length,1);
+  assert.equal(state.tables.issues[0].recommended_tool,'technical_health');
+  assert.equal(state.tables.issues[0].issue_key,fingerprintForHealth({code:'noindex',url:homePage.url}));
+  assert.equal(state.tables.issues[0].severity,'high');
+});
+
+test('a fixed noindex completes its technical health issue on a later scan',async()=>{
+  const state=baseState({
+    scans:[
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01',crawl_complete:true},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    scan_health:[{scan_id:previousId,website_id:site,url:normalizeUrl(homePage.url),schema_types:['WebPage']}],
+    issues:[{
+      id:issueId,website_id:site,issue_key:fingerprintForHealth({code:'noindex',url:homePage.url}),
+      status:'new',page_url:normalizeUrl(homePage.url),recommended_tool:'technical_health'
+    }]
+  });
+  const {handler}=handlerFor(state,{crawl:pagesCrawl([homePage])});
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.health.findings,0);
+  assert.equal(body.health.completed,1);
+  assert.equal(state.tables.issues[0].status,'completed');
+  assert.equal(state.tables.issues[0].verification,'verified');
 });
 
 test('a page is only new when the previous crawl was complete',async()=>{

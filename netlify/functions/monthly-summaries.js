@@ -114,6 +114,15 @@ function createMonthlySummariesHandler({
           } catch (error) {
             console.warn('Monthly summary could not read content decay', website.id, error.message);
           }
+          // Migration 27 may not be applied yet; the summary still sends without
+          // technical health counts rather than failing the month.
+          let health = [];
+          try {
+            health = await db('scan_health?scan_id=eq.' + encodeURIComponent(latestScan.id)
+              + '&select=scan_id,url,title_present,description_present,h1_present,canonical_present,noindex,viewport_present,lang_present,jsonld_blocks,jsonld_invalid,schema_types,images,images_missing_alt&limit=400');
+          } catch (error) {
+            console.warn('Monthly summary could not read technical health', website.id, error.message);
+          }
 
           const summary = buildMonthlySummary({
             website,
@@ -121,6 +130,7 @@ function createMonthlySummariesHandler({
             comparisons,
             results,
             decay,
+            health,
             periodStart: range.start,
             periodEnd: range.end
           });

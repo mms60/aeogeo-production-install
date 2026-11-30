@@ -19,6 +19,25 @@ test('monthRange covers the previous UTC calendar month',()=>{
   assert.equal(range.endExclusiveIso,'2026-12-01T00:00:00.000Z');
 });
 
+test('technical health counts come from the period\'s latest scan, not a sum',()=>{
+  const row=(scanId,url,overrides={})=>({scan_id:scanId,url,title_present:true,description_present:true,
+    h1_present:true,canonical_present:true,noindex:false,viewport_present:true,lang_present:true,
+    jsonld_blocks:1,jsonld_invalid:0,schema_types:['WebPage'],images:0,images_missing_alt:0,...overrides});
+  const summary=buildMonthlySummary({
+    website:{id:websiteId,url:'https://sample.example/'},
+    scans:[scan(scanOne,'2026-11-05T10:00:00Z'),scan(scanTwo,'2026-11-19T10:00:00Z')],
+    health:[
+      row(scanOne,'https://sample.example/old',{title_present:false}),
+      row(scanTwo,'https://sample.example/',{noindex:true}),
+      row(scanTwo,'https://sample.example/about')
+    ],
+    periodStart:'2026-11-01',
+    periodEnd:'2026-11-30'
+  });
+  assert.deepEqual(summary.counts.health,{issues:1,pages:2,pagesAffected:1,high:1,review:0,byCode:{noindex:1}});
+  assert.match(summary.answers[0].answer,/Technical health checks flagged 1 issue on 1 page\./);
+});
+
 test('builds five answers from new, resolved and recurring comparisons',()=>{
   const summary=buildMonthlySummary({
     website:{id:websiteId,url:'https://sample.example/'},
@@ -38,7 +57,7 @@ test('builds five answers from new, resolved and recurring comparisons',()=>{
 
   assert.equal(summary.answers.length,5);
   assert.deepEqual(summary.answers.map(answer=>answer.key),MONTHLY_QUESTIONS.map(question=>question.key));
-  assert.deepEqual(summary.counts,{changed:3,new:1,resolved:1,recurring:1,open:2,highPriority:1,decay:{findings:0,pagesAffected:0,stale:0,decayed:0,watch:0}});
+  assert.deepEqual(summary.counts,{changed:3,new:1,resolved:1,recurring:1,open:2,highPriority:1,decay:{findings:0,pagesAffected:0,stale:0,decayed:0,watch:0},health:{issues:0,pages:0,pagesAffected:0,high:0,review:0,byCode:{}}});
   assert.match(summary.answers[0].answer,/2 completed scans compared 3 findings: 1 new, 1 resolved and 2 still open\./);
   assert.match(summary.answers[1].answer,/Missing schema/);
   assert.match(summary.answers[2].answer,/Broken canonical/);

@@ -2,6 +2,7 @@
 const {db:defaultDb,user:defaultUser,reply,UUID,signature}=require('./lib/db');
 const {workspaceEnabled,toolFor,canTransition,ISSUE_STATUSES}=require('./lib/workspace');
 const {contentFreshness}=require('./lib/decay-monitor');
+const {technicalHealth}=require('./lib/technical-health');
 
 const OPEN_STATUSES=new Set(['new','in_progress','needs_rechecking','reopened']);
 const COMPLETED_STATUSES=new Set(['completed','resolved']);
@@ -59,6 +60,23 @@ async function freshnessByWebsite(database,scans){
   return result;
 }
 
+// Technical health is recorded by migration 27; an older database, or a scan
+// before the pass existed, degrades to "not scanned" like content freshness.
+async function healthByWebsite(database,scans){
+  const latest=new Map();
+  for(const scan of scans||[]){
+    if(scan?.website_id&&!latest.has(scan.website_id))latest.set(scan.website_id,scan);
+  }
+  const result=new Map();
+  await Promise.all([...latest.entries()].map(async([websiteId,scan])=>{
+    const rows=await optionalRows(database,'scan_health?scan_id=eq.'+encodeURIComponent(scan.id)
+      +'&select=url,title_present,description_present,h1_present,canonical_present,noindex,viewport_present,lang_present,jsonld_blocks,jsonld_invalid,schema_types,images,images_missing_alt&limit=400','technical health rows');
+    if(rows===null)return;
+    result.set(websiteId,technicalHealth({scan,rows}));
+  }));
+  return result;
+}
+
 async function dashboardData(database,userId){
   await importWorkspace(database,userId);
   const websites=await database(ownerPath('websites',userId,'&select=id,name,url,url_host,created_at,updated_at&order=created_at.asc'));
@@ -73,6 +91,7 @@ async function dashboardData(database,userId){
     optionalRows(database,'scans?website_id=in.('+ids+')&status=eq.done&select=id,website_id,finished_at&order=finished_at.desc&limit=200','monitoring scans')
   ]);
   const freshness=await freshnessByWebsite(database,scans);
+  const health=await healthByWebsite(database,scans);
   const latest=new Map();
   for(const audit of audits){if(!latest.has(audit.website_id))latest.set(audit.website_id,audit);}
   const byWebsite=new Map(websites.map(w=>[w.id,[]]));
@@ -91,7 +110,8 @@ async function dashboardData(database,userId){
         completed:list.filter(i=>COMPLETED_STATUSES.has(i.status)).length,
         total:list.length
       },
-      freshness:freshness.get(w.id)||contentFreshness()
+      freshness:freshness.get(w.id)||contentFreshness(),
+      health:health.get(w.id)||technicalHealth()
     };
   });
   const openIssues=issues.filter(i=>OPEN_STATUSES.has(i.status));

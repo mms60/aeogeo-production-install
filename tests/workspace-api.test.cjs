@@ -36,7 +36,8 @@ function fixture(){
  const notificationPrefs=[];
  const scans=[];
  const scanDecay=[];
- return {websites,audits,issues,findings,activity,verificationRuns,notificationPrefs,scans,scanDecay,calls:[]};
+ const scanHealth=[];
+ return {websites,audits,issues,findings,activity,verificationRuns,notificationPrefs,scans,scanDecay,scanHealth,calls:[]};
 }
 
 function fakeDb(state){
@@ -95,6 +96,10 @@ function fakeDb(state){
   if(table==='scan_decay'){
    if(state.decayMissing)throw new Error('relation "public.scan_decay" does not exist');
    return state.scanDecay.filter(row=>matches(row,params,['scan_id','website_id']));
+  }
+  if(table==='scan_health'){
+   if(state.healthMissing)throw new Error('relation "public.scan_health" does not exist');
+   return state.scanHealth.filter(row=>matches(row,params,['scan_id','website_id']));
   }
   if(table==='issues'&&opts.method==='PATCH'){
    const row=state.issues.find(row=>matches(row,params,['id','website_id']));
@@ -179,6 +184,33 @@ test('dashboard shows content freshness from each website\'s latest completed sc
  const quiet=body.websites.find(w=>w.id===quietWebsiteId);
  assert.equal(quiet.freshness.status,'unknown');
  assert.equal(quiet.freshness.label,'No monitoring scan yet');
+});
+
+test('dashboard shows technical health from each website\'s latest completed scan',async()=>{
+ const state=fixture();
+ const lastScan='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+ const quietWebsiteId='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+ state.websites.push({id:quietWebsiteId,owner_id:owner,name:'Quiet site',url:'https://quiet.example/',url_host:'quiet.example',created_at:'2026-01-02T00:00:00Z',updated_at:'2026-01-02T00:00:00Z'});
+ state.scans.push({id:lastScan,website_id:websiteId,status:'done',finished_at:'2026-01-10T00:00:00Z'});
+ state.scanHealth.push({
+  scan_id:lastScan,website_id:websiteId,url:'https://sample.example/',
+  title_present:true,description_present:true,h1_present:true,canonical_present:true,
+  noindex:true,viewport_present:true,lang_present:true,jsonld_blocks:1,
+  jsonld_invalid:0,schema_types:['WebPage'],images:0,images_missing_alt:0
+ });
+ const handler=createWorkspaceHandler({db:fakeDb(state),user,env:{APP_WORKSPACE_ENABLED:'true'}});
+ const response=await handler(event('dashboard'));
+ assert.equal(response.statusCode,200);
+ const body=JSON.parse(response.body);
+ const site=body.websites.find(w=>w.id===websiteId);
+ assert.equal(site.health.status,'attention');
+ assert.equal(site.health.issues,1);
+ assert.equal(site.health.pages,1);
+ assert.equal(site.health.scannedAt,'2026-01-10T00:00:00Z');
+ assert.equal(site.health.byCode.noindex,1);
+ const quiet=body.websites.find(w=>w.id===quietWebsiteId);
+ assert.equal(quiet.health.status,'unknown');
+ assert.equal(quiet.health.label,'No technical health scan yet');
 });
 
 test('dashboard still renders when the decay table is not migrated yet',async()=>{

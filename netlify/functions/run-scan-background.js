@@ -14,6 +14,7 @@ const {crawlSite:defaultCrawl}=require('./lib/audit-engine');
 const {analysePage}=require('./lib/content-decay-crawler');
 const {decayPayload,issuePlan,completedPatch}=require('./lib/decay-monitor');
 const {MAX_PAGE_ROWS,dedupeSnapshots,snapshotFor,changePlan}=require('./lib/page-changes');
+const {MAX_HEALTH_ROWS,technicalSnapshot,healthPlan,summary:healthSummary}=require('./lib/technical-health');
 const {subscriptionBillingMode}=require('./lib/plans');
 const {
   PAGE_LIMIT,
@@ -80,6 +81,48 @@ function createScanHandler({
 
     const counts={findings:rows.length,created:plan.create.length,completed:plan.completeIds.length,reopened:plan.reopenIds.length,unverified:plan.unverified.length};
     await recordActivity(scan.website_id,'scan_decay',{scanId:scan.id,...counts});
+    return counts;
+  }
+
+  // Recurring technical health runs on the same fetched HTML: title,
+  // description, H1, canonical, noindex, viewport, lang, JSON-LD and image alt
+  // coverage. A schema type that disappears between scans opens an issue; a
+  // finding that is gone completes it, but only when this crawl fetched the page.
+  async function recordTechnicalHealth(scan,previous,healthPages,at){
+    if(!healthPages.length)return null;
+    // (scan_id, url) is unique and a redirect can deliver one page twice.
+    const unique=[...new Map(healthPages.map(row=>[row.url,row])).values()].slice(0,MAX_HEALTH_ROWS);
+    const rows=unique.map(row=>({...row,scan_id:scan.id,website_id:scan.website_id}));
+    await db('scan_health',{method:'POST',body:rows});
+
+    // Migration 27 may not be applied yet; compare without history rather than
+    // failing the scan.
+    let previousRows=[];
+    if(previous?.id){
+      try{previousRows=await db('scan_health?scan_id=eq.'+previous.id+'&select=url,schema_types');}
+      catch{previousRows=[];}
+    }
+    const issues=await db('issues?website_id=eq.'+encodeURIComponent(scan.website_id)
+      +'&select=id,issue_key,status,page_url,recommended_tool');
+    const plan=healthPlan({
+      websiteId:scan.website_id,
+      rows,
+      previousRows,
+      issues,
+      scannedUrls:rows.map(row=>row.url),
+      nowIso:at
+    });
+
+    if(plan.create.length)await db('issues',{method:'POST',body:plan.create});
+    if(plan.reopenIds.length)await db('issues?id=in.('+plan.reopenIds.join(',')+')',{method:'PATCH',body:reopenPatch()});
+    if(plan.completeIds.length)await db('issues?id=in.('+plan.completeIds.join(',')+')',{method:'PATCH',body:completedPatch(at)});
+
+    const totals=healthSummary(plan.findings);
+    const counts={pages:rows.length,findings:totals.findings,pagesAffected:totals.pagesAffected,
+      issues:totals.issues,high:totals.high,review:totals.review,
+      created:plan.create.length,completed:plan.completeIds.length,
+      reopened:plan.reopenIds.length,unverified:plan.unverified.length,byCode:totals.byCode};
+    await recordActivity(scan.website_id,'scan_technical_health',{scanId:scan.id,...counts});
     return counts;
   }
 
@@ -186,11 +229,13 @@ function createScanHandler({
       await db('scans?id=eq.'+scan.id,{method:'PATCH',body:{source_job_id:jobId}});
       const decayPages=[];
       const pageSnapshots=[];
+      const healthPages=[];
       const report=await crawl(website.url,{
         pageLimit:limit,
         onPageHtml:(html,url)=>{
           try{decayPages.push(analysePage(html,url));}catch{/* an unreadable page is not a decay finding */}
           try{const snapshot=snapshotFor({html,url});if(snapshot)pageSnapshots.push(snapshot);}catch{/* hashing is best-effort, like decay */}
+          try{const health=technicalSnapshot({html,url});if(health)healthPages.push(health);}catch{/* technical health is best-effort too */}
         }
       });
       if(!report||!(Number(report.pageCount)>0))throw new Error('The scan did not analyse any pages.');
@@ -222,6 +267,13 @@ function createScanHandler({
       }catch(error){
         console.warn('Scan decay pass failed',scan.id,error.message);
         await recordActivity(scan.website_id,'scan_decay_failed',{scanId:scan.id,reason:String(error.message||'decay_error').slice(0,300)});
+      }
+      let health=null;
+      try{
+        health=await recordTechnicalHealth(scan,previous,healthPages,nowIso);
+      }catch(error){
+        console.warn('Scan technical health pass failed',scan.id,error.message);
+        await recordActivity(scan.website_id,'scan_technical_health_failed',{scanId:scan.id,reason:String(error.message||'technical_health_error').slice(0,300)});
       }
       let pageChanges=null;
       try{
@@ -260,6 +312,7 @@ function createScanHandler({
         recurring:comparison.recurring.length,
         reopened:reopened.length,
         decay,
+        health,
         pageChanges
       });
     }catch(error){
