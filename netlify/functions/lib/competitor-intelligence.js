@@ -58,6 +58,22 @@ function validCatalogPrice(p, plan, isLive, requireActive = true) {
 }
 
 const fail = (status, message, code = null) => Object.assign(new Error(message), { status, ...(code ? { code } : {}) });
+// The live Stripe endpoint is shared by every product. A database that has not
+// been migrated yet (PostgREST answers a missing geo_competitor_* table with
+// 404) or a missing payment/backend configuration is not this product's event
+// to fail: the handler declines it, exactly like an unrecognised event, so the
+// handlers after it and the billing sync still run. Real failures still throw,
+// so Stripe retries them.
+const UNAVAILABLE_CODES = new Set([
+  'backend_configuration',
+  'PAYMENT_KEY_MISSING',
+  'PAYMENT_KEY_MASKED',
+  'PAYMENT_KEY_ORGANIZATION',
+  'PAYMENT_KEY_PUBLISHABLE',
+  'PAYMENT_KEY_FORMAT'
+]);
+const competitorStoreUnavailable = err => !!err
+  && (err.upstreamStatus === 404 || UNAVAILABLE_CODES.has(err.code));
 const idOf = x => (typeof x === 'string' ? x : x?.id || null);
 const safeId = (x, prefix) => typeof x === 'string' && x.startsWith(prefix) && /^[A-Za-z0-9_]+$/.test(x);
 const enc = encodeURIComponent;
@@ -615,6 +631,16 @@ function createCompetitorIntelligence({
   }
 
   async function webhook(event) {
+    try {
+      return await webhookEvent(event);
+    } catch (err) {
+      if (!competitorStoreUnavailable(err)) throw err;
+      console.warn('Competitor Intelligence webhook declined', event?.id, String(err.code || err.status || err.upstreamStatus || ''));
+      return false;
+    }
+  }
+
+  async function webhookEvent(event) {
     const obj = event.data?.object || {};
     let matched = obj.metadata?.purchase_kind === KIND || obj.subscription_details?.metadata?.purchase_kind === KIND;
     let sub = null;
