@@ -1,0 +1,169 @@
+'use strict';
+
+// Offline tests for recurring technical health: no crawler, no database. The
+// HTML strings are what the crawl already hands to the monitoring hook.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {
+  fingerprintForHealth,
+  technicalSnapshot,
+  findingsFor,
+  schemaRegressions,
+  healthPlan,
+  summary,
+  technicalHealth
+} = require('../netlify/functions/lib/technical-health');
+
+const URL_HOME = 'https://health.example/';
+const full = ({ head = '', body = '<h1>Home</h1>' } = {}) => '<html lang="en"><head>'
+  + '<title>Home services</title>'
+  + '<meta name="description" content="What we do.">'
+  + '<meta name="viewport" content="width=device-width, initial-scale=1">'
+  + '<link rel="canonical" href="https://health.example/">'
+  + head
+  + '</head><body>' + body + '</body></html>';
+
+const rowFor = (overrides = {}) => ({
+  url: URL_HOME,
+  title_present: true,
+  description_present: true,
+  h1_present: true,
+  canonical_present: true,
+  noindex: false,
+  viewport_present: true,
+  lang_present: true,
+  jsonld_blocks: 1,
+  jsonld_invalid: 0,
+  schema_types: ['Article'],
+  images: 0,
+  images_missing_alt: 0,
+  ...overrides
+});
+
+test('technical facts come from the HTML the crawl already fetched', () => {
+  const snapshot = technicalSnapshot({
+    url: URL_HOME,
+    html: full({
+      head: '<script type="application/ld+json">{"@type":"Article"}</script>'
+        + '<script type="application/ld+json">{"@graph":[{"@type":"Organization"},{"@type":["WebPage","FAQPage"]}]}</script>'
+        + '<script type="application/ld+json">{not json</script>',
+      body: '<h1>Home</h1><img src="/a.png" alt="A"><img src="/b.png">'
+    })
+  });
+  assert.equal(snapshot.url, 'https://health.example');
+  assert.equal(snapshot.title_present, true);
+  assert.equal(snapshot.description_present, true);
+  assert.equal(snapshot.h1_present, true);
+  assert.equal(snapshot.canonical_present, true);
+  assert.equal(snapshot.noindex, false);
+  assert.equal(snapshot.viewport_present, true);
+  assert.equal(snapshot.lang_present, true);
+  assert.equal(snapshot.jsonld_blocks, 2, 'only parseable object blocks count');
+  assert.equal(snapshot.jsonld_invalid, 1);
+  assert.deepEqual(snapshot.schema_types.sort(), ['Article', 'FAQPage', 'Organization', 'WebPage']);
+  assert.equal(snapshot.images, 2);
+  assert.equal(snapshot.images_missing_alt, 1, 'an empty alt is not a missing attribute');
+});
+
+test('document-level problems become findings with honest severities', () => {
+  const snapshot = technicalSnapshot({
+    url: URL_HOME,
+    html: '<html><head><meta name="robots" content="noindex, follow">'
+      + '<script type="application/ld+json">{oops</script></head>'
+      + '<body><img src="/a.png"></body></html>'
+  });
+  const codes = findingsFor(snapshot).map(item => item.code).sort();
+  assert.deepEqual(codes, [
+    'canonical_missing', 'description_missing', 'h1_missing', 'image_alt_missing',
+    'lang_missing', 'noindex', 'schema_invalid', 'schema_missing', 'title_missing',
+    'viewport_missing'
+  ]);
+  const byCode = new Map(findingsFor(snapshot).map(item => [item.code, item]));
+  assert.equal(byCode.get('noindex').severity, 'high');
+  assert.equal(byCode.get('schema_invalid').severity, 'high');
+  assert.equal(byCode.get('title_missing').severity, 'high');
+  assert.equal(byCode.get('schema_missing').severity, 'low', 'no schema is a review note, not an issue');
+  assert.equal(byCode.get('image_alt_missing').severity, 'low');
+
+  // A clean page has no findings, and empty alt attributes are acceptable.
+  const clean = technicalSnapshot({
+    url: URL_HOME,
+    html: full({
+      head: '<script type="application/ld+json">{"@type":"Article"}</script>',
+      body: '<h1>Home</h1><img src="/a.png" alt="">'
+    })
+  });
+  assert.deepEqual(findingsFor(clean), []);
+});
+
+test('a schema type that disappears is a regression; an added type is not', () => {
+  const previous = [
+    rowFor({ url: URL_HOME, schema_types: ['Article', 'FAQPage'] }),
+    rowFor({ url: 'https://health.example/gone', schema_types: ['Article'] })
+  ];
+  const current = [
+    rowFor({ url: URL_HOME, schema_types: ['Article', 'Service'] }),
+    rowFor({ url: 'https://health.example/new', schema_types: ['Article'] })
+  ];
+  const regressions = schemaRegressions(previous, current);
+  assert.equal(regressions.length, 1, 'one removed type on a page both scans read');
+  assert.equal(regressions[0].code, 'schema_type_removed');
+  assert.equal(regressions[0].type, 'FAQPage');
+  assert.equal(regressions[0].url, 'https://health.example');
+  assert.equal(regressions[0].severity, 'medium');
+});
+
+test('only actionable findings open issues, and the lifecycle is verified', () => {
+  const noindex = fingerprintForHealth({ code: 'noindex', url: URL_HOME });
+  const title = fingerprintForHealth({ code: 'title_missing', url: URL_HOME });
+  const unread = fingerprintForHealth({ code: 'h1_missing', url: 'https://health.example/other' });
+  const fixed = 'https://health.example/fixed';
+  const issues = [
+    { id: 'i-noindex', issue_key: noindex, status: 'completed', page_url: URL_HOME, recommended_tool: 'technical_health' },
+    { id: 'i-fixed', issue_key: 'h1-fixed', status: 'new', page_url: fixed, recommended_tool: 'technical_health' },
+    { id: 'i-unread', issue_key: unread, status: 'new', page_url: 'https://health.example/other', recommended_tool: 'technical_health' },
+    { id: 'i-audit', issue_key: 'audit-key', status: 'new', page_url: URL_HOME, recommended_tool: 'audit' }
+  ];
+  const plan = healthPlan({
+    websiteId: 'site',
+    // A new title problem creates work, viewport is a low review note that must
+    // not, and noindex is back on a page whose issue was completed.
+    rows: [rowFor({ noindex: true, title_present: false, viewport_present: false })],
+    previousRows: [],
+    issues,
+    scannedUrls: [URL_HOME, fixed],
+    nowIso: '2026-11-30T00:00:00.000Z'
+  });
+
+  assert.deepEqual(plan.create.map(issue => issue.severity), ['high']);
+  assert.equal(plan.create[0].issue_key, title);
+  assert.equal(plan.create[0].recommended_tool, 'technical_health');
+  assert.deepEqual(plan.reopenIds, ['i-noindex']);
+  assert.deepEqual(plan.completeIds, ['i-fixed'], 'a verified page clears its old issue');
+  assert.deepEqual(plan.unverified, [unread], 'an unfetched page is not called fixed');
+  assert.ok(!plan.completeIds.includes('i-audit'), 'other tools\' issues are untouched');
+});
+
+test('dashboard state separates not scanned, clear and attention', () => {
+  assert.equal(technicalHealth().status, 'unknown');
+  assert.equal(technicalHealth({ scan: { id: 's' }, rows: [rowFor()] }).status, 'clear');
+  const attention = technicalHealth({ scan: { id: 's', finished_at: '2026-11-30T00:00:00Z' }, rows: [rowFor({ noindex: true })] });
+  assert.equal(attention.status, 'attention');
+  assert.equal(attention.issues, 1);
+  assert.equal(attention.scannedAt, '2026-11-30T00:00:00Z');
+  assert.match(attention.label, /1 technical health issue needs attention/);
+});
+
+test('summary counts findings, pages and review notes by code', () => {
+  const counts = summary([
+    ...findingsFor(rowFor({ noindex: true, jsonld_blocks: 0, schema_types: [] })),
+    ...findingsFor(rowFor({ url: 'https://health.example/b', h1_present: false }))
+  ]);
+  assert.equal(counts.findings, 3);
+  assert.equal(counts.pagesAffected, 2);
+  assert.equal(counts.issues, 2, 'noindex is high and h1_missing is medium; schema_missing is low');
+  assert.equal(counts.high, 1);
+  assert.equal(counts.review, 1);
+  assert.deepEqual(counts.byCode, { noindex: 1, schema_missing: 1, h1_missing: 1 });
+});

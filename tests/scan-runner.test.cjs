@@ -3,6 +3,8 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const {createScanHandler}=require('../netlify/functions/run-scan-background');
 const {fingerprintForFix}=require('../netlify/functions/lib/verification');
 const {resultRows,comparisonRow,allowanceText,pageLimitFor}=require('../netlify/functions/lib/scan-runner');
+const {normalizeUrl,snapshotFor,fingerprintForPageChange}=require('../netlify/functions/lib/page-changes');
+const {fingerprintForHealth}=require('../netlify/functions/lib/technical-health');
 
 const now=new Date('2026-11-28T12:00:00Z');
 const owner='11111111-1111-4111-8111-111111111111';
@@ -83,6 +85,9 @@ function baseState(overrides={}){
       geo_subscriptions:[{user_id:owner,billing_mode:'live'}],
       scan_results:overrides.scan_results||[],
       scan_comparisons:[],
+      scan_decay:overrides.scan_decay||[],
+      scan_pages:overrides.scan_pages||[],
+      scan_health:overrides.scan_health||[],
       findings:overrides.findings||[],
       issues:overrides.issues||[],
       activity:[]
@@ -236,6 +241,340 @@ test('rejects a scan id with a bad signature before claiming',async()=>{
   assert.equal(state.tables.scans[0].status,'queued');
 });
 
+// Decay HTML shapes for the monitoring pass. The unfixed page has no H1 and an
+// old copyright year; the fixed one is current, dated and substantial.
+function decayHtml({fixed=false}={}){
+  if(fixed){
+    return '<html><head><title>Commercial cleaning</title>'
+      +'<script type="application/ld+json">{"@type":"Article","dateModified":"2026-11-01","author":{"@type":"Person","name":"A"}}</script>'
+      +'</head><body><h1>Commercial cleaning in McKinney</h1><p>'
+      +'We clean offices and explain what the service covers for local businesses. '.repeat(40)
+      +'</p><p>\u00a9 2026</p></body></html>';
+  }
+  // The copyright line sits in the body: the crawler strips footer text before
+  // collecting the year signal, so a footer would never produce this finding.
+  return '<html><head><title>Old services page</title></head><body>'
+    +'<p>Short copy about cleaning.</p><p>\u00a9 2023</p></body></html>';
+}
+
+function decayCrawl(html){
+  return async(url,options)=>{
+    options.onPageHtml(html,url);
+    return {score:70,pageCount:1,target:url,fixes:[]};
+  };
+}
+
+test('the crawl hands page HTML to the decay pass and new decay opens issues',async()=>{
+  const state=baseState();
+  const {handler}=handlerFor(state,{crawl:decayCrawl(decayHtml())});
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.status,'done');
+  assert.ok(body.decay,'the scan reports its decay counts');
+  const rows=state.tables.scan_decay;
+  assert.ok(rows.length>0);
+  assert.ok(rows.every(row=>row.scan_id===scanId&&row.website_id===site));
+  const codes=rows.map(row=>row.code);
+  assert.ok(codes.includes('structure_missing_h1'));
+  assert.ok(codes.includes('outdated_data_copyright_year'));
+  assert.ok(rows.every(row=>row.band==='stale'||row.band==='decayed'||row.band==='watch'));
+
+  // The technical-health pass also runs on this HTML; decay's own issues are
+  // what this assertion is about.
+  const created=state.tables.issues.filter(issue=>issue.recommended_tool==='content_decay');
+  assert.equal(created.length,body.decay.created);
+  assert.ok(created.length>0);
+  for(const issue of created){
+    assert.equal(issue.website_id,site);
+    assert.equal(issue.recommended_tool,'content_decay');
+    assert.equal(issue.status,'new');
+    assert.ok(issue.issue_key,'a stable key is required');
+    assert.ok(issue.evidence.code);
+    assert.ok(['high','medium'].includes(issue.severity),'only work, not review notes');
+  }
+  const reviewNotes=rows.filter(row=>row.severity==='low').map(row=>row.fingerprint);
+  for(const fingerprint of reviewNotes){
+    assert.ok(!created.some(issue=>issue.issue_key===fingerprint),'low findings stay out of the issue list');
+  }
+  assert.ok(state.tables.activity.some(row=>row.event_type==='scan_decay'));
+});
+
+test('a later scan that no longer finds the decay completes its issue',async()=>{
+  const staleFingerprint='0'.repeat(32);
+  const state=baseState({
+    scans:[
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01'},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    scan_decay:[{scan_id:previousId,website_id:site,url:'https://sample.example/',fingerprint:staleFingerprint,code:'outdated_data_copyright_year',severity:'medium',band:'decayed',title:'Copyright line names an earlier year'}],
+    issues:[{id:issueId,website_id:site,issue_key:staleFingerprint,status:'in_progress',verification:'unverified'}]
+  });
+  const {handler}=handlerFor(state,{crawl:decayCrawl(decayHtml({fixed:true}))});
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.status,'done');
+  assert.equal(body.decay.completed,1);
+  assert.equal(state.tables.issues[0].status,'completed');
+  assert.equal(state.tables.issues[0].verification,'verified');
+  assert.ok(state.tables.issues[0].date_completed);
+  const remaining=state.tables.scan_decay.filter(row=>row.scan_id===scanId);
+  assert.equal(remaining.length,0,'a fixed page records no decay');
+});
+
+test('a truncated scan that never reached the page leaves its issue open',async()=>{
+  const staleFingerprint='1'.repeat(32);
+  const state=baseState({
+    scans:[
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01'},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    scan_decay:[{scan_id:previousId,website_id:site,url:'https://sample.example/deep/services',fingerprint:staleFingerprint,code:'outdated_data_copyright_year',severity:'medium',band:'decayed',title:'Copyright line names an earlier year'}],
+    issues:[{id:issueId,website_id:site,issue_key:staleFingerprint,status:'in_progress',verification:'unverified'}]
+  });
+  // The page-limit cutoff means only the home page was analysed this run.
+  const {handler}=handlerFor(state,{
+    crawl:async(url,options)=>{
+      options.onPageHtml(decayHtml({fixed:true}),url);
+      return {score:95,pageCount:25,target:url,partial:true,fixes:[]};
+    }
+  });
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.status,'done');
+  assert.equal(body.decay.completed,0,'absence from a truncated crawl is not a fix');
+  assert.equal(body.decay.unverified,1);
+  assert.equal(state.tables.issues[0].status,'in_progress');
+  assert.equal(state.tables.issues[0].verification,'unverified');
+});
+
+test('a decay failure does not fail a scan that already paid for its pages',async()=>{
+  const state=baseState();
+  delete state.tables.scan_decay;
+  const {handler}=handlerFor(state,{crawl:decayCrawl(decayHtml())});
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.status,'done');
+  assert.equal(body.decay,null);
+  assert.equal(state.finishCalls.length,1,'the reservation is still closed');
+  assert.ok(state.tables.activity.some(row=>row.event_type==='scan_decay_failed'));
+});
+
+// Page HTML for the change pass. Same URL, different text is an update.
+// Complete enough that the technical-health pass finds nothing to open on a
+// healthy fixture page; tests that need a problem add it explicitly.
+function pageHtml(title,text){return '<html lang="en"><head><title>'+title+'</title>'
+  +'<meta name="description" content="'+title+' summary.">'
+  +'<meta name="viewport" content="width=device-width, initial-scale=1">'
+  +'<link rel="canonical" href="https://sample.example/">'
+  +'<script type="application/ld+json">{"@type":"WebPage"}</script>'
+  +'</head><body><h1>'+title+'</h1><p>'+text+'</p></body></html>';}
+function pagesCrawl(pages,{partial=false,truncated=false,skipped=[]}={}){
+  return async(url,options)=>{
+    for(const page of pages)options.onPageHtml(page.html,page.url);
+    return {score:80,pageCount:pages.length,target:url,partial,truncated,skipped,fixes:[]};
+  };
+}
+const homePage={url:'https://sample.example/',html:pageHtml('Home','We clean offices.')};
+const servicesPage={url:'https://sample.example/services',html:pageHtml('Services','Old service copy.')};
+const oldPage={url:'https://sample.example/old',html:pageHtml('Old','Retired page.')};
+
+test('a baseline scan stores page hashes and reports no changes',async()=>{
+  const state=baseState();
+  const {handler}=handlerFor(state,{crawl:pagesCrawl([homePage,servicesPage])});
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.status,'done');
+  assert.deepEqual(body.pageChanges,{pages:2,added:0,updated:0,removed:0,unchanged:0,complete:true});
+  const rows=state.tables.scan_pages.filter(row=>row.scan_id===scanId);
+  assert.equal(rows.length,2);
+  assert.ok(rows.every(row=>row.website_id===site&&row.content_hash&&row.word_count>0));
+  assert.ok(state.tables.activity.some(row=>row.event_type==='scan_page_changes'));
+});
+
+test('a later complete scan reports added, updated and removed pages',async()=>{
+  const previous=baseState({
+    scans:[
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01',crawl_complete:true},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    scan_pages:[homePage,servicesPage,oldPage].map(page=>({...snapshotFor(page),scan_id:previousId,website_id:site}))
+  });
+  const {handler}=handlerFor(previous,{
+    crawl:pagesCrawl([
+      homePage,
+      {url:servicesPage.url,html:pageHtml('Services','New service copy.')},
+      {url:'https://sample.example/pricing',html:pageHtml('Pricing','New pricing page.')}
+    ])
+  });
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.pageChanges.added,1);
+  assert.equal(body.pageChanges.updated,1);
+  assert.equal(body.pageChanges.removed,1);
+  assert.equal(body.pageChanges.unchanged,1);
+  const event_=previous.tables.activity.find(row=>row.event_type==='scan_page_changes');
+  assert.equal(event_.payload.added,1);
+  assert.equal(previous.tables.scan_pages.filter(row=>row.scan_id===scanId).length,3);
+});
+
+test('a truncated scan reports no removed pages and no updates to absent pages',async()=>{
+  const state=baseState({
+    scans:[
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01',crawl_complete:true},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    scan_pages:[homePage,servicesPage,oldPage].map(page=>({...snapshotFor(page),scan_id:previousId,website_id:site}))
+  });
+  const {handler}=handlerFor(state,{crawl:pagesCrawl([{url:homePage.url,html:pageHtml('Home','We clean offices and warehouses.')}],{partial:true,truncated:true})});
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.pageChanges.complete,false);
+  assert.equal(body.pageChanges.removed,0,'absence from a truncated crawl is not a removal');
+  assert.equal(body.pageChanges.updated,1,'the one page the crawl did reach is still comparable');
+  assert.equal(state.tables.scan_pages.filter(row=>row.scan_id===scanId).length,1);
+  assert.equal(state.tables.scans[1].crawl_complete,false);
+});
+
+test('a robots-skipped page keeps the crawl complete and is not reported removed',async()=>{
+  const state=baseState({
+    scans:[
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01',crawl_complete:true},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    scan_pages:[homePage,servicesPage].map(page=>({...snapshotFor(page),scan_id:previousId,website_id:site}))
+  });
+  // The audit report still calls itself partial because a skip left a page
+  // unread, but the crawl did not stop early: the queue was exhausted.
+  const {handler}=handlerFor(state,{
+    crawl:pagesCrawl([homePage],{
+      partial:true,
+      truncated:false,
+      skipped:[{url:servicesPage.url,reason:'Disallowed by robots.txt'}]
+    })
+  });
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.pageChanges.complete,true,'a skip does not make the crawl incomplete');
+  assert.equal(body.pageChanges.removed,0,'a known skipped page is not removed');
+  const scan=state.tables.scans.find(row=>row.id===scanId);
+  assert.equal(scan.crawl_complete,true);
+  assert.deepEqual(scan.skipped_urls,[servicesPage.url]);
+});
+
+test('a redirect that fires onPageHtml twice for one URL writes one snapshot row',async()=>{
+  const state=baseState({
+    scans:[
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01',crawl_complete:true},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    scan_pages:[{...snapshotFor(homePage),scan_id:previousId,website_id:site}]
+  });
+  // A redirect delivers the same final document twice, once with a fragment.
+  const {handler}=handlerFor(state,{
+    crawl:async(url,options)=>{
+      options.onPageHtml(homePage.html,homePage.url);
+      options.onPageHtml(homePage.html,homePage.url+'#hero');
+      return {score:80,pageCount:1,target:url,truncated:false,skipped:[],fixes:[]};
+    }
+  });
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.ok(body.pageChanges,'the page-change pass survives a duplicate URL');
+  assert.equal(body.pageChanges.unchanged,1);
+  assert.equal(body.pageChanges.added,0);
+  assert.equal(body.pageChanges.removed,0);
+  const rows=state.tables.scan_pages.filter(row=>row.scan_id===scanId);
+  assert.equal(rows.length,1,'one scan_pages row per normalized URL');
+  assert.equal(rows[0].url,normalizeUrl(homePage.url));
+});
+
+test('an unusable URL drops only that page, not the whole batch',async()=>{
+  const state=baseState({
+    scans:[
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01',crawl_complete:true},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    scan_pages:[{...snapshotFor(homePage),scan_id:previousId,website_id:site}]
+  });
+  // A URL this long cannot fit the (scan_id, url) btree entry, so storing it
+  // would reject every page in the batch.
+  const longUrl='https://sample.example/'+'a'.repeat(2500);
+  const {handler}=handlerFor(state,{
+    crawl:async(url,options)=>{
+      options.onPageHtml(homePage.html,homePage.url);
+      options.onPageHtml(pageHtml('Long','Pathological URL'),longUrl);
+      return {score:80,pageCount:2,target:url,truncated:false,skipped:[],fixes:[]};
+    }
+  });
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.ok(body.pageChanges,'the page-change pass survives an unusable URL');
+  assert.equal(body.pageChanges.unchanged,1);
+  const rows=state.tables.scan_pages.filter(row=>row.scan_id===scanId);
+  assert.equal(rows.length,1,'only the storable page is written');
+  assert.equal(rows[0].url,normalizeUrl(homePage.url));
+});
+
+test('a technical health pass records facts and opens an issue for a noindex page',async()=>{
+  const state=baseState();
+  const noindexHtml='<html lang="en"><head><title>Home</title>'
+    +'<meta name="robots" content="noindex">'
+    +'<meta name="description" content="Home summary.">'
+    +'<meta name="viewport" content="width=device-width">'
+    +'<link rel="canonical" href="https://sample.example/">'
+    +'<script type="application/ld+json">{"@type":"WebPage"}</script>'
+    +'</head><body><h1>Home</h1><p>We clean offices.</p></body></html>';
+  const {handler}=handlerFor(state,{crawl:pagesCrawl([{url:homePage.url,html:noindexHtml}])});
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.health.issues,1);
+  assert.equal(body.health.high,1);
+  assert.equal(body.health.created,1);
+  assert.equal(state.tables.scan_health.length,1);
+  assert.equal(state.tables.scan_health[0].scan_id,scanId);
+  assert.equal(state.tables.scan_health[0].noindex,true);
+  assert.equal(state.tables.issues.length,1);
+  assert.equal(state.tables.issues[0].recommended_tool,'technical_health');
+  assert.equal(state.tables.issues[0].issue_key,fingerprintForHealth({code:'noindex',url:homePage.url}));
+  assert.equal(state.tables.issues[0].severity,'high');
+});
+
+test('a fixed noindex completes its technical health issue on a later scan',async()=>{
+  const state=baseState({
+    scans:[
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01',crawl_complete:true},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    scan_health:[{scan_id:previousId,website_id:site,url:normalizeUrl(homePage.url),schema_types:['WebPage']}],
+    issues:[{
+      id:issueId,website_id:site,issue_key:fingerprintForHealth({code:'noindex',url:homePage.url}),
+      status:'new',page_url:normalizeUrl(homePage.url),recommended_tool:'technical_health'
+    }]
+  });
+  const {handler}=handlerFor(state,{crawl:pagesCrawl([homePage])});
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.health.findings,0);
+  assert.equal(body.health.completed,1);
+  assert.equal(state.tables.issues[0].status,'completed');
+  assert.equal(state.tables.issues[0].verification,'verified');
+});
+
+test('a page is only new when the previous crawl was complete',async()=>{
+  const state=baseState({
+    scans:[
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01'},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    scan_pages:[{...snapshotFor(homePage),scan_id:previousId,website_id:site}]
+  });
+  const {handler}=handlerFor(state,{crawl:pagesCrawl([homePage,{url:'https://sample.example/pricing',html:pageHtml('Pricing','Pricing page.')}])});
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.pageChanges.added,0);
+  assert.equal(body.pageChanges.removed,0);
+});
+
 test('result rows and comparison rows use the audit fingerprint and the crawl ceiling',()=>{
   const rows=resultRows(scanId,[fixA,{...fixA}]);
   assert.equal(rows.length,1);
@@ -251,4 +590,125 @@ test('result rows and comparison rows use the audit fingerprint and the crawl ce
   assert.equal(pageLimitFor(10),10);
   assert.equal(pageLimitFor(200),25);
   assert.equal(pageLimitFor(0),25);
+});
+
+test('a complete page diff opens Action Center items for added, updated and removed pages',async()=>{
+  const state=baseState({
+    scans:[
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01',crawl_complete:true},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    scan_pages:[homePage,servicesPage,oldPage].map(page=>({...snapshotFor(page),scan_id:previousId,website_id:site}))
+  });
+  const {handler}=handlerFor(state,{
+    crawl:pagesCrawl([
+      homePage,
+      {url:servicesPage.url,html:pageHtml('Services','New service copy.')},
+      {url:'https://sample.example/pricing',html:pageHtml('Pricing','New pricing page.')}
+    ])
+  });
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.pageChanges.added,1);
+  assert.equal(body.pageChanges.updated,1);
+  assert.equal(body.pageChanges.removed,1);
+  const pageIssues=state.tables.issues.filter(issue=>issue.evidence?.kind==='page_change');
+  assert.equal(pageIssues.length,3);
+  assert.deepEqual(pageIssues.map(issue=>issue.evidence.change).sort(),['added','removed','updated']);
+  assert.equal(new Set(pageIssues.map(issue=>issue.issue_key)).size,3);
+  for(const issue of pageIssues){
+    assert.equal(issue.website_id,site);
+    assert.equal(issue.status,'new');
+    assert.equal(issue.verification,'unverified');
+    assert.equal(issue.severity,'medium');
+    assert.equal(issue.recommended_tool,'content_checker');
+    assert.ok(issue.page_url);
+    assert.deepEqual(issue.evidence.affectedPages,[issue.page_url]);
+  }
+  const changeEvent=state.tables.activity.find(row=>row.event_type==='scan_page_changes');
+  assert.equal(changeEvent.payload.issues.created,3);
+  assert.equal(changeEvent.payload.issues.truncated,0);
+});
+
+test('a later scan completes page-change items once the pages are stable',async()=>{
+  const pricingUrl='https://sample.example/pricing';
+  const addedKey=fingerprintForPageChange({change:'added',url:pricingUrl});
+  const updatedKey=fingerprintForPageChange({change:'updated',url:servicesPage.url});
+  const state=baseState({
+    scans:[
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01',crawl_complete:true},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    scan_pages:[homePage,servicesPage,{url:pricingUrl,html:pageHtml('Pricing','Pricing page.')}]
+      .map(page=>({...snapshotFor(page),scan_id:previousId,website_id:site})),
+    issues:[
+      {id:issueId,website_id:site,issue_key:addedKey,status:'new',verification:'unverified',page_url:pricingUrl,
+       evidence:{kind:'page_change',change:'added',url:pricingUrl}},
+      {id:findingId,website_id:site,issue_key:updatedKey,status:'in_progress',verification:'unverified',page_url:servicesPage.url,
+       evidence:{kind:'page_change',change:'updated',url:servicesPage.url}}
+    ]
+  });
+  const {handler}=handlerFor(state,{
+    crawl:pagesCrawl([homePage,servicesPage,{url:pricingUrl,html:pageHtml('Pricing','Pricing page.')}])
+  });
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.pageChanges.added,0);
+  assert.equal(body.pageChanges.updated,0);
+  assert.equal(state.tables.issues[0].status,'completed');
+  assert.equal(state.tables.issues[0].verification,'verified');
+  assert.ok(state.tables.issues[0].date_completed);
+  assert.equal(state.tables.issues[1].status,'completed');
+  assert.equal(state.tables.issues[1].verification,'verified');
+  const changeEvent=state.tables.activity.find(row=>row.event_type==='scan_page_changes');
+  assert.equal(changeEvent.payload.issues.completed,2);
+});
+
+test('a page that changes again reopens its completed Action Center item',async()=>{
+  const updatedKey=fingerprintForPageChange({change:'updated',url:servicesPage.url});
+  const state=baseState({
+    scans:[
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01',crawl_complete:true},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    scan_pages:[homePage,servicesPage].map(page=>({...snapshotFor(page),scan_id:previousId,website_id:site})),
+    issues:[{id:issueId,website_id:site,issue_key:updatedKey,status:'completed',verification:'verified',page_url:servicesPage.url,
+      evidence:{kind:'page_change',change:'updated',url:servicesPage.url}}]
+  });
+  const {handler}=handlerFor(state,{
+    crawl:pagesCrawl([homePage,{url:servicesPage.url,html:pageHtml('Services','Changed again.')}])
+  });
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.pageChanges.updated,1);
+  const pageIssues=state.tables.issues.filter(issue=>issue.evidence?.kind==='page_change');
+  assert.equal(pageIssues.length,1,'the stable key prevents a duplicate');
+  assert.equal(pageIssues[0].status,'reopened');
+  assert.equal(pageIssues[0].verification,'unverified');
+  const changeEvent=state.tables.activity.find(row=>row.event_type==='scan_page_changes');
+  assert.equal(changeEvent.payload.issues.reopened,1);
+});
+
+test('a truncated crawl leaves an unreached page-change item open and unverified',async()=>{
+  const updatedKey=fingerprintForPageChange({change:'updated',url:servicesPage.url});
+  const state=baseState({
+    scans:[
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01',crawl_complete:true},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    scan_pages:[homePage,servicesPage].map(page=>({...snapshotFor(page),scan_id:previousId,website_id:site})),
+    issues:[{id:issueId,website_id:site,issue_key:updatedKey,status:'in_progress',verification:'unverified',page_url:servicesPage.url,
+      evidence:{kind:'page_change',change:'updated',url:servicesPage.url}}]
+  });
+  const {handler}=handlerFor(state,{
+    crawl:pagesCrawl([homePage],{partial:true,truncated:true})
+  });
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.pageChanges.complete,false);
+  assert.equal(state.tables.issues[0].status,'in_progress');
+  assert.equal(state.tables.issues[0].verification,'unverified');
+  const changeEvent=state.tables.activity.find(row=>row.event_type==='scan_page_changes');
+  assert.equal(changeEvent.payload.issues.completed,0);
+  assert.equal(changeEvent.payload.issues.unverified,1);
 });

@@ -20,7 +20,12 @@ async function crawlSite(target,options={}){
  for(const m of robots.matchAll(/^sitemap:\s*(\S+)/gim))try{const u=normalURL(m[1]);if(u.origin===origin)maps.push(u.href);}catch{}
  const readMaps=new Set();
  while(maps.length&&readMaps.size<10&&sitemapURLs.size<10000){const url=maps.shift();if(readMaps.has(url))continue;readMaps.add(url);try{const r=await getPage(url);if(r.status!==200)continue;const $=cheerio.load(r.text,{xmlMode:true});$('url > loc').each((_,e)=>{try{const u=normalURL($(e).text().trim());if(u.origin===origin&&!u.search)sitemapURLs.add(u.href);}catch{}});$('sitemap > loc').each((_,e)=>{try{const u=normalURL($(e).text().trim());if(u.origin===origin)maps.push(u.href);}catch{}});}catch{}}
- const process=p=>analyze(p.text,p.url,{inSitemap:sitemapURLs.has(p.url),botAllowed:robotsAllowed(robots,new URL(p.url).pathname,'oai-searchbot')&&robotsAllowed(robots,new URL(p.url).pathname,'perplexitybot')});
+ const process=p=>{const page=analyze(p.text,p.url,{inSitemap:sitemapURLs.has(p.url),botAllowed:robotsAllowed(robots,new URL(p.url).pathname,'oai-searchbot')&&robotsAllowed(robots,new URL(p.url).pathname,'perplexitybot')});
+  // Optional per-page hook. Monitoring uses it to run the Content Decay rules on
+  // the HTML this crawl already fetched, so decay analysis costs no extra request
+  // and no extra page allowance. A hook failure must never fail the audit.
+  if(options.onPageHtml)try{options.onPageHtml(p.text,page.url);}catch{}
+  return page;};
  const pages=first?[process(first)]:[],queue=[...new Set([...sitemapURLs,...(pages[0]?.internalLinks||[])])].slice(0,10000),enqueued=new Set(queue),seen=new Set([first?first.url:start.href]);const deadline=Date.now()+650000;let rounds=0;
  const progress=()=>({analyzed:pages.length,discovered:seen.size+queue.length,limit,oversizedPages:oversizedPages(),skipped:skipped.length});
  await options.onProgress?.(progress());
@@ -36,6 +41,12 @@ async function crawlSite(target,options={}){
  }
  await options.onProgress?.(progress());
  if(!pages.length)throw new Error(oversizedPages().length?'No pages could be analyzed. '+oversizedPages().length+' page(s) exceeded the 1.8 MB per-file limit and were skipped. No other eligible pages could be analyzed within the scan limits. An audit can include up to 25 eligible pages, not oversized files.':'No readable, permitted pages were available to analyze. An audit can include up to 25 eligible pages.');
- return summarize(pages.map(({internalLinks,...p})=>p),start.href,{pageLimit:limit,skipped,sitemap:{documents:readMaps.size,urls:sitemapURLs.size},partial:queue.length>0||skipped.length>0,source:'Live HTTPS fetch; initial HTML only'});
+ // `partial` describes audit coverage: a robots or oversized skip leaves pages
+ // unread, which the report should say. `truncated` is narrower and is what
+ // monitoring uses for completeness: the crawl stopped early (page limit,
+ // seen-limit or deadline), so pages it never reached are unknown rather than
+ // absent. A skip is a known URL that was deliberately not read, and the
+ // runner records those separately so a page cannot be called removed.
+ return summarize(pages.map(({internalLinks,...p})=>p),start.href,{pageLimit:limit,skipped,sitemap:{documents:readMaps.size,urls:sitemapURLs.size},partial:queue.length>0||skipped.length>0,truncated:queue.length>0,source:'Live HTTPS fetch; initial HTML only'});
 }
 module.exports={crawlSite};

@@ -11,6 +11,7 @@ const PAGE_LIMIT=25;
 // A single scan should never write an unbounded result set.
 const MAX_RESULTS=400;
 const MAX_REOPEN=200;
+const MAX_SKIPPED_URLS=500;
 
 // Reasons geo_reserve_job already returns. The runner never invents an
 // allowance decision; it only explains the one the database made.
@@ -42,7 +43,19 @@ function failedPatch(message,nowIso){
 
 function donePatch(report,nowIso){
   const pages=Math.max(0,Math.floor(Number(report?.pageCount)||0));
-  return {status:'done',pages_scanned:pages,finished_at:nowIso};
+  // Completeness means the crawl did not stop early (page limit, seen-limit or
+  // deadline). A robots/oversized/HTTP skip does not make a crawl incomplete:
+  // those URLs are known and recorded in skipped_urls, so the next scan must
+  // not call them removed just because a skip counted as partial coverage.
+  const skippedUrls=[...new Set((Array.isArray(report?.skipped)?report.skipped:[])
+    .map(entry=>entry&&entry.url).filter(Boolean))].slice(0,MAX_SKIPPED_URLS);
+  return {
+    status:'done',
+    pages_scanned:pages,
+    crawl_complete:report?.truncated!==true,
+    skipped_urls:skippedUrls,
+    finished_at:nowIso
+  };
 }
 
 // The reserved page count can be lower than the crawl ceiling when the plan's
@@ -128,6 +141,7 @@ module.exports={
   PAGE_LIMIT,
   MAX_RESULTS,
   MAX_REOPEN,
+  MAX_SKIPPED_URLS,
   allowanceText,
   claimPatch,
   failedPatch,

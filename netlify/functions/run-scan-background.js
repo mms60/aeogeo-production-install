@@ -11,6 +11,10 @@
 // reservation, the scan fails with the reason the database returned.
 const {db:defaultDb,reply,verifySignature:defaultVerifySignature,UUID}=require('./lib/db');
 const {crawlSite:defaultCrawl}=require('./lib/audit-engine');
+const {analysePage}=require('./lib/content-decay-crawler');
+const {decayPayload,issuePlan,completedPatch}=require('./lib/decay-monitor');
+const {MAX_PAGE_ROWS,dedupeSnapshots,snapshotFor,changePlan,pageChangePlan,pageChangeReopenPatch}=require('./lib/page-changes');
+const {MAX_HEALTH_ROWS,technicalSnapshot,healthPlan,summary:healthSummary}=require('./lib/technical-health');
 const {subscriptionBillingMode}=require('./lib/plans');
 const {
   PAGE_LIMIT,
@@ -42,6 +46,149 @@ function createScanHandler({
     }catch(error){
       console.warn('Scan activity not recorded',websiteId,error.message);
     }
+  }
+
+  // Content decay runs on the pages this scan already fetched (see the
+  // onPageHtml hook below), so it adds no requests and no page allowance. The
+  // comparison against the previous scan is what makes it monitoring rather
+  // than a one-off report: a problem that is gone completes its issue, and a
+  // problem that came back reopens it.
+  async function recordDecay(scan,previousScanId,decayPages,at){
+    // Nothing to compare when the crawl exposed no page HTML (for example a
+    // stubbed crawler); skip the extra queries instead of recording emptiness.
+    if(!decayPages.length)return null;
+    const {rows}=decayPayload({scanId:scan.id,websiteId:scan.website_id,pages:decayPages,today:now()});
+    if(rows.length)await db('scan_decay',{method:'POST',body:rows});
+
+    // The URL is required, not just the fingerprint: a finding may only be
+    // resolved when this crawl actually fetched that page.
+    const previousRows=previousScanId
+      ?(await db('scan_decay?scan_id=eq.'+previousScanId+'&select=fingerprint,url'))
+      :[];
+    const issues=await db('issues?website_id=eq.'+encodeURIComponent(scan.website_id)+'&select=id,issue_key,status');
+    const plan=issuePlan({
+      websiteId:scan.website_id,
+      rows,
+      previous:previousRows,
+      issues,
+      scannedUrls:decayPages.map(page=>page.url),
+      nowIso:at
+    });
+
+    if(plan.create.length)await db('issues',{method:'POST',body:plan.create});
+    if(plan.reopenIds.length)await db('issues?id=in.('+plan.reopenIds.join(',')+')',{method:'PATCH',body:reopenPatch()});
+    if(plan.completeIds.length)await db('issues?id=in.('+plan.completeIds.join(',')+')',{method:'PATCH',body:completedPatch(at)});
+
+    const counts={findings:rows.length,created:plan.create.length,completed:plan.completeIds.length,reopened:plan.reopenIds.length,unverified:plan.unverified.length};
+    await recordActivity(scan.website_id,'scan_decay',{scanId:scan.id,...counts});
+    return counts;
+  }
+
+  // Recurring technical health runs on the same fetched HTML: title,
+  // description, H1, canonical, noindex, viewport, lang, JSON-LD and image alt
+  // coverage. A schema type that disappears between scans opens an issue; a
+  // finding that is gone completes it, but only when this crawl fetched the page.
+  async function recordTechnicalHealth(scan,previous,healthPages,at){
+    if(!healthPages.length)return null;
+    // (scan_id, url) is unique and a redirect can deliver one page twice.
+    const unique=[...new Map(healthPages.map(row=>[row.url,row])).values()].slice(0,MAX_HEALTH_ROWS);
+    const rows=unique.map(row=>({...row,scan_id:scan.id,website_id:scan.website_id}));
+    await db('scan_health',{method:'POST',body:rows});
+
+    // Migration 27 may not be applied yet; compare without history rather than
+    // failing the scan.
+    let previousRows=[];
+    if(previous?.id){
+      try{previousRows=await db('scan_health?scan_id=eq.'+previous.id+'&select=url,schema_types');}
+      catch{previousRows=[];}
+    }
+    const issues=await db('issues?website_id=eq.'+encodeURIComponent(scan.website_id)
+      +'&select=id,issue_key,status,page_url,recommended_tool');
+    const plan=healthPlan({
+      websiteId:scan.website_id,
+      rows,
+      previousRows,
+      issues,
+      scannedUrls:rows.map(row=>row.url),
+      nowIso:at
+    });
+
+    if(plan.create.length)await db('issues',{method:'POST',body:plan.create});
+    if(plan.reopenIds.length)await db('issues?id=in.('+plan.reopenIds.join(',')+')',{method:'PATCH',body:reopenPatch()});
+    if(plan.completeIds.length)await db('issues?id=in.('+plan.completeIds.join(',')+')',{method:'PATCH',body:completedPatch(at)});
+
+    const totals=healthSummary(plan.findings);
+    const counts={pages:rows.length,findings:totals.findings,pagesAffected:totals.pagesAffected,
+      issues:totals.issues,high:totals.high,review:totals.review,
+      created:plan.create.length,completed:plan.completeIds.length,
+      reopened:plan.reopenIds.length,unverified:plan.unverified.length,byCode:totals.byCode};
+    await recordActivity(scan.website_id,'scan_technical_health',{scanId:scan.id,...counts});
+    return counts;
+  }
+
+  // Page-level change detection: the crawl's own HTML is hashed per page, and
+  // the next scan compares hashes. Additions and removals are only reported when
+  // the crawl that lacked the page covered the site completely, so a truncated
+  // run cannot invent a new page or a deleted one.
+  async function recordPageChanges(scan,previous,snapshots,complete,skipped,at){
+    // Dedupe before the row limit and the insert: (scan_id, url) is unique and a
+    // duplicate from a redirect would reject the whole batch.
+    const unique=dedupeSnapshots(snapshots);
+    if(!unique.length)return null;
+    const rows=unique.slice(0,MAX_PAGE_ROWS).map(page=>({...page,scan_id:scan.id,website_id:scan.website_id}));
+    await db('scan_pages',{method:'POST',body:rows});
+    const before=previous?.id
+      ?(await db('scan_pages?scan_id=eq.'+previous.id+'&select=url,content_hash,title'))
+      :[];
+    const plan=changePlan({
+      current:rows,
+      previous:before,
+      complete,
+      previousComplete:previous?.crawl_complete===true,
+      skipped,
+      previousSkipped:previous?.skipped_urls||[]
+    });
+    const counts={pages:rows.length,added:plan.added.length,updated:plan.updated.length,removed:plan.removed.length,unchanged:plan.unchanged,complete};
+
+    // A page change is review work for the Action Center. A failure to write an
+    // issue must not lose the hashes or the comparison the customer paid for, so
+    // this side is recorded separately from the page-change counts.
+    let issueCounts=null;
+    try{
+      const issues=await db('issues?website_id=eq.'+encodeURIComponent(scan.website_id)
+        +'&select=id,issue_key,status,page_url,evidence');
+      const changeIssues=pageChangePlan({
+        websiteId:scan.website_id,
+        plan,
+        current:rows,
+        previous:before,
+        issues,
+        complete,
+        scanId:scan.id,
+        previousScanId:previous?.id||null,
+        nowIso:at
+      });
+      if(changeIssues.create.length)await db('issues',{method:'POST',body:changeIssues.create});
+      if(changeIssues.reopenIds.length){
+        await db('issues?id=in.('+changeIssues.reopenIds.join(',')+')',{method:'PATCH',body:pageChangeReopenPatch(at)});
+      }
+      if(changeIssues.completeIds.length){
+        await db('issues?id=in.('+changeIssues.completeIds.join(',')+')',{method:'PATCH',body:completedPatch(at)});
+      }
+      issueCounts={
+        created:changeIssues.create.length,
+        completed:changeIssues.completeIds.length,
+        reopened:changeIssues.reopenIds.length,
+        unverified:changeIssues.unverified.length,
+        truncated:changeIssues.truncated
+      };
+    }catch(error){
+      console.warn('Scan page-change issue pass failed',scan.id,error.message);
+      await recordActivity(scan.website_id,'scan_page_change_issues_failed',{scanId:scan.id,reason:String(error.message||'page_change_issues_error').slice(0,300)});
+    }
+
+    await recordActivity(scan.website_id,'scan_page_changes',{scanId:scan.id,...counts,...(issueCounts?{issues:issueCounts}:{})});
+    return counts;
   }
 
   async function reopenRecurring(websiteId,scanId,fingerprints,at){
@@ -118,7 +265,17 @@ function createScanHandler({
       const limit=pageLimitFor(reserved.page_limit);
 
       await db('scans?id=eq.'+scan.id,{method:'PATCH',body:{source_job_id:jobId}});
-      const report=await crawl(website.url,{pageLimit:limit});
+      const decayPages=[];
+      const pageSnapshots=[];
+      const healthPages=[];
+      const report=await crawl(website.url,{
+        pageLimit:limit,
+        onPageHtml:(html,url)=>{
+          try{decayPages.push(analysePage(html,url));}catch{/* an unreadable page is not a decay finding */}
+          try{const snapshot=snapshotFor({html,url});if(snapshot)pageSnapshots.push(snapshot);}catch{/* hashing is best-effort, like decay */}
+          try{const health=technicalSnapshot({html,url});if(health)healthPages.push(health);}catch{/* technical health is best-effort too */}
+        }
+      });
       if(!report||!(Number(report.pageCount)>0))throw new Error('The scan did not analyse any pages.');
 
       const rows=resultRows(scan.id,report.fixes||[]);
@@ -127,7 +284,7 @@ function createScanHandler({
       }
 
       const [previous]=await db('scans?website_id=eq.'+encodeURIComponent(scan.website_id)
-        +'&id=neq.'+scan.id+'&status=eq.done&select=id&order=created_at.desc&limit=1');
+        +'&id=neq.'+scan.id+'&status=eq.done&select=id,crawl_complete,skipped_urls&order=created_at.desc&limit=1');
       const previousFingerprints=previous
         ?(await db('scan_results?scan_id=eq.'+previous.id+'&select=fingerprint')).map(row=>row.fingerprint)
         :[];
@@ -140,6 +297,31 @@ function createScanHandler({
       await db('scan_comparisons',{method:'POST',body:comparison});
 
       const reopened=await reopenRecurring(scan.website_id,scan.id,comparison.recurring,nowIso);
+      // Decay is a separate signal set from the audit findings above, and a
+      // failure here must not lose a scan the customer already paid a page for.
+      let decay=null;
+      try{
+        decay=await recordDecay(scan,previous?.id||null,decayPages,nowIso);
+      }catch(error){
+        console.warn('Scan decay pass failed',scan.id,error.message);
+        await recordActivity(scan.website_id,'scan_decay_failed',{scanId:scan.id,reason:String(error.message||'decay_error').slice(0,300)});
+      }
+      let health=null;
+      try{
+        health=await recordTechnicalHealth(scan,previous,healthPages,nowIso);
+      }catch(error){
+        console.warn('Scan technical health pass failed',scan.id,error.message);
+        await recordActivity(scan.website_id,'scan_technical_health_failed',{scanId:scan.id,reason:String(error.message||'technical_health_error').slice(0,300)});
+      }
+      let pageChanges=null;
+      try{
+        const skippedUrls=(Array.isArray(report.skipped)?report.skipped:[])
+          .map(entry=>entry?.url).filter(Boolean);
+        pageChanges=await recordPageChanges(scan,previous,pageSnapshots,report.truncated!==true,skippedUrls,nowIso);
+      }catch(error){
+        console.warn('Scan page-change pass failed',scan.id,error.message);
+        await recordActivity(scan.website_id,'scan_page_changes_failed',{scanId:scan.id,reason:String(error.message||'page_changes_error').slice(0,300)});
+      }
 
       // Charge before declaring the scan done: a refused finish must not leave a
       // done scan that was never paid for.
@@ -166,7 +348,10 @@ function createScanHandler({
         newlyDetected:comparison.newly_detected.length,
         resolved:comparison.resolved.length,
         recurring:comparison.recurring.length,
-        reopened:reopened.length
+        reopened:reopened.length,
+        decay,
+        health,
+        pageChanges
       });
     }catch(error){
       console.error('Monitoring scan failed',scanId,error.message);

@@ -127,13 +127,36 @@ function fixture() {
   };
 }
 
-function render(data = fixture()) {
+// Mirrors GET action=monitoring for a report buyer with no subscription yet.
+function monitoringFixture(overrides = {}) {
+  return {
+    purchased: true,
+    eligible: true,
+    active: false,
+    interval: 'month',
+    manageUrl: '/account/',
+    pricingUrl: '/pricing',
+    plan: {id: 'starter', name: 'Starter', monthly: 4900, monthlyPages: 300, scansPerMonth: 2, domains: 1},
+    ...overrides
+  };
+}
+
+function render(data = fixture(), {monitoring = monitoringFixture(), fetchImpl = null} = {}) {
   const dom = new JSDOM(REPORT_HTML, {
     url: 'https://aeogeosearch.com/content-decay/report/?scan=' + SCAN,
     runScripts: 'outside-only'
   });
   const {window} = dom;
   const calls = [];
+  const fetchCalls = [];
+
+  // Starting monitoring posts to the plan checkout; the default response is a
+  // deliberately wrong address so a test never navigates the jsdom window.
+  window.fetch = async (url, options) => {
+    fetchCalls.push({url: String(url), options});
+    if (fetchImpl) return fetchImpl(url, options);
+    return {ok: true, json: async () => ({url: 'https://example.com/not-stripe'})};
+  };
 
   window.ContentDecaySession = {
     session: async () => ({
@@ -142,6 +165,7 @@ function render(data = fixture()) {
     }),
     api: async (action, options) => {
       calls.push({action, options});
+      if (action === 'monitoring') return monitoring;
       return data;
     },
     signInUrl: next => '/login/?next=' + encodeURIComponent(next),
@@ -150,7 +174,7 @@ function render(data = fixture()) {
     }
   };
   window.eval(REPORT_JS);
-  return {dom, window, calls};
+  return {dom, window, calls, fetchCalls};
 }
 
 async function waitFor(predicate, label, timeoutMs = 2000) {
@@ -172,7 +196,7 @@ test('the report page renders fixture findings, severity order, evidence and pag
     'the populated report body');
 
   // The page asked the API for this scan with the signed-in session.
-  assert.equal(calls.length, 1);
+  assert.equal(calls.filter(call => call.action === 'report').length, 1);
   assert.equal(calls[0].action, 'report');
   assert.equal(calls[0].options.scan, SCAN);
   assert.equal(calls[0].options.token, 'session-token');
@@ -381,6 +405,75 @@ test('the report renders fact conflicts with both pages, both values and both qu
     .map(item => item.textContent);
   assert.ok(metricLabels.includes('Facts compared'));
   assert.ok(metricLabels.includes('Facts that disagree'));
+
+  dom.window.close();
+});
+
+test('a report buyer is offered the Starter monitoring subscription and can start it', async () => {
+  const {dom, window, fetchCalls} = render();
+  const document = window.document;
+
+  await waitFor(
+    () => document.getElementById('cd-report-body').hidden === false
+      && document.getElementById('cd-monitoring').hidden === false,
+    'the monitoring offer');
+
+  assert.equal(
+    document.getElementById('cd-monitoring-title').textContent,
+    'Keep this report current every month');
+  assert.match(document.getElementById('cd-monitoring-copy').textContent, /same Content Decay rules/);
+  const start = document.getElementById('cd-monitoring-start');
+  assert.equal(start.textContent.trim(), 'Start monitoring — $49/month');
+  assert.equal(start.hidden, false);
+  assert.equal(document.getElementById('cd-monitoring-manage').hidden, true);
+  assert.equal(document.getElementById('cd-monitoring-status').textContent, '');
+
+  start.click();
+  await waitFor(() => fetchCalls.length === 1, 'the checkout request');
+  const request = fetchCalls[0];
+  assert.equal(request.url, '/.netlify/functions/create-checkout');
+  assert.equal(request.options.method, 'POST');
+  assert.equal(request.options.headers.Authorization, 'Bearer session-token');
+  assert.equal(request.options.headers['Content-Type'], 'application/json');
+  const body = JSON.parse(request.options.body);
+  assert.equal(body.plan, 'starter');
+  assert.equal(body.interval, 'month');
+  assert.match(body.requestId, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+
+  await waitFor(
+    () => document.getElementById('cd-monitoring-status').textContent.includes('secure Stripe address'),
+    'the refused checkout message');
+  assert.equal(start.disabled, false, 'a refused checkout leaves the button usable');
+
+  dom.window.close();
+});
+
+test('an account that already has monitoring is shown management, not another start', async () => {
+  const {dom, window} = render(fixture(), {monitoring: monitoringFixture({active: true})});
+  const document = window.document;
+  await waitFor(
+    () => document.getElementById('cd-monitoring').hidden === false,
+    'the monitoring section');
+
+  assert.equal(
+    document.getElementById('cd-monitoring-title').textContent,
+    'Recurring monitoring is already on');
+  assert.equal(document.getElementById('cd-monitoring-start').hidden, true);
+  assert.equal(document.getElementById('cd-monitoring-manage').hidden, false);
+  assert.equal(document.getElementById('cd-monitoring-manage').getAttribute('href'), '/account/');
+  assert.equal(document.getElementById('cd-monitoring-status').textContent, 'Manage the subscription from your account.');
+
+  dom.window.close();
+});
+
+test('the offer stays hidden for an account with no paid report', async () => {
+  const {dom, window} = render(fixture(), {monitoring: monitoringFixture({purchased: false, eligible: false})});
+  const document = window.document;
+  await waitFor(
+    () => document.getElementById('cd-report-body').hidden === false,
+    'the report body');
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(document.getElementById('cd-monitoring').hidden, true);
 
   dom.window.close();
 });

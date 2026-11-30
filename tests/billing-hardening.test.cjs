@@ -145,6 +145,89 @@ test('migration 04 checkout leases execute in isolated PostgreSQL and enforce fe
  } finally {await db.close();}
 });
 
+test('migration 24 reconciles an expired open checkout before a mode change only without subscription or active hold', {skip: !PGlite && 'Install test dependencies.'}, async t => {
+ const db = new PGlite();
+ try {
+  await db.exec('create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql as $$ select null::uuid $$;');
+  for (const name of ['01-accounts.sql', '02-audit-limit.sql', '03-product-and-billing.sql', '04-checkout-locks.sql', '05-billing-review-and-holds.sql', '24-checkout-expiry-reconciliation.sql']) await db.exec(fs.readFileSync(path.join(__dirname, '../database', name), 'utf8'));
+
+  const newUser = async () => {const id = crypto.randomUUID();await db.query('insert into auth.users(id) values($1)', [id]);return id;};
+  const claim = async (uid, token, live = false) => (await db.query("select public.geo_checkout_claim($1,$2,'starter','month',$3) as r", [uid, token, live])).rows[0].r;
+  const customer = async (uid, token, id) => (await db.query('select public.geo_checkout_customer($1,$2,$3) as r', [uid, token, id])).rows[0].r;
+  const bind = async (uid, token, session, expires) => (await db.query('select public.geo_checkout_bind($1,$2,$3,$4,$5) as r', [uid, token, session, 'https://checkout.stripe.com/c/pay/x', expires])).rows[0].r;
+  const release = async (uid, token) => db.query('select public.geo_checkout_release($1,$2)', [uid, token]);
+  const row = async uid => (await db.query('select * from public.geo_checkout_sessions where user_id=$1', [uid])).rows[0];
+  const expireOpen = async (uid, live = false, expires = new Date(Date.now() - 60000).toISOString()) => {
+   const token = crypto.randomUUID(), customerId = 'cus_' + uid.replace(/-/g, '').slice(0, 12);
+   const first = await claim(uid, token, live);assert.equal(first.allowed, true);
+   assert.equal(await customer(uid, token, customerId), true);
+   assert.equal(await bind(uid, token, 'cs_' + token.replace(/-/g, ''), expires), true);
+   await release(uid, token);
+   return customerId;
+  };
+
+  await t.test('an expired live checkout can switch to test and clears the live customer', async () => {
+   const uid = await newUser();await expireOpen(uid, true);
+   const switched = await claim(uid, crypto.randomUUID(), false);
+   assert.equal(switched.allowed, true);
+   assert.equal(switched.livemode, false);
+   assert.equal(switched.customer_id, null);
+   assert.equal(switched.state, 'creating');
+   assert.equal(switched.stripe_id, null);
+   assert.equal(switched.expires_at, null);
+   assert.equal((await row(uid)).customer_id, null);
+   assert.equal((await db.query('select count(*)::int as n from public.geo_checkout_sessions where user_id=$1', [uid])).rows[0].n, 1);
+  });
+
+  await t.test('same-mode recovery keeps the customer', async () => {
+   const uid = await newUser(), oldCustomer = await expireOpen(uid);
+   const same = await claim(uid, crypto.randomUUID());
+   assert.equal(same.allowed, true);
+   assert.equal(same.customer_id, oldCustomer);
+   assert.equal(same.state, 'creating');
+  });
+
+  await t.test('a subscription blocks reconciliation and leaves the row unchanged', async () => {
+   const uid = await newUser(), oldCustomer = await expireOpen(uid, true);
+   await db.query("insert into public.geo_subscriptions(user_id,customer_id,subscription_id,plan,status,paid_through,billing_mode) values($1,$2,'sub_fixture','starter','active',now()+interval '1 month','live')", [uid, 'cus_sub_' + uid.replace(/-/g, '').slice(0, 10)]);
+   const blocked = await claim(uid, crypto.randomUUID(), false);
+   assert.equal(blocked.reason, 'mode_changed');
+   const saved = await row(uid);
+   assert.equal(saved.livemode, true);
+   assert.equal(saved.customer_id, oldCustomer);
+   assert.equal(saved.state, 'open');
+  });
+
+  await t.test('an active hold blocks reconciliation', async () => {
+   const uid = await newUser(), oldCustomer = await expireOpen(uid, true);
+   await db.query("insert into public.geo_billing_holds(id,user_id,subscription_id,billing_mode,kind,source_id,active,expires_at,reason) values($1,$2,null,'live','dispute',$1,true,null,'test')", ['dp_' + uid.replace(/-/g, '').slice(0, 12), uid]);
+   const blocked = await claim(uid, crypto.randomUUID(), false);
+   assert.equal(blocked.reason, 'mode_changed');
+   const saved = await row(uid);
+   assert.equal(saved.livemode, true);
+   assert.equal(saved.customer_id, oldCustomer);
+  });
+
+  await t.test('an expired hold does not block reconciliation', async () => {
+   const uid = await newUser();await expireOpen(uid, true);
+   await db.query("insert into public.geo_billing_holds(id,user_id,subscription_id,billing_mode,kind,source_id,active,expires_at,reason) values($1,$2,null,'live','dispute',$1,true,now()-interval '1 minute','test')", ['dp_' + uid.replace(/-/g, '').slice(0, 12), uid]);
+   const allowed = await claim(uid, crypto.randomUUID(), false);
+   assert.equal(allowed.allowed, true);
+   assert.equal(allowed.livemode, false);
+  });
+
+  await t.test('an unexpired open checkout still requires review before changing mode', async () => {
+   const uid = await newUser(), token = crypto.randomUUID(), customerId = 'cus_' + uid.replace(/-/g, '').slice(0, 12);
+   assert.equal((await claim(uid, token, true)).allowed, true);
+   assert.equal(await customer(uid, token, customerId), true);
+   assert.equal(await bind(uid, token, 'cs_' + token.replace(/-/g, ''), new Date(Date.now() + 3600000).toISOString()), true);
+   await release(uid, token);
+   const blocked = await claim(uid, crypto.randomUUID(), false);
+   assert.equal(blocked.reason, 'mode_changed');
+  });
+ } finally {await db.close();}
+});
+
 test('resubscription is allowed only after an old completed checkout belongs to a terminal subscription without cached paid time', async () => {
  const f = fixture();await f.request();const old = f.sessions.get('cs_test_1');old.status = 'complete';old.subscription = 'sub_old';f.setCanceled();assert.equal((await f.request()).statusCode, 200);assert.equal(f.created(), 2);
  const g = fixture({cachedPaid: true});assert.equal((await g.request()).statusCode, 409);assert.equal(g.created(), 0);
