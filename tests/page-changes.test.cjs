@@ -5,10 +5,10 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {MAX_PAGE_ROWS, normalizeUrl, dedupeSnapshots, snapshotFor, changePlan} = require('../netlify/functions/lib/page-changes');
+const {MAX_PAGE_ROWS, MAX_URL_BYTES, normalizeUrl, dedupeSnapshots, snapshotFor, changePlan} = require('../netlify/functions/lib/page-changes');
 
 const page = (url, html) => snapshotFor({url, html});
-const body = text => '<html><head><title>Service page</title></head><body><p>' + text + '</p></body></html>';
+const body = (text, title = 'Service page') => '<html><head><title>' + title + '</title></head><body><p>' + text + '</p></body></html>';
 
 test('a snapshot hashes a page title and its visible text, not its markup', () => {
   const compact = page('https://example.com/service/', body('We clean offices.'));
@@ -63,6 +63,28 @@ test('a truncated crawl never reports a page as removed', () => {
   const plan = changePlan({current, previous, complete: false, previousComplete: true});
   assert.deepEqual(plan.removed, [], 'absence from an incomplete crawl is not a removal');
   assert.deepEqual(plan.added, []);
+});
+
+test('a URL too long for the unique index is not turned into a row', () => {
+  const long = 'https://example.com/' + 'a'.repeat(MAX_URL_BYTES + 1);
+  assert.equal(snapshotFor({url: long, html: body('Long URL')}), null,
+    'one over-long URL must not be able to reject the whole batch');
+  // The same page at a storable length is kept.
+  assert.ok(snapshotFor({url: 'https://example.com/' + 'a'.repeat(MAX_URL_BYTES - 20), html: body('OK')}));
+});
+
+test('a title is capped by code points and never ends in a lone surrogate', () => {
+  const title = 'a'.repeat(299) + '😀';
+  const emojiPage = page('https://example.com/emoji', body('Copy', title));
+  assert.equal([...emojiPage.title].length, 300, 'code points, not UTF-16 units');
+  assert.ok(emojiPage.title.endsWith('😀'), 'the astral character is not split');
+  // Iterating by code point keeps the emoji whole; only a lone surrogate would
+  // appear as its own character in the D800–DFFF range.
+  assert.ok(![...emojiPage.title].some(ch => {
+    const code = ch.codePointAt(0);
+    return code >= 0xD800 && code <= 0xDFFF;
+  }), 'no lone surrogate can reach the insert');
+  assert.doesNotThrow(() => JSON.parse(JSON.stringify(emojiPage.title)));
 });
 
 test('snapshots are deduped by normalized URL, last one winning', () => {

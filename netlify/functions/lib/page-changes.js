@@ -19,6 +19,11 @@ const cheerio = require('cheerio');
 // One scan must never write an unbounded number of rows (the crawl ceiling is 25).
 const MAX_PAGE_ROWS = 400;
 const STRIP = 'script,style,noscript,template,svg,iframe,canvas';
+// `(scan_id, url)` is a btree unique index, and a btree entry cannot exceed
+// about 2704 bytes. A single pathological URL (thousands of query characters)
+// would reject the whole scan_pages batch, so such pages are not stored at all.
+const MAX_URL_BYTES = 2000;
+const MAX_TITLE_CHARS = 300;
 
 function normalizeUrl(value) {
   try {
@@ -30,17 +35,32 @@ function normalizeUrl(value) {
   }
 }
 
+// Remove unpaired UTF-16 surrogates: HTML parsing can leave them, and JSON and
+// PostgreSQL text reject them, which would fail the whole insert.
+function wellFormed(value) {
+  const chars = [...String(value)];
+  return chars.filter(ch => {
+    const code = ch.codePointAt(0);
+    return code < 0xD800 || code > 0xDFFF;
+  }).join('');
+}
+
 // One parse per page: title and visible text both come from the same document.
 function snapshotFor({html, url} = {}) {
   if (!html || !url) return null;
+  const pageUrl = wellFormed(normalizeUrl(url));
+  if (!pageUrl || Buffer.byteLength(pageUrl, 'utf8') > MAX_URL_BYTES) return null;
   const $ = cheerio.load(String(html));
   $(STRIP).remove();
   const body = $('body').length ? $('body') : $('html');
   const text = body.text().replace(/\s+/g, ' ').trim();
-  const title = ($('title').first().text() || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  // Cap by code points, never by UTF-16 units: slicing an emoji in half leaves a
+  // lone surrogate that cannot be stored.
+  const title = [...wellFormed(($('title').first().text() || '').replace(/\s+/g, ' ').trim())]
+    .slice(0, MAX_TITLE_CHARS).join('');
   const hash = crypto.createHash('md5').update(title + '\n' + text).digest('hex');
   return {
-    url: normalizeUrl(url),
+    url: pageUrl,
     content_hash: hash,
     title: title || null,
     word_count: text ? text.split(' ').filter(Boolean).length : 0
@@ -114,6 +134,7 @@ function changePlan({current = [], previous = [], complete = false, previousComp
 
 module.exports = {
   MAX_PAGE_ROWS,
+  MAX_URL_BYTES,
   normalizeUrl,
   dedupeSnapshots,
   snapshotFor,

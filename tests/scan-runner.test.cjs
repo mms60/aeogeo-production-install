@@ -477,6 +477,33 @@ test('a redirect that fires onPageHtml twice for one URL writes one snapshot row
   assert.equal(rows[0].url,normalizeUrl(homePage.url));
 });
 
+test('an unusable URL drops only that page, not the whole batch',async()=>{
+  const state=baseState({
+    scans:[
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01',crawl_complete:true},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    scan_pages:[{...snapshotFor(homePage),scan_id:previousId,website_id:site}]
+  });
+  // A URL this long cannot fit the (scan_id, url) btree entry, so storing it
+  // would reject every page in the batch.
+  const longUrl='https://sample.example/'+'a'.repeat(2500);
+  const {handler}=handlerFor(state,{
+    crawl:async(url,options)=>{
+      options.onPageHtml(homePage.html,homePage.url);
+      options.onPageHtml(pageHtml('Long','Pathological URL'),longUrl);
+      return {score:80,pageCount:2,target:url,truncated:false,skipped:[],fixes:[]};
+    }
+  });
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.ok(body.pageChanges,'the page-change pass survives an unusable URL');
+  assert.equal(body.pageChanges.unchanged,1);
+  const rows=state.tables.scan_pages.filter(row=>row.scan_id===scanId);
+  assert.equal(rows.length,1,'only the storable page is written');
+  assert.equal(rows[0].url,normalizeUrl(homePage.url));
+});
+
 test('a page is only new when the previous crawl was complete',async()=>{
   const state=baseState({
     scans:[
