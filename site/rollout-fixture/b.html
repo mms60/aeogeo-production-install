@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rollout fixture B — page added before scan two</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Test-only fixture page B for the monitoring rollout: an indexable page added just before the second scan so page-change detection has one real addition.">
+<link rel="canonical" href="https://aeogeosearch-test.netlify.app/rollout-fixture/b.html">
+<link rel="stylesheet" href="/assets/typography-consistency.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Rollout fixture B",
+  "datePublished": "2026-11-30T16:00:00Z",
+  "dateModified": "2026-11-30T16:00:00Z",
+  "author": {"@type": "Organization", "name": "AEOGEO Search"}
+}
+</script>
+</head>
+<body>
+<main>
+<h1>Monitoring fixture page B</h1>
+<p>This page did not exist during the baseline scan. It is published between the two scans so the page-change comparison has one page that is genuinely new, linked from page A, and reachable by the crawl that starts there. Nothing here describes a real customer, offer or measurement.</p>
+<p>The fixture is deliberately ordinary. A monitoring scan reads the initial HTML of every page it reaches, hashes the visible title and body text, and compares that hash with the previous scan. A page that was absent from the previous complete crawl is reported as an added page, and the Action Center opens one review item for it.</p>
+<p>The page carries the same technical signals as the rest of the fixture: one level-one heading, a description, a canonical link, a viewport declaration, a language attribute and one JSON-LD block. It also declares a publication and modification date, so the undated-page note stays quiet and the page is not reported as stale on the scan that finds it.</p>
+<p>Copy is kept above three hundred words for the same reason as the other fixture pages: the thin-content rule is a real check and this page must not trip it, because the page-change item is the only thing this page is meant to produce. No figures, percentages or rates appear, so the unsourced-statistic note stays quiet too.</p>
+<p>The copyright line below names the current year. The page links back to page A, which the crawl has already visited, so the crawl still finishes with full coverage and the comparison can report additions rather than a truncated run.</p>
+<p>Because the page is linked from page A, a crawl that starts at page A reaches it in the same run, and the comparison against the previous complete crawl records exactly one addition. No removal is reported, because nothing was deleted from the fixture in this revision.</p>
+<p>© 2026 AEOGEO Search. Test fixture only.</p>
+</main>
+</body>
+</html>

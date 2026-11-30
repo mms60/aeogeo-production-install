@@ -2,32 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Rollout fixture A — monitoring baseline</title>
+<title>Rollout fixture A — revised for scan two</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Test-only fixture page A for the monitoring rollout: a controlled page used to verify decay, technical health and page-change detection.">
-<meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="https://aeogeosearch-test.netlify.app/rollout-fixture/a.html">
 <link rel="stylesheet" href="/assets/typography-consistency.css">
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "Article",
-  "headline": "Rollout fixture A",
-  "datePublished": "2026-11-01T09:00:00Z",
-  "dateModified": "2026-11-01T09:00:00Z",
-  "author": {"@type": "Organization", "name": "AEOGEO Search"}
-}
-</script>
 </head>
 <body>
 <main>
 <h1>Monitoring fixture page A</h1>
-<p>This page is a controlled test fixture. It exists so the monitoring rollout can be checked against a page whose content, metadata and structured data are known in advance. Nothing here describes a real customer, offer or measurement, and the page is deliberately excluded from search results.</p>
+<p>This page is a controlled test fixture. It exists so the monitoring rollout can be checked against a page whose content, metadata and structured data are known in advance. Nothing here describes a real customer, offer or measurement. The noindex directive and the structured data block it carried in the first scan have both been removed on purpose.</p>
 <p>The fixture describes a small advisory service that reviews how a website is described to search engines and AI answer systems. The review looks at page titles, headings, structured data, internal links and the dates a page declares. Each item is reported as a fact about the document rather than as a judgement about the business behind it.</p>
-<p>The dated statement the decay rules must find lives on the companion page, because decay analysis deliberately skips pages that are excluded from search: <a href="/rollout-fixture/c.html">open fixture page C</a>. This page keeps the noindex directive on purpose so the technical health pass has one clear finding to open and then complete.</p>
-<p>The fixture also carries one JSON-LD block with the Article type and a declared publication date. The technical health pass should record the type and the date on the first scan, and should notice the type disappearing on the second scan. Those two facts are the whole reason the block is present.</p>
-<p>The page uses a single level-one heading, a description, a canonical link, a viewport declaration and a language attribute, so the only technical health finding on the baseline scan should be the deliberate noindex directive. The next scan removes that directive to prove the issue can be completed by a later crawl that actually fetches the page.</p>
-<p>Body copy is kept above three hundred words so the thin-content rule stays quiet. No figures, percentages or rates appear in the copy, so the unsourced-statistic note stays quiet too. The copyright line below names the current year, so the copyright-year rule stays quiet as well.</p>
+<p>The revision also adds a page: <a href="/rollout-fixture/b.html">open the newly added fixture page B</a>. That link is the only way the crawl can discover page B, which is exactly how a newly published page becomes visible to a monitoring scan that starts at this page.</p>
+<p>The first scan recorded the Article structured data type here. This revision states the same facts in prose only, so the technical health pass should notice the type disappearing and open a structured data regression for this page while completing the noindex item it opened last time.</p>
+<p>The page uses a single level-one heading, a description, a canonical link, a viewport declaration and a language attribute. Body copy is kept above three hundred words so the thin-content rule stays quiet, and no figures, percentages or rates appear in the copy, so the unsourced-statistic note stays quiet too. The copyright line below names the current year.</p>
+<p>Each paragraph in this fixture exists for one check only. If a paragraph were removed the page change would still be detected, but the copy is kept stable except for the deliberate edits made between the first and second scan, so the comparison stays easy to read.</p>
 <p>© 2026 AEOGEO Search. Test fixture only.</p>
 </main>
 </body>
