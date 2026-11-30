@@ -3,7 +3,31 @@
 // Reuse existing transport/credential handling. Never return or log credentials.
 const {PLANS}=require('./plans');
 const {stripeKeyMode}=require('./stripe-credential');
-const REVISION='audit-runtime-ready-v5';
+const REVISION='audit-runtime-ready-v6';
+const LIVE_ORIGIN='https://aeogeosearch.com';
+// These hosts are the production site even when a test key is present. A test
+// deployment must prove a different origin; naming production here would let
+// test-mode checkout open against production infrastructure.
+const PRODUCTION_ORIGINS=new Set([
+  LIVE_ORIGIN,
+  'https://www.aeogeosearch.com',
+  'https://aeogeosearch-site.netlify.app'
+]);
+function httpsOrigin(value){
+ try{
+  const url=new URL(String(value||''));
+  if(url.protocol!=='https:'||url.username||url.password||url.port)return '';
+  return url.protocol+'//'+url.hostname.toLowerCase().replace(/\.$/,'');
+ }catch{return '';}
+}
+// Live readiness only trusts the production origin. Test readiness trusts the
+// deploy's own PUBLIC_SITE_URL (or URL) and never a production host, so a new
+// test site does not need a code change for every deploy name.
+function checkoutOrigins(live,env){
+ if(live)return [LIVE_ORIGIN];
+ const origin=httpsOrigin(env.PUBLIC_SITE_URL)||httpsOrigin(env.URL);
+ return origin&&!PRODUCTION_ORIGINS.has(origin)?[origin]:[];
+}
 // Derive the database expectations from the single plan definition, so an
 // allowance change cannot leave readiness checking the previous numbers.
 const CATALOG=Object.fromEntries(Object.entries(PLANS).map(([id,p])=>[id,{domains:p.domains,per_audit:p.pagesPerAudit,monthly_pages:p.monthlyPages,scans_per_month:p.scansPerMonth}]));
@@ -49,13 +73,13 @@ function createReadiness({stripe,db,validatePortalConfiguration,env=process.env,
    const portalTask=(async()=>{try{
     let p;if(env.STRIPE_PORTAL_CONFIGURATION_ID)p=await stripe('billing_portal/configurations/'+encodeURIComponent(env.STRIPE_PORTAL_CONFIGURATION_ID));
     else p=(await stripe('billing_portal/configurations?is_default=true&active=true&limit=10')).data?.find(c=>c.active&&c.is_default);
-    const ret=p?.default_return_url||p?.business_profile?.default_return_url,origins=live?['https://aeogeosearch.com']:['https://aeogeosearch.com','https://aeogeosearch-site.netlify.app'];
-    if(ret&&!origins.includes(new URL(ret).origin))throw Error();
+    const ret=p?.default_return_url||p?.business_profile?.default_return_url,origins=checkoutOrigins(live,env);
+    if(!origins.length||(ret&&!origins.includes(new URL(ret).origin)))throw Error();
     validatePortalConfiguration(p,live);
    }catch{throw problem('AUDIT_PORTAL_REVIEW');}})();
    const webhookTask=(async()=>{try{
-    const list=await stripe('webhook_endpoints?limit=100'),urls=['https://aeogeosearch.com/.netlify/functions/stripe-webhook','https://aeogeosearch-site.netlify.app/.netlify/functions/stripe-webhook'];
-    if(!list.data?.some(h=>h.status==='enabled'&&h.livemode===live&&urls.includes(h.url)&&(h.enabled_events?.includes('*')||EVENTS.every(e=>h.enabled_events?.includes(e)))))throw Error();
+    const list=await stripe('webhook_endpoints?limit=100'),urls=checkoutOrigins(live,env).map(origin=>origin+'/.netlify/functions/stripe-webhook');
+    if(!urls.length||!list.data?.some(h=>h.status==='enabled'&&h.livemode===live&&urls.includes(h.url)&&(h.enabled_events?.includes('*')||EVENTS.every(e=>h.enabled_events?.includes(e)))))throw Error();
    }catch{throw problem('AUDIT_WEBHOOK_REVIEW');}})();
    const catalogTask=(async()=>{
     let rows;

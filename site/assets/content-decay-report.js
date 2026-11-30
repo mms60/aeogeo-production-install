@@ -50,6 +50,13 @@
   const pagesBody = document.getElementById('cd-pages-body');
   const pdfButton = document.getElementById('cd-pdf');
   const pdfStatus = document.getElementById('cd-pdf-status');
+  const monitoring = document.getElementById('cd-monitoring');
+  const monitoringTitle = document.getElementById('cd-monitoring-title');
+  const monitoringCopy = document.getElementById('cd-monitoring-copy');
+  const monitoringStart = document.getElementById('cd-monitoring-start');
+  const monitoringManage = document.getElementById('cd-monitoring-manage');
+  const monitoringStatus = document.getElementById('cd-monitoring-status');
+  let sessionToken = '';
   if (!status || !body) return;
 
   const node = (tag, className, text) => {
@@ -296,6 +303,81 @@
     }
   }
 
+  // The $49 report is the entry point to recurring monitoring. The server says
+  // whether this buyer has a report and whether a subscription is already
+  // active; the page never infers either. Starting monitoring reuses the same
+  // gated plan checkout as every other purchase.
+  const requestId = () => {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+    const bytes = new Uint8Array(16);
+    window.crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = [...bytes].map(byte => byte.toString(16).padStart(2, '0')).join('');
+    return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) + '-' + hex.slice(16, 20) + '-' + hex.slice(20);
+  };
+
+  async function startMonitoring(token) {
+    if (!monitoringStart || monitoringStart.disabled || !token) return;
+    monitoringStart.disabled = true;
+    if (monitoringStatus) {
+      monitoringStatus.textContent = 'Opening secure checkout…';
+      monitoringStatus.className = 'cd-status is-busy';
+    }
+    try {
+      const response = await fetch('/.netlify/functions/create-checkout', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + token},
+        body: JSON.stringify({plan: 'starter', interval: 'month', requestId: requestId()})
+      });
+      let payload = {};
+      try { payload = await response.json(); } catch { /* handled below */ }
+      if (!response.ok) {
+        throw Object.assign(new Error(payload.error || 'Checkout could not open.'), {status: response.status});
+      }
+      let url = null;
+      try { url = new URL(payload.url); } catch { url = null; }
+      if (!url || url.protocol !== 'https:' || url.hostname !== 'checkout.stripe.com') {
+        throw new Error('Checkout did not return a secure Stripe address.');
+      }
+      location.assign(url.href);
+      return;
+    } catch (error) {
+      if (monitoringStatus) {
+        monitoringStatus.textContent = error.status === 401
+          ? 'Sign in again to start monitoring.'
+          : (error.message || 'Checkout could not open.');
+        monitoringStatus.className = 'cd-status is-error';
+      }
+      monitoringStart.disabled = false;
+    }
+  }
+
+  async function loadMonitoring(token) {
+    if (!monitoring) return;
+    try {
+      const offer = await ContentDecaySession.api('monitoring', {token});
+      if (!offer || !offer.purchased) {
+        monitoring.hidden = true;
+        return;
+      }
+      monitoring.hidden = false;
+      if (offer.active) {
+        if (monitoringTitle) monitoringTitle.textContent = 'Recurring monitoring is already on';
+        if (monitoringCopy) monitoringCopy.textContent = 'This account already has an active monitoring subscription, so this site is re-crawled on its schedule and later scans verify its fixes.';
+        if (monitoringStart) monitoringStart.hidden = true;
+        if (monitoringManage) monitoringManage.hidden = false;
+        if (monitoringStatus) {
+          monitoringStatus.textContent = 'Manage the subscription from your account.';
+          monitoringStatus.className = 'cd-status';
+        }
+      }
+    } catch {
+      // The offer is optional: a report must still render if this call fails.
+      monitoring.hidden = true;
+    }
+  }
+
   async function downloadPdf() {
     if (!pdfButton || pdfButton.disabled) return;
     pdfButton.disabled = true;
@@ -341,6 +423,7 @@
   }
 
   if (pdfButton) pdfButton.addEventListener('click', downloadPdf);
+  if (monitoringStart) monitoringStart.addEventListener('click', () => startMonitoring(sessionToken));
 
   function render(data, email) {
     const scan = data.scan || {};
@@ -398,6 +481,7 @@
       return;
     }
 
+    sessionToken = active.access_token;
     try {
       const data = await ContentDecaySession.api('report', {
         token: active.access_token,
@@ -406,6 +490,7 @@
       setStatus('');
       setCta('');
       render(data, active.user?.email || '');
+      await loadMonitoring(active.access_token);
     } catch (error) {
       if (error.status === 401) {
         setStatus('Your session has ended. Sign in again to open the report.', 'error');

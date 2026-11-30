@@ -3,10 +3,11 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const {PLANS}=require('../netlify/functions/lib/plans'),{createReadiness}=require('../netlify/functions/lib/audit-checkout-readiness');
 const planAmounts=()=>Object.fromEntries(Object.entries(PLANS).map(([id,p])=>[id,{month:p.monthly,year:p.annual}]));
 
-function fixture(rows,{stripeAmounts=planAmounts(),dbError=false,mode='live',testEnabled=true,testEmails='tester@example.com',stripeLivemode}={}){
+function fixture(rows,{stripeAmounts=planAmounts(),dbError=false,mode='live',testEnabled=true,testEmails='tester@example.com',stripeLivemode,siteOrigin}={}){
  const amounts=planAmounts();
  const live=mode!=='test',objectLive=stripeLivemode===undefined?live:stripeLivemode;
- const env={STRIPE_WEBHOOK_SECRET:'whsec_fixture',STRIPE_PORTAL_CONFIGURATION_ID:'bpc_fixture',STRIPE_SECRET_KEY:live?'sk_live_fixture':'sk_test_fixture'};
+ const deploymentOrigin=siteOrigin||(live?'https://aeogeosearch.com':'https://new-test-site.netlify.app');
+ const env={STRIPE_WEBHOOK_SECRET:'whsec_fixture',STRIPE_PORTAL_CONFIGURATION_ID:'bpc_fixture',STRIPE_SECRET_KEY:live?'sk_live_fixture':'sk_test_fixture',PUBLIC_SITE_URL:deploymentOrigin};
  if(!live){env.BILLING_TEST_ENABLED=testEnabled?'true':'false';env.BILLING_TEST_EMAILS=testEmails;}
  for(const plan of Object.keys(amounts))for(const period of ['month','year'])env['STRIPE_PRICE_'+plan.toUpperCase()+'_'+period.toUpperCase()]='price_'+plan+period;
  const stripe=async path=>{
@@ -15,8 +16,8 @@ function fixture(rows,{stripeAmounts=planAmounts(),dbError=false,mode='live',tes
    if(!match)throw Error('unexpected price '+id);
    return {id,active:true,livemode:objectLive,currency:'usd',unit_amount:match.amount,type:'recurring',billing_scheme:'per_unit',recurring:{interval:match.period,interval_count:1,usage_type:'licensed'}};
   }
-  if(path.startsWith('webhook_endpoints'))return {data:[{status:'enabled',livemode:objectLive,url:live?'https://aeogeosearch.com/.netlify/functions/stripe-webhook':'https://aeogeosearch-site.netlify.app/.netlify/functions/stripe-webhook',enabled_events:['*']}]};
-  if(path.startsWith('billing_portal/configurations/'))return {active:true,is_default:true,livemode:objectLive,default_return_url:live?'https://aeogeosearch.com/account/':'https://aeogeosearch-site.netlify.app/account/'};
+  if(path.startsWith('webhook_endpoints'))return {data:[{status:'enabled',livemode:objectLive,url:deploymentOrigin+'/.netlify/functions/stripe-webhook',enabled_events:['*']}]};
+  if(path.startsWith('billing_portal/configurations/'))return {active:true,is_default:true,livemode:objectLive,default_return_url:deploymentOrigin+'/account/'};
   throw Error('unexpected Stripe path '+path);
  };
  const db=async path=>{assert.match(path,/^geo_plan_catalog\?/);assert.match(path,/select=.*scans_per_month/);if(dbError)throw Error('catalog read failed');return rows;};
@@ -48,6 +49,34 @@ test('test-mode readiness requires an enabled sandbox and an allowlisted account
  const missing=await f.check({fresh:true});
  assert.equal(missing.ready,false);
  assert.equal(missing.code,'AUDIT_TEST_ACCOUNT_REQUIRED');
+});
+
+test('test-mode readiness accepts a new test-site origin and its six test prices',async()=>{
+ const result=await fixture(catalog(),{mode:'test',siteOrigin:'https://content-decay-sandbox.netlify.app'})
+  .check({fresh:true,email:'tester@example.com'});
+ assert.equal(result.ready,true);
+ assert.equal(result.pricesVerified,6,'all six test prices are accepted');
+ assert.equal(result.portalVerified,true);
+ assert.equal(result.webhookVerified,true);
+});
+
+test('test-mode readiness refuses every production origin',async()=>{
+ for(const siteOrigin of ['https://aeogeosearch.com','https://www.aeogeosearch.com','https://aeogeosearch.com.','https://aeogeosearch-site.netlify.app']){
+  const result=await fixture(catalog(),{mode:'test',siteOrigin}).check({fresh:true,email:'tester@example.com'});
+  assert.equal(result.ready,false,siteOrigin);
+  assert.ok(['AUDIT_PORTAL_REVIEW','AUDIT_WEBHOOK_REVIEW'].includes(result.code),result.code);
+  assert.equal(result.checks.portalVerified,false,siteOrigin);
+  assert.equal(result.checks.webhookVerified,false,siteOrigin);
+ }
+});
+
+test('live readiness still refuses a test-site origin',async()=>{
+ const result=await fixture(catalog(),{mode:'live',siteOrigin:'https://content-decay-sandbox.netlify.app'})
+  .check({fresh:true,email:'tester@example.com'});
+ assert.equal(result.ready,false);
+ assert.ok(['AUDIT_PORTAL_REVIEW','AUDIT_WEBHOOK_REVIEW'].includes(result.code),result.code);
+ assert.equal(result.checks.portalVerified,false);
+ assert.equal(result.checks.webhookVerified,false);
 });
 
 test('test-mode readiness is disabled unless BILLING_TEST_ENABLED is true',async()=>{

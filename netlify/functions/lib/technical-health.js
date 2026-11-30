@@ -1,0 +1,374 @@
+'use strict';
+// Recurring technical-health monitoring.
+//
+// The monitoring scan already fetches every page. This module turns that same
+// HTML into a small set of technical facts, compares them with the previous
+// scan's facts, and decides which workspace issues to open, reopen and complete.
+// It adds no requests and no page allowance.
+//
+// What it can see and what it cannot:
+//   - It reads initial HTML only, like the rest of the scan. Response headers
+//     (including X-Robots-Tag), redirect chains, rendered JavaScript and real
+//     performance measurements are not available here and are not claimed.
+//   - Missing title, description, H1, canonical, viewport or lang are facts
+//     about the document, not opinions about quality.
+//   - JSON-LD that does not parse is a real error. A page with no JSON-LD at
+//     all is recorded but only as a review note: many useful pages need none.
+//   - A schema type that was present last scan and is gone now is a regression
+//     worth an issue; a type that appears is not.
+
+const crypto = require('node:crypto');
+const cheerio = require('cheerio');
+const { MAX_URL_BYTES, normalizeUrl } = require('./page-changes');
+
+const MAX_HEALTH_ROWS = 400;
+const MAX_SCHEMA_TYPES = 50;
+const MAX_SCHEMA_TYPE_LENGTH = 100;
+const ISSUE_SEVERITIES = new Set(['critical', 'high', 'medium']);
+// Same lifecycle as decay issues: a fixed problem can come back.
+const REOPENABLE = new Set(['completed', 'resolved']);
+const COMPLETABLE = new Set(['new', 'in_progress', 'needs_rechecking', 'reopened']);
+
+const CHECKS = {
+  title_missing: {
+    severity: 'high',
+    title: 'Page title is missing',
+    recommendation: 'Give the page a descriptive <title> that states what the page is about.'
+  },
+  noindex: {
+    severity: 'high',
+    title: 'Page is marked noindex',
+    recommendation: 'Remove the noindex directive if this page should appear in search and AI answers.'
+  },
+  schema_invalid: {
+    severity: 'high',
+    title: 'Structured data does not parse',
+    recommendation: 'Fix or remove the invalid application/ld+json block; validate the corrected markup.'
+  },
+  schema_type_removed: {
+    severity: 'medium',
+    title: 'Structured data type disappeared',
+    recommendation: 'Restore the structured data type if its content is still on the page, and re-validate it.'
+  },
+  h1_missing: {
+    severity: 'medium',
+    title: 'Page has no H1 heading',
+    recommendation: 'Add one clear main heading that describes the page.'
+  },
+  description_missing: {
+    severity: 'medium',
+    title: 'Meta description is missing',
+    recommendation: 'Add a concise meta description that summarises this page accurately.'
+  },
+  canonical_missing: {
+    severity: 'medium',
+    title: 'Canonical link is missing',
+    recommendation: 'Declare a canonical URL so duplicate versions of this page consolidate.'
+  },
+  schema_missing: {
+    severity: 'low',
+    title: 'No structured data found',
+    recommendation: 'Add accurate structured data only where it describes the visible page.'
+  },
+  viewport_missing: {
+    severity: 'low',
+    title: 'Viewport meta tag is missing',
+    recommendation: 'Declare width=device-width so mobile layouts scale correctly.'
+  },
+  lang_missing: {
+    severity: 'low',
+    title: 'Page language is not declared',
+    recommendation: 'Set the lang attribute on the html element to the page language.'
+  },
+  image_alt_missing: {
+    severity: 'low',
+    title: 'Some images have no alt attribute',
+    recommendation: 'Add useful alternative text for meaningful images; leave decorative images with an empty alt.'
+  }
+};
+
+// Must match the expression documented in database/27-technical-health-monitoring.sql.
+function fingerprintForHealth({ code, url, type = '' } = {}) {
+  return crypto
+    .createHash('md5')
+    .update('technical_health|' + String(code || '') + '|' + String(type || '') + '|' + normalizeUrl(url))
+    .digest('hex');
+}
+
+// Remove unpaired UTF-16 surrogates: PostgreSQL text and JSON reject them.
+function wellFormed(value) {
+  return [...String(value)].filter(text => {
+    const code = text.codePointAt(0);
+    return code < 0xD800 || code > 0xDFFF;
+  }).join('');
+}
+
+function metaContent($, selector) {
+  const value = $(selector).first().attr('content');
+  return value ? wellFormed(value).trim() : '';
+}
+
+function schemaTypesFrom(blocks) {
+  const types = new Set();
+  const walk = value => {
+    if (Array.isArray(value)) {
+      value.forEach(walk);
+      return;
+    }
+    if (!value || typeof value !== 'object') return;
+    const declared = value['@type'];
+    for (const type of Array.isArray(declared) ? declared : [declared]) {
+      if (typeof type === 'string' && type.trim()) types.add(type.trim());
+    }
+    for (const key of ['@graph', 'mainEntity', 'itemListElement', 'hasPart']) {
+      if (value[key]) walk(value[key]);
+    }
+  };
+  blocks.forEach(walk);
+  return [...types].slice(0, MAX_SCHEMA_TYPES).map(type => type.slice(0, MAX_SCHEMA_TYPE_LENGTH));
+}
+
+// One parse per page, from the HTML the crawl already fetched.
+function technicalSnapshot({ html, url } = {}) {
+  if (!html || !url) return null;
+  const pageUrl = wellFormed(normalizeUrl(url));
+  if (!pageUrl || Buffer.byteLength(pageUrl, 'utf8') > MAX_URL_BYTES) return null;
+  const $ = cheerio.load(String(html));
+
+  const title = wellFormed($('title').first().text() || '').replace(/\s+/g, ' ').trim();
+  const description = metaContent($, 'meta[name="description"]');
+  const viewport = metaContent($, 'meta[name="viewport"]');
+  const robots = metaContent($, 'meta[name="robots"]').toLowerCase();
+  const canonical = wellFormed($('link[rel="canonical"]').first().attr('href') || '').trim();
+  const lang = wellFormed($('html').first().attr('lang') || '').trim();
+
+  const blocks = [];
+  let invalid = 0;
+  $('script[type="application/ld+json"]').each((_, element) => {
+    try {
+      const parsed = JSON.parse($(element).text());
+      if (parsed && typeof parsed === 'object') blocks.push(parsed);
+      else invalid += 1;
+    } catch {
+      invalid += 1;
+    }
+  });
+
+  const images = $('img').toArray();
+  const missingAlt = images.filter(element => $(element).attr('alt') === undefined).length;
+
+  return {
+    url: pageUrl,
+    title_present: title.length > 0,
+    description_present: description.length > 0,
+    h1_present: $('h1').length > 0,
+    canonical_present: canonical.length > 0,
+    noindex: /\bnoindex\b|\bnone\b/.test(robots),
+    viewport_present: viewport.length > 0,
+    lang_present: lang.length > 0,
+    jsonld_blocks: blocks.length,
+    jsonld_invalid: invalid,
+    schema_types: schemaTypesFrom(blocks),
+    images: images.length,
+    images_missing_alt: missingAlt
+  };
+}
+
+function finding(row, code, type = '', detail = '') {
+  const check = CHECKS[code];
+  return {
+    code,
+    type,
+    url: normalizeUrl(row.url),
+    severity: check.severity,
+    title: check.title,
+    detail: detail || check.title,
+    recommendation: check.recommendation
+  };
+}
+
+// Every failing check on one page, in a stable order.
+function findingsFor(row) {
+  if (!row?.url) return [];
+  const findings = [];
+  if (row.title_present === false) findings.push(finding(row, 'title_missing'));
+  if (row.noindex === true) findings.push(finding(row, 'noindex'));
+  if (Number(row.jsonld_invalid) > 0) {
+    findings.push(finding(row, 'schema_invalid', '', Number(row.jsonld_invalid) + ' JSON-LD block(s) do not parse.'));
+  }
+  if (row.h1_present === false) findings.push(finding(row, 'h1_missing'));
+  if (row.description_present === false) findings.push(finding(row, 'description_missing'));
+  if (row.canonical_present === false) findings.push(finding(row, 'canonical_missing'));
+  if (Number(row.jsonld_blocks) === 0) findings.push(finding(row, 'schema_missing'));
+  if (row.viewport_present === false) findings.push(finding(row, 'viewport_missing'));
+  if (row.lang_present === false) findings.push(finding(row, 'lang_missing'));
+  if (Number(row.images) > 0 && Number(row.images_missing_alt) > 0) {
+    findings.push(finding(row, 'image_alt_missing', '',
+      Number(row.images_missing_alt) + ' of ' + Number(row.images) + ' image(s) have no alt attribute.'));
+  }
+  return findings;
+}
+
+// A schema type seen last scan and absent now is a regression; newly added types
+// are not. Only pages both scans read are compared.
+function schemaRegressions(previousRows = [], currentRows = []) {
+  const before = new Map();
+  for (const row of Array.isArray(previousRows) ? previousRows : []) {
+    if (row?.url) before.set(normalizeUrl(row.url), new Set((row.schema_types || []).map(String)));
+  }
+  const findings = [];
+  for (const row of Array.isArray(currentRows) ? currentRows : []) {
+    const old = before.get(normalizeUrl(row.url));
+    if (!old) continue;
+    const now = new Set((row.schema_types || []).map(String));
+    for (const type of old) {
+      if (!type || now.has(type)) continue;
+      findings.push(finding(row, 'schema_type_removed', type,
+        'The ' + type + ' structured data type was present in the previous scan and is gone now.'));
+    }
+  }
+  return findings;
+}
+
+function issueRow({ websiteId, finding: item, nowIso }) {
+  return {
+    website_id: websiteId,
+    issue_key: fingerprintForHealth(item),
+    title: item.type ? item.title + ': ' + item.type : item.title,
+    page_url: item.url,
+    severity: item.severity,
+    explanation: item.detail || '',
+    recommended_correction: item.recommendation || '',
+    recommended_tool: 'technical_health',
+    evidence: {
+      code: item.code,
+      schemaType: item.type || null,
+      url: item.url,
+      detail: item.detail || null
+    },
+    status: 'new',
+    verification: 'unverified',
+    date_discovered: nowIso
+  };
+}
+
+// Decide what this scan changes in the workspace.
+//
+// Completion is driven by the open health issues themselves, not by the previous
+// scan's rows: a finding only counts as fixed when this crawl fetched the page
+// and no longer sees the problem. An unfetched page leaves its issue untouched
+// and counted unverified, exactly like decay.
+function healthPlan({ websiteId, rows = [], previousRows = [], issues = [], scannedUrls = [], nowIso } = {}) {
+  const current = new Map();
+  for (const item of [...findingsForAll(rows), ...schemaRegressions(previousRows, rows)]) {
+    current.set(fingerprintForHealth(item), item);
+  }
+  const scanned = new Set((scannedUrls || []).map(normalizeUrl).filter(Boolean));
+  const openHealth = (Array.isArray(issues) ? issues : []).filter(issue =>
+    issue?.issue_key && issue.recommended_tool === 'technical_health');
+  const byKey = new Map();
+  for (const issue of openHealth) if (!byKey.has(issue.issue_key)) byKey.set(issue.issue_key, issue);
+
+  const create = [];
+  const created = new Set();
+  for (const [key, item] of current) {
+    if (!ISSUE_SEVERITIES.has(item.severity)) continue; // review note, not work
+    if (byKey.has(key) || created.has(key)) continue;
+    created.add(key);
+    create.push(issueRow({ websiteId, finding: item, nowIso }));
+  }
+
+  const reopenIds = [];
+  for (const [key] of current) {
+    const issue = byKey.get(key);
+    if (issue && REOPENABLE.has(issue.status)) reopenIds.push(issue.id);
+  }
+
+  const resolved = [];
+  const unverified = [];
+  const completeIds = [];
+  for (const [key, issue] of byKey) {
+    if (current.has(key)) continue;
+    if (!issue.page_url || !scanned.has(normalizeUrl(issue.page_url))) {
+      unverified.push(key);
+      continue;
+    }
+    resolved.push(key);
+    if (COMPLETABLE.has(issue.status)) completeIds.push(issue.id);
+  }
+
+  return {
+    create,
+    reopenIds: [...new Set(reopenIds)],
+    completeIds: [...new Set(completeIds)],
+    resolved: resolved.sort(),
+    unverified: unverified.sort(),
+    recurring: [...current.keys()].filter(key => byKey.has(key)).sort(),
+    findings: [...current.values()]
+  };
+}
+
+function findingsForAll(rows = []) {
+  const list = [];
+  for (const row of Array.isArray(rows) ? rows : []) list.push(...findingsFor(row));
+  return list;
+}
+
+// Activity-log and scan-response counts.
+function summary(findings = []) {
+  const list = Array.isArray(findings) ? findings : [];
+  const byCode = {};
+  for (const item of list) byCode[item.code] = (byCode[item.code] || 0) + 1;
+  return {
+    findings: list.length,
+    pagesAffected: new Set(list.map(item => normalizeUrl(item.url))).size,
+    issues: list.filter(item => ISSUE_SEVERITIES.has(item.severity)).length,
+    high: list.filter(item => item.severity === 'critical' || item.severity === 'high').length,
+    review: list.filter(item => !ISSUE_SEVERITIES.has(item.severity)).length,
+    byCode
+  };
+}
+
+// What the dashboard shows for one website, from its latest completed scan's
+// facts alone. Schema regressions need the previous scan, so they are reported
+// through issues rather than this chip.
+function technicalHealth({ scan = null, rows = [] } = {}) {
+  if (!scan) {
+    return {
+      status: 'unknown',
+      label: 'No technical health scan yet',
+      scannedAt: null,
+      pages: 0,
+      issues: 0,
+      pagesAffected: 0,
+      high: 0,
+      review: 0,
+      byCode: {}
+    };
+  }
+  const counts = summary(findingsForAll(rows));
+  return {
+    status: counts.issues > 0 ? 'attention' : 'clear',
+    label: counts.issues > 0
+      ? counts.issues + ' technical health ' + (counts.issues === 1 ? 'issue needs' : 'issues need') + ' attention'
+      : 'No technical health issues in the latest scan',
+    scannedAt: scan.finished_at || scan.created_at || null,
+    pages: (Array.isArray(rows) ? rows : []).length,
+    ...counts
+  };
+}
+
+module.exports = {
+  MAX_HEALTH_ROWS,
+  MAX_SCHEMA_TYPES,
+  ISSUE_SEVERITIES,
+  CHECKS,
+  fingerprintForHealth,
+  technicalSnapshot,
+  findingsFor,
+  schemaRegressions,
+  issueRow,
+  healthPlan,
+  summary,
+  technicalHealth
+};

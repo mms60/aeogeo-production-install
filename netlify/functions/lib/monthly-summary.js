@@ -12,6 +12,9 @@ const MONTHLY_QUESTIONS = Object.freeze([
   {key: 'next_steps', question: 'What should we do next?'}
 ]);
 
+const {summary: decaySummary} = require('./decay-monitor');
+const {technicalHealth} = require('./technical-health');
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function isoDate(date) {
@@ -106,6 +109,9 @@ function buildMonthlySummary({
   scans = [],
   comparisons = [],
   results = [],
+  decay = [],
+  health = [],
+  changes = null,
   periodStart = null,
   periodEnd = null
 } = {}) {
@@ -123,6 +129,25 @@ function buildMonthlySummary({
     return severity === 'critical' || severity === 'high';
   }), payloads);
   const nextTargets = bySeverity(highPriority.length ? highPriority : totals.open, payloads);
+  // Decay counts come from the period's latest scan, not a sum over scans: the
+  // same page flagged twice in a month is one current finding, not two.
+  const latestScanId = usableScans.length ? String(usableScans[usableScans.length - 1].id) : null;
+  const decayCounts = decaySummary((Array.isArray(decay) ? decay : [])
+    .filter(row => row && String(row.scan_id || '') === latestScanId));
+  // Technical health is also the latest scan's state, not a sum over the month.
+  const healthState = technicalHealth({
+    scan: usableScans[usableScans.length - 1] || null,
+    rows: (Array.isArray(health) ? health : [])
+      .filter(row => row && String(row.scan_id || '') === latestScanId)
+  });
+  const healthCounts = {
+    issues: healthState.issues,
+    pages: healthState.pages,
+    pagesAffected: healthState.pagesAffected,
+    high: healthState.high,
+    review: healthState.review,
+    byCode: healthState.byCode
+  };
 
   const changedAnswer = usableScans.length === 0
     ? 'No completed monitoring scan covered this period, so there is no comparison to report.'
@@ -132,6 +157,38 @@ function buildMonthlySummary({
         ? plural(usableScans.length, 'completed scan') + ' found no difference from the previous scan.'
         : plural(usableScans.length, 'completed scan') + ' compared ' + plural(totals.changed, 'finding') + ': '
           + totals.newlyDetected.length + ' new, ' + totals.resolved.length + ' resolved and ' + totals.open.length + ' still open.';
+
+  const decayClause = decayCounts.findings === 0
+    ? ' The latest scan in this period recorded no content decay findings.'
+    : ' Content decay screening flagged ' + plural(decayCounts.findings, 'finding') + ' on '
+      + plural(decayCounts.pagesAffected, 'page') + ' (' + plural(decayCounts.stale, 'stale finding')
+      + ', ' + plural(decayCounts.decayed, 'decaying finding') + ' and '
+      + plural(decayCounts.watch, 'review note') + ').';
+  const changeCounts = changes && changes.status && changes.status !== 'unknown'
+    ? {
+        status: changes.status,
+        added: changes.added || 0,
+        updated: changes.updated || 0,
+        removed: changes.removed || 0,
+        unchanged: changes.unchanged || 0
+      }
+    : {status: 'unknown', added: 0, updated: 0, removed: 0, unchanged: 0};
+  const changedPages = changeCounts.added + changeCounts.updated + changeCounts.removed;
+  const changeClause = usableScans.length === 0 || changeCounts.status === 'unknown'
+    ? ''
+    : changedPages === 0
+      ? ' The latest page comparison found no added, updated or removed pages.'
+      : ' The latest page comparison found ' + plural(changeCounts.added, 'added page')
+        + ', ' + plural(changeCounts.updated, 'updated page') + ' and '
+        + plural(changeCounts.removed, 'removed page') + '.';
+
+  const healthClause = usableScans.length === 0
+    ? ''
+    : healthCounts.issues === 0
+      ? ' The latest scan found no technical health issues.'
+      : ' Technical health checks flagged ' + plural(healthCounts.issues, 'issue') + ' on '
+        + plural(healthCounts.pagesAffected, 'page') + '.';
+  const changedWithDecay = usableScans.length === 0 ? changedAnswer : changedAnswer + decayClause + healthClause + changeClause;
 
   const improvedAnswer = totals.resolved.length === 0
     ? 'No findings were resolved in this period.'
@@ -155,7 +212,7 @@ function buildMonthlySummary({
 
   const answers = MONTHLY_QUESTIONS.map(({key, question}) => {
     const text = {
-      what_changed: changedAnswer,
+      what_changed: changedWithDecay,
       what_improved: improvedAnswer,
       still_open: openAnswer,
       needs_attention: attentionAnswer,
@@ -182,7 +239,10 @@ function buildMonthlySummary({
       resolved: totals.resolved.length,
       recurring: totals.recurring.length,
       open: totals.open.length,
-      highPriority: highPriority.length
+      highPriority: highPriority.length,
+      decay: decayCounts,
+      health: healthCounts,
+      changes: changeCounts
     },
     answers
   };

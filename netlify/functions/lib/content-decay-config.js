@@ -14,6 +14,14 @@ const {requireStripeCredential} = require('./stripe-credential');
 // Stripe for reference but no longer belongs to this deployment.
 const LIVE_PRICE_FALLBACK = 'price_1UfLY5BIJX5f6Wmhc3WdQqsr';
 const MAX_FREE_PAGES_CEILING = 10;
+// The public production hostnames. Netlify's runtime does not expose CONTEXT,
+// but it does expose URL (the site's main address) and PUBLIC_SITE_URL is the
+// deploy-specific origin used by the rest of this service.
+const PRODUCTION_HOSTNAMES = new Set([
+  'aeogeosearch.com',
+  'www.aeogeosearch.com',
+  'aeogeosearch-site.netlify.app'
+]);
 
 function fail(code, message) {
   return Object.assign(new Error(message + ' Reference: ' + code + '.'), {status: 503, code});
@@ -23,11 +31,28 @@ function text(env, name) {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+function hostname(value) {
+  try {
+    return new URL(String(value || '')).hostname.toLowerCase().replace(/\.$/, '');
+  } catch {
+    return '';
+  }
+}
+
 // Test mode is opt-in per deployment and refuses to enable itself on the
-// production site, even if the flag is set there by mistake.
+// production site, even if the flag is set there by mistake. CONTEXT is a
+// build-only variable in Netlify and is absent in functions, so use the
+// deploy's own origin instead: PUBLIC_SITE_URL points a branch/test deploy at
+// its branch origin, while URL remains the production site address.
+function isProductionDeployment(env = process.env) {
+  const configured = hostname(text(env, 'PUBLIC_SITE_URL'));
+  if (configured) return PRODUCTION_HOSTNAMES.has(configured);
+  return PRODUCTION_HOSTNAMES.has(hostname(text(env, 'URL')));
+}
+
 function environment(env = process.env) {
   if (text(env, 'CONTENT_DECAY_TEST_MODE') !== 'true') return 'live';
-  if (text(env, 'CONTEXT') === 'production') {
+  if (isProductionDeployment(env)) {
     throw fail('CONTENT_DECAY_TEST_IN_PRODUCTION',
       'Content Decay test mode is enabled on the production site.');
   }
