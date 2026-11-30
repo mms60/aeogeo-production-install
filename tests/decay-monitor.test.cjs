@@ -112,7 +112,7 @@ test('the fingerprint follows the rule and the page, not the wording', () => {
 
 test('new decay opens an issue with the fingerprint as its stable key', () => {
   const {rows} = payload([page({signals: {h1Count: 0, copyrightYear: 2023}})]);
-  const plan = issuePlan({websiteId, rows, previousFingerprints: [], issues: [], nowIso: '2026-11-28T12:00:00.000Z'});
+  const plan = issuePlan({websiteId, rows, issues: [], nowIso: '2026-11-28T12:00:00.000Z'});
 
   assert.equal(plan.create.length, 2);
   const created = plan.create.find(issue => issue.title === rows.find(row => row.code === 'structure_missing_h1').title);
@@ -130,7 +130,7 @@ test('new decay opens an issue with the fingerprint as its stable key', () => {
 
 test('low-severity review notes are recorded but do not open issues', () => {
   const {rows} = payload([page({declaredModifiedAt: '2021-01-01T00:00:00.000Z'})]);
-  const plan = issuePlan({websiteId, rows, previousFingerprints: [], issues: [], nowIso: '2026-11-28T12:00:00.000Z'});
+  const plan = issuePlan({websiteId, rows, issues: [], nowIso: '2026-11-28T12:00:00.000Z'});
   assert.equal(rows.length, 1);
   assert.equal(plan.create.length, 0, 'a stale declared date is a note, not work');
 });
@@ -141,8 +141,7 @@ test('an issue that already exists is not opened twice', () => {
   const plan = issuePlan({
     websiteId,
     rows,
-    previous: [{fingerprint, url: base.url}],
-    issues: [{id: issueId, issue_key: fingerprint, status: 'in_progress'}],
+    issues: [{id: issueId, issue_key: fingerprint, status: 'in_progress', page_url: base.url, recommended_tool: 'content_decay'}],
     scannedUrls: [base.url],
     nowIso: '2026-11-28T12:00:00.000Z'
   });
@@ -152,6 +151,21 @@ test('an issue that already exists is not opened twice', () => {
   assert.deepEqual(plan.recurring, [fingerprint]);
 });
 
+test('completion is driven by the open issue, not by the previous scan rows', () => {
+  // The regression this fixes: an issue whose page an earlier scan never crawled
+  // has no row in that scan, so completion must start from the issue itself.
+  const plan = issuePlan({
+    websiteId,
+    rows: [],
+    issues: [{id: issueId, issue_key: 'fp-orphan', status: 'new', page_url: base.url, recommended_tool: 'content_decay'}],
+    scannedUrls: [base.url],
+    nowIso: '2026-11-28T12:00:00.000Z'
+  });
+  assert.deepEqual(plan.resolved, ['fp-orphan']);
+  assert.deepEqual(plan.completeIds, [issueId]);
+  assert.deepEqual(plan.unverified, []);
+});
+
 test('decay that is gone completes the issue, decay that returns reopens it', () => {
   const {rows} = payload([page({signals: {h1Count: 0}})]);
   const fingerprint = rows[0].fingerprint;
@@ -159,8 +173,7 @@ test('decay that is gone completes the issue, decay that returns reopens it', ()
   const resolved = issuePlan({
     websiteId,
     rows: [],
-    previous: [{fingerprint, url: base.url}],
-    issues: [{id: issueId, issue_key: fingerprint, status: 'in_progress'}],
+    issues: [{id: issueId, issue_key: fingerprint, status: 'in_progress', page_url: base.url, recommended_tool: 'content_decay'}],
     scannedUrls: [base.url],
     nowIso: '2026-11-28T12:00:00.000Z'
   });
@@ -176,8 +189,7 @@ test('decay that is gone completes the issue, decay that returns reopens it', ()
   const recurring = issuePlan({
     websiteId,
     rows,
-    previous: [{fingerprint, url: base.url}],
-    issues: [{id: issueId, issue_key: fingerprint, status: 'completed'}],
+    issues: [{id: issueId, issue_key: fingerprint, status: 'completed', page_url: base.url, recommended_tool: 'content_decay'}],
     scannedUrls: [base.url],
     nowIso: '2026-11-28T12:00:00.000Z'
   });
@@ -189,8 +201,7 @@ test('an issue the customer already closed stays closed if the scan still misses
   const plan = issuePlan({
     websiteId,
     rows: [],
-    previous: [{fingerprint: 'fp-old', url: 'https://example.com/retired'}],
-    issues: [{id: issueId, issue_key: 'fp-old', status: 'completed'}],
+    issues: [{id: issueId, issue_key: 'fp-old', status: 'completed', page_url: 'https://example.com/retired', recommended_tool: 'content_decay'}],
     scannedUrls: ['https://example.com/retired'],
     nowIso: '2026-11-28T12:00:00.000Z'
   });
@@ -203,14 +214,10 @@ test('a finding whose page was not re-crawled is never resolved', () => {
   const plan = issuePlan({
     websiteId,
     rows: [],
-    previous: [
-      {fingerprint: 'fp-offcut', url: 'https://example.com/deep/page'},
-      {fingerprint: 'fp-robots', url: 'https://example.com/private'},
-      {fingerprint: 'fp-scanned', url: 'https://example.com/service/'}
-    ],
     issues: [
-      {id: issueId, issue_key: 'fp-offcut', status: 'new'},
-      {id: 'other-issue', issue_key: 'fp-robots', status: 'in_progress'}
+      {id: issueId, issue_key: 'fp-offcut', status: 'new', page_url: 'https://example.com/deep/page', recommended_tool: 'content_decay'},
+      {id: 'other-issue', issue_key: 'fp-robots', status: 'in_progress', page_url: 'https://example.com/private', recommended_tool: 'content_decay'},
+      {id: 'scanned-issue', issue_key: 'fp-scanned', status: 'new', page_url: 'https://example.com/service/', recommended_tool: 'content_decay'}
     ],
     // Only the third page was fetched this scan; the trailing slash must not
     // break the match against the stored URL.
@@ -220,7 +227,7 @@ test('a finding whose page was not re-crawled is never resolved', () => {
 
   assert.deepEqual(plan.resolved, ['fp-scanned']);
   assert.deepEqual(plan.unverified, ['fp-offcut', 'fp-robots']);
-  assert.deepEqual(plan.completeIds, [], 'an unreached page cannot close its issue');
+  assert.deepEqual(plan.completeIds, ['scanned-issue'], 'only the issue whose page was fetched can close');
   assert.deepEqual(plan.recurring, []);
 });
 
@@ -228,8 +235,7 @@ test('a legacy finding with no recorded page stays open', () => {
   const plan = issuePlan({
     websiteId,
     rows: [],
-    previous: ['fp-legacy'],
-    issues: [{id: issueId, issue_key: 'fp-legacy', status: 'new'}],
+    issues: [{id: issueId, issue_key: 'fp-legacy', status: 'new', recommended_tool: 'content_decay'}],
     scannedUrls: [base.url],
     nowIso: '2026-11-28T12:00:00.000Z'
   });
