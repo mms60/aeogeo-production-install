@@ -3,9 +3,10 @@
 //
 // For each subscribed account it reads the completed scans in the previous UTC
 // month, builds the five answers from scan_comparisons, stores the result in
-// monthly_summaries, and sends one copy through the existing owner-notice
-// channel. Sent months stay skipped; failed notices and months that had no
-// completed scan yet are rebuilt and retried on the next daily run.
+// monthly_summaries. Production sends one copy through the existing owner-notice
+// channel; a test deployment stores the same summary but never posts to the
+// production contact form. Sent months stay skipped; failed notices and months
+// that had no completed scan yet are rebuilt and retried on the next daily run.
 // notification_prefs can stop delivery without losing the summary.
 const {db: defaultDb, reply} = require('./lib/db');
 const {buildMonthlySummary, monthRange} = require('./lib/monthly-summary');
@@ -15,6 +16,11 @@ const {lookupCustomerEmail, postOwnerNotice} = require('./lib/owner-notice');
 const WEBSITES_PER_ACCOUNT = 50;
 const SCANS_PER_WEBSITE = 200;
 const SUMMARY_ROWS_PER_WEBSITE = 1000;
+const PRODUCTION_HOSTNAMES = new Set([
+  'aeogeosearch.com',
+  'www.aeogeosearch.com',
+  'aeogeosearch-site.netlify.app'
+]);
 
 function clean(value) {
   return String(value ?? '').replace(/[\r\n]+/g, ' ').trim();
@@ -23,6 +29,22 @@ function clean(value) {
 function insideMonth(value, range) {
   const time = Date.parse(value || '');
   return Number.isFinite(time) && time >= Date.parse(range.startIso) && time < Date.parse(range.endExclusiveIso);
+}
+
+function originHostname(value) {
+  try {
+    return new URL(String(value || '')).hostname.toLowerCase().replace(/\.$/, '');
+  } catch {
+    return '';
+  }
+}
+
+// Netlify does not expose CONTEXT to functions. Use the deploy's runtime origin
+// instead: PUBLIC_SITE_URL is the test site's exact origin, while URL can remain
+// the production address. Unknown or missing origins keep production delivery.
+function isTestDeployment(env = process.env) {
+  const hostname = originHostname(env.PUBLIC_SITE_URL) || originHostname(env.URL);
+  return Boolean(hostname) && !PRODUCTION_HOSTNAMES.has(hostname);
 }
 
 function noticeMessage({website, email, range, scans, summary}) {
@@ -183,7 +205,7 @@ function createMonthlySummariesHandler({
           result.generated++;
 
           const [prefs] = await db('notification_prefs?user_id=eq.' + encodeURIComponent(subscription.user_id) + '&limit=1');
-          if (prefs?.monthly_summary === false) {
+          if (prefs?.monthly_summary === false || isTestDeployment(env)) {
             await db('monthly_summaries?id=eq.' + encodeURIComponent(saved.id), {
               method: 'PATCH',
               body: {state: 'skipped'}
@@ -225,3 +247,4 @@ function createMonthlySummariesHandler({
 
 exports.handler = createMonthlySummariesHandler();
 exports.createMonthlySummariesHandler = createMonthlySummariesHandler;
+exports.isTestDeployment = isTestDeployment;

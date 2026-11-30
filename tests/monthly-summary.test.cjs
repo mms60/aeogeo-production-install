@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const {MONTHLY_QUESTIONS,monthRange,buildMonthlySummary}=require('../netlify/functions/lib/monthly-summary');
-const {createMonthlySummariesHandler}=require('../netlify/functions/monthly-summaries');
+const {createMonthlySummariesHandler,isTestDeployment}=require('../netlify/functions/monthly-summaries');
 const {postOwnerNotice}=require('../netlify/functions/lib/owner-notice');
 
 const owner='11111111-1111-4111-8111-111111111111';
@@ -17,6 +17,22 @@ test('monthRange covers the previous UTC calendar month',()=>{
   assert.equal(range.end,'2026-11-30');
   assert.equal(range.startIso,'2026-11-01T00:00:00.000Z');
   assert.equal(range.endExclusiveIso,'2026-12-01T00:00:00.000Z');
+});
+
+test('test deployment detection trusts the runtime test origin, never production',()=>{
+  assert.equal(isTestDeployment({
+    PUBLIC_SITE_URL:'https://aeo-test.netlify.app',
+    URL:'https://aeogeosearch.com'
+  }),true);
+  assert.equal(isTestDeployment({URL:'https://deploy-preview-12--aeo-test.netlify.app'}),true);
+  for(const origin of [
+    'https://aeogeosearch.com',
+    'https://www.aeogeosearch.com',
+    'https://aeogeosearch.com.',
+    'https://aeogeosearch-site.netlify.app'
+  ]) assert.equal(isTestDeployment({PUBLIC_SITE_URL:origin}),false,origin);
+  assert.equal(isTestDeployment({URL:'https://aeogeosearch.com'}),false);
+  assert.equal(isTestDeployment({}),false,'missing origin keeps production delivery');
 });
 
 test('technical health counts come from the period\'s latest scan, not a sum',()=>{
@@ -269,6 +285,48 @@ test('notification preferences keep the summary but skip delivery',async()=>{
   assert.equal(notices.length,0);
   assert.equal(state.tables.monthly_summaries[0].state,'skipped');
   assert.equal(state.tables.monthly_summaries[0].answers.length,5);
+});
+
+test('a test-site summary is stored without posting to the production contact form',async()=>{
+  const state=baseState();
+  let emailLookups=0;
+  const {handler,notices}=handlerFor(state,{
+    env:{
+      APP_WORKSPACE_ENABLED:'true',
+      MONITORING_ENABLED:'true',
+      PUBLIC_SITE_URL:'https://aeo-test.netlify.app',
+      URL:'https://aeogeosearch.com'
+    },
+    customerEmail:async()=>{emailLookups++;return 'customer@example.com';}
+  });
+  const body=JSON.parse((await handler()).body);
+
+  assert.equal(body.generated,1);
+  assert.equal(body.sent,0);
+  assert.equal(body.skipped,1);
+  assert.equal(emailLookups,0,'test delivery stops before looking up a customer email');
+  assert.equal(notices.length,0,'no owner notice is posted');
+  assert.equal(state.tables.monthly_summaries[0].state,'skipped');
+  assert.equal(state.tables.monthly_summaries[0].answers.length,5);
+  assert.equal(state.tables.monthly_summaries[0].notice_error,null);
+});
+
+test('a production origin still posts the owner notice',async()=>{
+  const state=baseState();
+  const {handler,notices}=handlerFor(state,{
+    env:{
+      APP_WORKSPACE_ENABLED:'true',
+      MONITORING_ENABLED:'true',
+      PUBLIC_SITE_URL:'https://aeogeosearch.com'
+    }
+  });
+  const body=JSON.parse((await handler()).body);
+
+  assert.equal(body.generated,1);
+  assert.equal(body.sent,1);
+  assert.equal(body.skipped,0);
+  assert.equal(notices.length,1);
+  assert.equal(state.tables.monthly_summaries[0].state,'sent');
 });
 
 test('a failed owner notice keeps the summary and records the error',async()=>{
