@@ -60,16 +60,15 @@ function createScanHandler({
     const {rows}=decayPayload({scanId:scan.id,websiteId:scan.website_id,pages:decayPages,today:now()});
     if(rows.length)await db('scan_decay',{method:'POST',body:rows});
 
-    // The URL is required, not just the fingerprint: a finding may only be
-    // resolved when this crawl actually fetched that page.
-    const previousRows=previousScanId
-      ?(await db('scan_decay?scan_id=eq.'+previousScanId+'&select=fingerprint,url'))
-      :[];
-    const issues=await db('issues?website_id=eq.'+encodeURIComponent(scan.website_id)+'&select=id,issue_key,status');
+    // Completion is driven by the open decay issues, not the previous scan's
+    // rows: an earlier scan may never have crawled an issue's page. The URL is
+    // required, not just the fingerprint, so a finding is only resolved when
+    // this crawl actually fetched that page.
+    const issues=await db('issues?website_id=eq.'+encodeURIComponent(scan.website_id)
+      +'&select=id,issue_key,status,page_url,recommended_tool');
     const plan=issuePlan({
       websiteId:scan.website_id,
       rows,
-      previous:previousRows,
       issues,
       scannedUrls:decayPages.map(page=>page.url),
       nowIso:at
