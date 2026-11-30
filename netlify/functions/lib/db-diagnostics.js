@@ -1,6 +1,10 @@
 'use strict';
 // Private error-log metadata only. Never return keys, claims, messages, details or hashes.
-const EXPECTED_URL='https://ftwohoenimegsmtliqgz.supabase.co';
+const DEFAULT_EXPECTED_URL='https://ftwohoenimegsmtliqgz.supabase.co';
+// A test deployment records its own project, so the diagnostic compares against
+// the configured database instead of always reporting a mismatch.
+function expectedProjectUrl(){const url=typeof process.env.SUPABASE_URL==='string'?process.env.SUPABASE_URL.trim().replace(/\/$/,''):'';return /^https:\/\/[^/?#]+$/.test(url)?url:DEFAULT_EXPECTED_URL;}
+function expectedProjectRef(){try{return new URL(expectedProjectUrl()).hostname.split('.')[0];}catch{return 'ftwohoenimegsmtliqgz';}}
 function classifyResponse(text,status){
  let body;try{body=JSON.parse(String(text).slice(0,16384));}catch{return{reason:'non_json_upstream_error',upstreamCode:'not_available'};}
  const rawCode=typeof body?.code==='string'?body.code:'';
@@ -31,7 +35,7 @@ function credentialMetadata(key){
   try{
    const claim=JSON.parse(Buffer.from(text.split('.')[1]||'','base64url').toString('utf8'));
    result.legacyRole=['service_role','anon','authenticated'].includes(claim.role)?claim.role:'other';
-   if(typeof claim.ref==='string')result.legacyProject=claim.ref==='ftwohoenimegsmtliqgz'?'matches':'differs';
+   if(typeof claim.ref==='string')result.legacyProject=claim.ref===expectedProjectRef()?'matches':'differs';
    if(typeof claim.exp==='number')result.legacyExpired=claim.exp*1000<=Date.now()?'yes':'no';
   }catch{}
  }
@@ -40,7 +44,7 @@ function credentialMetadata(key){
 function databaseDiagnostic({key,url,text,status,context,headers={}}){
  try{
   const override=Object.keys(headers).some(k=>['authorization','apikey'].includes(k.toLowerCase()));
-  return{revision:'db-diagnostic-v1',...classifyResponse(text,status),...credentialMetadata(key),databaseProjectMatches:String(url).replace(/\/$/,'')===EXPECTED_URL,
+  return{revision:'db-diagnostic-v1',...classifyResponse(text,status),...credentialMetadata(key),databaseProjectMatches:String(url).replace(/\/$/,'')===expectedProjectUrl(),
    authorizationHeaderMode:override?'caller_override':String(key).startsWith('sb_secret_')?'apikey_only':'apikey_and_bearer',
    deploymentContext:['production','deploy-preview','branch-deploy','dev'].includes(context)?context:'not_provided'};
  }catch{return{revision:'db-diagnostic-v1',reason:'diagnostic_unavailable'};}

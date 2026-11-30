@@ -8,6 +8,9 @@ node_modules/
 /*.png
 /artifacts/local/
 
+# Generated schema bundle for a separate test Supabase project.
+test-build/
+
 # Python bytecode from local build scripts.
 __pycache__/
 *.py[cod]

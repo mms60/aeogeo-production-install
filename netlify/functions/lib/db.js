@@ -18,14 +18,18 @@ async function db(path, {method='GET', body, headers={}}={}) {
 }
 // The browser and server verify website sessions against the same PUBLIC key.
 // This is not the private key used for database administration.
-const AUTH_PUBLIC_KEY='sb_publishable_0T08Pe4A0ZvoHD5CXrd1iA_BvUyVxAO';
+const DEFAULT_AUTH_PUBLIC_KEY='sb_publishable_0T08Pe4A0ZvoHD5CXrd1iA_BvUyVxAO';
+// The public key must belong to the same project as SUPABASE_URL, so a separate
+// test project can verify its own sessions without editing code. Public values
+// only; the service-role key never reaches the browser.
+function authPublicKey(){const key=(process.env.SUPABASE_PUBLISHABLE_KEY||process.env.SUPABASE_ANON_KEY||'').trim();return key||DEFAULT_AUTH_PUBLIC_KEY;}
 const serviceError=(code,message)=>Object.assign(new Error(message),{status:503,code});
 async function user(event) {
  const {url}=config();
  const token=(event.headers?.authorization||event.headers?.Authorization||'').match(/^Bearer (.+)$/i)?.[1];
  if (!token) throw Object.assign(new Error('Please sign in.'), {status:401,code:'sign_in_required'});
  let r;
- try{r=await fetch(url+'/auth/v1/user',{headers:{apikey:AUTH_PUBLIC_KEY,Authorization:'Bearer '+token},signal:AbortSignal.timeout(10000)});}
+ try{r=await fetch(url+'/auth/v1/user',{headers:{apikey:authPublicKey(),Authorization:'Bearer '+token},signal:AbortSignal.timeout(10000)});}
  catch{throw serviceError('auth_connection_unavailable','The website sign-in service could not be reached. Please retry. This does not mean your session has ended.');}
  if(!r.ok){
   let details={};try{details=await r.json();}catch{}
