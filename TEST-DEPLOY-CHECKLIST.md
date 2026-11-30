@@ -12,7 +12,7 @@ plus the test-project plumbing added in this branch.
 - `npm run build:site` runs `scripts/apply-test-supabase-config.cjs` before the usual
   `ci:site` checks. With `TEST_DEPLOY=1` and the test project's public values it repoints
   the browser assets; without them it changes nothing, so the live build is identical.
-- `npm run test:schema` writes `test-build/test-schema.sql`: migrations `01`–`24` in order,
+- `npm run test:schema` writes `test-build/test-schema.sql`: migrations `01`–`27` in order,
   ready to paste into the test project once.
 
 ## 1. Supabase (new project)
@@ -22,8 +22,8 @@ plus the test-project plumbing added in this branch.
 - [ ] Copy from Project Settings → API: the **service role** key (server only) and the
       **publishable/anon** key (public).
 - [ ] Run `npm run test:schema`, open the test project's SQL editor and run
-      `test-build/test-schema.sql` once. It ends with migration 24, so the reconciliation
-      behaviour is present from the start.
+      `test-build/test-schema.sql` once. It ends with migration 27, so the reconciliation
+      and monitoring schema are present from the start.
 - [ ] Authentication → Providers → Email: enable it, and turn **off** "Confirm email" or
       create the user pre-confirmed below.
 - [ ] Create one test user (email + password). Use a fresh address: it lives only in the
@@ -87,7 +87,9 @@ on conflict (user_id) do update
 
 - [ ] Do **not** set `LIVE_PAYMENTS_ENABLED`, `BILLING_ENABLED`, `BILLING_REVIEW_COMPLETE`
       or `PLAN_LIMITS_APPROVED` to `true`. Sandbox checkout requires them to stay closed.
-- [ ] `STRIPE_PRICE_*` variables are optional: checkout falls back to the lookup keys.
+- [ ] `STRIPE_PRICE_*` variables are **required**: set all six to the six test price IDs.
+      `create-checkout` readiness validates amount, currency, interval and mode before
+      Stripe is called; lookup-key fallback happens only after readiness.
 
 ## 4. Verify on the test site
 
