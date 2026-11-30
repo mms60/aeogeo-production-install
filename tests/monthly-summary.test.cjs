@@ -38,6 +38,18 @@ test('technical health counts come from the period\'s latest scan, not a sum',()
   assert.match(summary.answers[0].answer,/Technical health checks flagged 1 issue on 1 page\./);
 });
 
+test('page changes come from the latest scan\'s recorded comparison',()=>{
+  const summary=buildMonthlySummary({
+    website:{id:websiteId,url:'https://sample.example/'},
+    scans:[scan(scanOne,'2026-11-05T10:00:00Z'),scan(scanTwo,'2026-11-19T10:00:00Z')],
+    changes:{status:'changed',added:2,updated:1,removed:3,unchanged:4},
+    periodStart:'2026-11-01',
+    periodEnd:'2026-11-30'
+  });
+  assert.deepEqual(summary.counts.changes,{status:'changed',added:2,updated:1,removed:3,unchanged:4});
+  assert.match(summary.answers[0].answer,/latest page comparison found 2 added pages, 1 updated page and 3 removed pages\./);
+});
+
 test('builds five answers from new, resolved and recurring comparisons',()=>{
   const summary=buildMonthlySummary({
     website:{id:websiteId,url:'https://sample.example/'},
@@ -57,7 +69,7 @@ test('builds five answers from new, resolved and recurring comparisons',()=>{
 
   assert.equal(summary.answers.length,5);
   assert.deepEqual(summary.answers.map(answer=>answer.key),MONTHLY_QUESTIONS.map(question=>question.key));
-  assert.deepEqual(summary.counts,{changed:3,new:1,resolved:1,recurring:1,open:2,highPriority:1,decay:{findings:0,pagesAffected:0,stale:0,decayed:0,watch:0},health:{issues:0,pages:0,pagesAffected:0,high:0,review:0,byCode:{}}});
+  assert.deepEqual(summary.counts,{changed:3,new:1,resolved:1,recurring:1,open:2,highPriority:1,decay:{findings:0,pagesAffected:0,stale:0,decayed:0,watch:0},health:{issues:0,pages:0,pagesAffected:0,high:0,review:0,byCode:{}},changes:{status:'unknown',added:0,updated:0,removed:0,unchanged:0}});
   assert.match(summary.answers[0].answer,/2 completed scans compared 3 findings: 1 new, 1 resolved and 2 still open\./);
   assert.match(summary.answers[1].answer,/Missing schema/);
   assert.match(summary.answers[2].answer,/Broken canonical/);
@@ -176,7 +188,8 @@ function baseState(overrides={}){
         {scan_id:scanTwo,url:'https://sample.example/pricing',band:'decayed',severity:'medium'}
       ],
       notification_prefs:overrides.notification_prefs||[],
-      monthly_summaries:overrides.monthly_summaries||[]
+      monthly_summaries:overrides.monthly_summaries||[],
+      activity:overrides.activity||[]
     }
   };
 }
@@ -219,6 +232,20 @@ test('stores one summary per website and sends it through the owner notice',asyn
   assert.equal(second.generated,0);
   assert.equal(second.skipped,1);
   assert.equal(notices.length,1,'an already sent month is not emailed twice');
+});
+
+test('the stored summary and notice include page change counts for the latest scan',async()=>{
+  const state=baseState();
+  state.tables.activity.push(
+    {website_id:websiteId,event_type:'scan_page_changes',payload:{scanId:scanOne,added:9,updated:9,removed:9,unchanged:0},created_at:'2026-11-05T11:00:00Z'},
+    {website_id:websiteId,event_type:'scan_page_changes',payload:{scanId:scanTwo,added:2,updated:1,removed:1,unchanged:5,complete:true},created_at:'2026-11-19T11:00:00Z'}
+  );
+  const {handler,notices}=handlerFor(state);
+  await handler();
+
+  const summary=state.tables.monthly_summaries[0];
+  assert.deepEqual(summary.counts.changes,{status:'changed',added:2,updated:1,removed:1,unchanged:5});
+  assert.match(notices[0].message,/2 added pages, 1 updated page and 1 removed page/);
 });
 
 test('the stored summary and the notice include content decay counts',async()=>{

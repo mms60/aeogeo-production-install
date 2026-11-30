@@ -84,7 +84,7 @@ function fakeDb(state){
    state.activity.unshift(row);return [row];
   }
   if(table==='activity'){
-   return state.activity.filter(row=>matches(row,params,['website_id']));
+   return state.activity.filter(row=>matches(row,params,['website_id','event_type']));
   }
   if(table==='scans'){
    const rows=state.scans.filter(row=>matches(row,params,['website_id','id','status']));
@@ -211,6 +211,30 @@ test('dashboard shows technical health from each website\'s latest completed sca
  const quiet=body.websites.find(w=>w.id===quietWebsiteId);
  assert.equal(quiet.health.status,'unknown');
  assert.equal(quiet.health.label,'No technical health scan yet');
+});
+
+test('dashboard surfaces the latest scan\'s added, updated and removed pages',async()=>{
+ const state=fixture();
+ const lastScan='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+ const olderScan='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+ const quietWebsiteId='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+ state.websites.push({id:quietWebsiteId,owner_id:owner,name:'Quiet site',url:'https://quiet.example/',url_host:'quiet.example',created_at:'2026-01-02T00:00:00Z',updated_at:'2026-01-02T00:00:00Z'});
+ state.scans.push(
+  {id:olderScan,website_id:websiteId,status:'done',finished_at:'2026-01-04T00:00:00Z'},
+  {id:lastScan,website_id:websiteId,status:'done',finished_at:'2026-01-10T00:00:00Z'}
+ );
+ state.activity.push(
+  {id:'changes-old',website_id:websiteId,actor:'scan',event_type:'scan_page_changes',payload:{scanId:olderScan,added:9,updated:9,removed:9,unchanged:0,complete:true},created_at:'2026-01-04T00:01:00Z'},
+  {id:'changes-new',website_id:websiteId,actor:'scan',event_type:'scan_page_changes',payload:{scanId:lastScan,added:2,updated:1,removed:1,unchanged:3,complete:true},created_at:'2026-01-10T00:01:00Z'}
+ );
+ const handler=createWorkspaceHandler({db:fakeDb(state),user,env:{APP_WORKSPACE_ENABLED:'true'}});
+ const response=await handler(event('dashboard'));
+ assert.equal(response.statusCode,200);
+ const body=JSON.parse(response.body);
+ const site=body.websites.find(w=>w.id===websiteId);
+ assert.deepEqual(site.changes,{status:'changed',label:'2 added, 1 updated, 1 removed',scannedAt:'2026-01-10T00:00:00Z',added:2,updated:1,removed:1,unchanged:3,complete:true});
+ const quiet=body.websites.find(w=>w.id===quietWebsiteId);
+ assert.equal(quiet.changes.status,'unknown','a site with no scan has no comparison');
 });
 
 test('dashboard still renders when the decay table is not migrated yet',async()=>{

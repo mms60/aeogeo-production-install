@@ -132,11 +132,51 @@ function changePlan({current = [], previous = [], complete = false, previousComp
   };
 }
 
+// The dashboard and monthly summary read the counts the runner already logged
+// as a `scan_page_changes` activity row, not a new table or a second diff. Only
+// the latest completed scan's own event is shown: an older comparison must not
+// be presented as the current state, and a latest scan that never ran the pass
+// reads as "not compared" rather than as zero changes.
+function changeSummary({ scan = null, event = null } = {}) {
+  const payload = event && event.payload && typeof event.payload === 'object' ? event.payload : null;
+  if (!scan || !payload || String(payload.scanId || '') !== String(scan.id || '')) {
+    return {
+      status: 'unknown',
+      label: 'No page comparison in the latest scan',
+      scannedAt: null,
+      added: 0,
+      updated: 0,
+      removed: 0,
+      unchanged: 0,
+      complete: false
+    };
+  }
+  const count = value => Math.max(0, Math.floor(Number(value) || 0));
+  const added = count(payload.added);
+  const updated = count(payload.updated);
+  const removed = count(payload.removed);
+  const unchanged = count(payload.unchanged);
+  const changed = added + updated + removed;
+  return {
+    status: changed > 0 ? 'changed' : 'unchanged',
+    label: changed > 0
+      ? added + ' added, ' + updated + ' updated, ' + removed + ' removed'
+      : 'No page changes in the latest scan',
+    scannedAt: scan.finished_at || event.created_at || null,
+    added,
+    updated,
+    removed,
+    unchanged,
+    complete: payload.complete !== false
+  };
+}
+
 module.exports = {
   MAX_PAGE_ROWS,
   MAX_URL_BYTES,
   normalizeUrl,
   dedupeSnapshots,
   snapshotFor,
-  changePlan
+  changePlan,
+  changeSummary
 };

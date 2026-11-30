@@ -9,6 +9,7 @@
 // notification_prefs can stop delivery without losing the summary.
 const {db: defaultDb, reply} = require('./lib/db');
 const {buildMonthlySummary, monthRange} = require('./lib/monthly-summary');
+const {changeSummary} = require('./lib/page-changes');
 const {lookupCustomerEmail, postOwnerNotice} = require('./lib/owner-notice');
 
 const WEBSITES_PER_ACCOUNT = 50;
@@ -123,6 +124,18 @@ function createMonthlySummariesHandler({
           } catch (error) {
             console.warn('Monthly summary could not read technical health', website.id, error.message);
           }
+          // Page-change counts are the scan_page_changes activity row the runner
+          // already logged. Only the latest scan's own row counts for this month.
+          let changes = null;
+          try {
+            const events = await db('activity?website_id=eq.' + encodeURIComponent(website.id)
+              + '&event_type=eq.scan_page_changes&select=payload,created_at&order=created_at.desc&limit=50');
+            const event = (events || []).find(entry =>
+              String(entry?.payload?.scanId || '') === String(latestScan.id));
+            changes = changeSummary({scan: latestScan, event: event || null});
+          } catch (error) {
+            console.warn('Monthly summary could not read page changes', website.id, error.message);
+          }
 
           const summary = buildMonthlySummary({
             website,
@@ -131,6 +144,7 @@ function createMonthlySummariesHandler({
             results,
             decay,
             health,
+            changes,
             periodStart: range.start,
             periodEnd: range.end
           });

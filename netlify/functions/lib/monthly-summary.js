@@ -111,6 +111,7 @@ function buildMonthlySummary({
   results = [],
   decay = [],
   health = [],
+  changes = null,
   periodStart = null,
   periodEnd = null
 } = {}) {
@@ -163,13 +164,31 @@ function buildMonthlySummary({
       + plural(decayCounts.pagesAffected, 'page') + ' (' + plural(decayCounts.stale, 'stale finding')
       + ', ' + plural(decayCounts.decayed, 'decaying finding') + ' and '
       + plural(decayCounts.watch, 'review note') + ').';
+  const changeCounts = changes && changes.status && changes.status !== 'unknown'
+    ? {
+        status: changes.status,
+        added: changes.added || 0,
+        updated: changes.updated || 0,
+        removed: changes.removed || 0,
+        unchanged: changes.unchanged || 0
+      }
+    : {status: 'unknown', added: 0, updated: 0, removed: 0, unchanged: 0};
+  const changedPages = changeCounts.added + changeCounts.updated + changeCounts.removed;
+  const changeClause = usableScans.length === 0 || changeCounts.status === 'unknown'
+    ? ''
+    : changedPages === 0
+      ? ' The latest page comparison found no added, updated or removed pages.'
+      : ' The latest page comparison found ' + plural(changeCounts.added, 'added page')
+        + ', ' + plural(changeCounts.updated, 'updated page') + ' and '
+        + plural(changeCounts.removed, 'removed page') + '.';
+
   const healthClause = usableScans.length === 0
     ? ''
     : healthCounts.issues === 0
       ? ' The latest scan found no technical health issues.'
       : ' Technical health checks flagged ' + plural(healthCounts.issues, 'issue') + ' on '
         + plural(healthCounts.pagesAffected, 'page') + '.';
-  const changedWithDecay = usableScans.length === 0 ? changedAnswer : changedAnswer + decayClause + healthClause;
+  const changedWithDecay = usableScans.length === 0 ? changedAnswer : changedAnswer + decayClause + healthClause + changeClause;
 
   const improvedAnswer = totals.resolved.length === 0
     ? 'No findings were resolved in this period.'
@@ -222,7 +241,8 @@ function buildMonthlySummary({
       open: totals.open.length,
       highPriority: highPriority.length,
       decay: decayCounts,
-      health: healthCounts
+      health: healthCounts,
+      changes: changeCounts
     },
     answers
   };

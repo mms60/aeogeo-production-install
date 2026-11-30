@@ -5,7 +5,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {MAX_PAGE_ROWS, MAX_URL_BYTES, normalizeUrl, dedupeSnapshots, snapshotFor, changePlan} = require('../netlify/functions/lib/page-changes');
+const {MAX_PAGE_ROWS, MAX_URL_BYTES, normalizeUrl, dedupeSnapshots, snapshotFor, changePlan, changeSummary} = require('../netlify/functions/lib/page-changes');
 
 const page = (url, html) => snapshotFor({url, html});
 const body = (text, title = 'Service page') => '<html><head><title>' + title + '</title></head><body><p>' + text + '</p></body></html>';
@@ -85,6 +85,39 @@ test('a title is capped by code points and never ends in a lone surrogate', () =
     return code >= 0xD800 && code <= 0xDFFF;
   }), 'no lone surrogate can reach the insert');
   assert.doesNotThrow(() => JSON.parse(JSON.stringify(emojiPage.title)));
+});
+
+test('the recorded scan_page_changes row becomes the surface counts', () => {
+  const scan = { id: 'scan-2', finished_at: '2026-11-30T00:00:00Z' };
+  const event = {
+    created_at: '2026-11-30T00:01:00Z',
+    payload: { scanId: 'scan-2', added: 2, updated: 3, removed: 1, unchanged: 9, complete: true }
+  };
+  const summary = changeSummary({ scan, event });
+  assert.deepEqual(summary, {
+    status: 'changed',
+    label: '2 added, 3 updated, 1 removed',
+    scannedAt: '2026-11-30T00:00:00Z',
+    added: 2,
+    updated: 3,
+    removed: 1,
+    unchanged: 9,
+    complete: true
+  });
+
+  const none = changeSummary({ scan, event: { payload: { scanId: 'scan-2', added: 0, updated: 0, removed: 0 } } });
+  assert.equal(none.status, 'unchanged');
+  assert.equal(none.label, 'No page changes in the latest scan');
+});
+
+test('an older scan\'s page-change event is not shown as the current state', () => {
+  const scan = { id: 'scan-2' };
+  const older = { payload: { scanId: 'scan-1', added: 5, updated: 0, removed: 0 } };
+  const summary = changeSummary({ scan, event: older });
+  assert.equal(summary.status, 'unknown');
+  assert.equal(summary.added, 0);
+  assert.equal(changeSummary({ scan, event: null }).status, 'unknown');
+  assert.equal(changeSummary().status, 'unknown');
 });
 
 test('snapshots are deduped by normalized URL, last one winning', () => {

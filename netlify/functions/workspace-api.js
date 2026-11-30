@@ -3,6 +3,7 @@ const {db:defaultDb,user:defaultUser,reply,UUID,signature}=require('./lib/db');
 const {workspaceEnabled,toolFor,canTransition,ISSUE_STATUSES}=require('./lib/workspace');
 const {contentFreshness}=require('./lib/decay-monitor');
 const {technicalHealth}=require('./lib/technical-health');
+const {changeSummary}=require('./lib/page-changes');
 
 const OPEN_STATUSES=new Set(['new','in_progress','needs_rechecking','reopened']);
 const COMPLETED_STATUSES=new Set(['completed','resolved']);
@@ -77,6 +78,35 @@ async function healthByWebsite(database,scans){
   return result;
 }
 
+// Page changes are already logged by the runner as a scan_page_changes activity
+// row. Read the recent ones for these websites and keep each site's latest
+// event, which is only shown when it belongs to that site's latest completed
+// scan.
+async function changesByWebsite(database,ids,scans){
+  const latest=new Map();
+  for(const scan of scans||[]){
+    if(scan?.website_id&&!latest.has(scan.website_id))latest.set(scan.website_id,scan);
+  }
+  if(!latest.size)return new Map();
+  const events=await database('activity?website_id=in.('+ids+')'
+    +'&event_type=eq.scan_page_changes&select=website_id,payload,created_at&order=created_at.desc&limit=200');
+  const byWebsite=new Map();
+  for(const event of events||[]){
+    if(!event?.website_id)continue;
+    if(!byWebsite.has(event.website_id))byWebsite.set(event.website_id,[]);
+    byWebsite.get(event.website_id).push(event);
+  }
+  const result=new Map();
+  for(const [websiteId,scan] of latest){
+    // Pick the event that belongs to this scan. Row order alone is not trusted:
+    // an older comparison must never be presented as the latest scan's state.
+    const event=(byWebsite.get(websiteId)||[])
+      .find(entry=>String(entry?.payload?.scanId||'')===String(scan.id))||null;
+    result.set(websiteId,changeSummary({scan,event}));
+  }
+  return result;
+}
+
 async function dashboardData(database,userId){
   await importWorkspace(database,userId);
   const websites=await database(ownerPath('websites',userId,'&select=id,name,url,url_host,created_at,updated_at&order=created_at.asc'));
@@ -92,6 +122,7 @@ async function dashboardData(database,userId){
   ]);
   const freshness=await freshnessByWebsite(database,scans);
   const health=await healthByWebsite(database,scans);
+  const changes=await changesByWebsite(database,ids,scans);
   const latest=new Map();
   for(const audit of audits){if(!latest.has(audit.website_id))latest.set(audit.website_id,audit);}
   const byWebsite=new Map(websites.map(w=>[w.id,[]]));
@@ -111,7 +142,8 @@ async function dashboardData(database,userId){
         total:list.length
       },
       freshness:freshness.get(w.id)||contentFreshness(),
-      health:health.get(w.id)||technicalHealth()
+      health:health.get(w.id)||technicalHealth(),
+      changes:changes.get(w.id)||changeSummary()
     };
   });
   const openIssues=issues.filter(i=>OPEN_STATUSES.has(i.status));
