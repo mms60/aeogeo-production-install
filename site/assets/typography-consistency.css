@@ -228,3 +228,91 @@ html body :is(main,.card,.wrap,.page-wrap) dl.hr-metrics dd{
   line-height:1.55!important;
   padding-block:.75rem!important;
 }
+
+/* CTA buttons: one button on every page.
+   The plan cards, the hero rows, the geo-audit .btn and the old pill CTAs all
+   render the same solid royal bar: 12px corners, 15px Sora semibold, 48px tall,
+   white centred label with the arrow that is already in the markup. */
+html body :is(a,button):is(
+  .btn-primary,.btn,.choose-plan,.route-button,.session-sign-in,
+  [class~="bg-royal-500"]
+):not(.btn-secondary):not(.secondary):not(.ghost):not(.tab-btn):not(.small):not(.outlinebtn):not([aria-label]):not([class~="bg-white"]){
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:8px!important;
+  min-height:48px!important;
+  padding:13px 24px!important;
+  border:0!important;
+  border-radius:12px!important;
+  background-color:#2b4fc0!important;
+  background-image:none!important;
+  color:#fff!important;
+  font-family:var(--type-display)!important;
+  font-size:15px!important;
+  line-height:1.3!important;
+  font-weight:600!important;
+  letter-spacing:0!important;
+  text-transform:none!important;
+  text-align:center!important;
+  text-decoration:none!important;
+  box-shadow:none!important;
+}
+html body :is(a,button):is(
+  .btn-primary,.btn,.choose-plan,.route-button,.session-sign-in,
+  [class~="bg-royal-500"]
+):not(.btn-secondary):not(.secondary):not(.ghost):not(.tab-btn):not(.small):not(.outlinebtn):not([aria-label]):not([class~="bg-white"]):hover{
+  background-color:#3768ed!important;
+}
+html body :is(a,button):is(
+  .btn-primary,.btn,.choose-plan,.route-button,.session-sign-in,
+  [class~="bg-royal-500"]
+):not(.btn-secondary):not(.secondary):not(.ghost):not(.tab-btn):not(.small):not(.outlinebtn):not([aria-label]):not([class~="bg-white"]):focus-visible{
+  outline:3px solid #c1d8ff!important;
+  outline-offset:3px!important;
+}
+/* Plan cards: the CTA spans the card, as in the reference card. */
+html body #geo-pricing-rewrite article>:is(a.btn-primary,a.btn),
+html body .price-card>:is(a.btn-primary,a.btn),
+html body .pricing-grid>:is(a.btn-primary,a.btn){width:100%!important}
+
+/* Secondary CTAs keep the outline treatment, but share the corners, height and label size. */
+html body :is(a,button):is(.btn-secondary,.btn.secondary,[class~="border-royal-400/40"]):not(.tab-btn){
+  min-height:48px!important;
+  padding:13px 24px!important;
+  border-radius:12px!important;
+  font-family:var(--type-display)!important;
+  font-size:15px!important;
+  line-height:1.3!important;
+  font-weight:600!important;
+}
+
+/* A white "primary" next to a blue one is the second action on that row: same
+   size and corners, outline treatment (the screenshot's blue bar is the primary). */
+html body :is(a,button):is(.btn-primary,.btn)[class~="bg-white"]{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:8px!important;
+  min-height:48px!important;
+  padding:13px 24px!important;
+  border:1px solid #6ea8ff80!important;
+  border-radius:12px!important;
+  background-color:transparent!important;
+  background-image:none!important;
+  color:#e8eeff!important;
+  font-family:var(--type-display)!important;
+  font-size:15px!important;
+  line-height:1.3!important;
+  font-weight:600!important;
+  letter-spacing:0!important;
+  text-transform:none!important;
+  text-align:center!important;
+  text-decoration:none!important;
+  box-shadow:none!important;
+}
+html body :is(a,button):is(.btn-primary,.btn)[class~="bg-white"]:hover{
+  background-color:#4f7df91f!important;
+  border-color:#6ea8ffb3!important;
+  color:#fff!important;
+}
