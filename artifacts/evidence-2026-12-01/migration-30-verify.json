@@ -1,0 +1,104 @@
+{
+  "startedAt": "2026-12-01T16:35:09.091Z",
+  "stages": {
+    "firstApply": {
+      "ok": true,
+      "ms": 31
+    },
+    "inventoryAfterFirstApply": {
+      "tables": {
+        "geo_competitor_checkouts": {
+          "rls": true,
+          "columns": 13,
+          "indexes": 5,
+          "constraints": 7,
+          "anonRead": false,
+          "authenticatedRead": false,
+          "serviceWrite": true
+        },
+        "geo_competitor_entitlements": {
+          "rls": true,
+          "columns": 21,
+          "indexes": 6,
+          "constraints": 9,
+          "anonRead": false,
+          "authenticatedRead": false,
+          "serviceWrite": true
+        },
+        "geo_competitor_reports": {
+          "rls": true,
+          "columns": 16,
+          "indexes": 5,
+          "constraints": 7,
+          "anonRead": false,
+          "authenticatedRead": false,
+          "serviceWrite": true
+        },
+        "geo_competitor_webhook_events": {
+          "rls": true,
+          "columns": 3,
+          "indexes": 1,
+          "constraints": 1,
+          "anonRead": false,
+          "authenticatedRead": false,
+          "serviceWrite": true
+        }
+      },
+      "functions": [
+        {
+          "name": "geo_competitor_finish_report",
+          "args": "p_report uuid, p_data jsonb, p_pages integer, p_error text",
+          "result": "void",
+          "securityDefiner": true
+        },
+        {
+          "name": "geo_competitor_record_entitlement",
+          "args": "p_user uuid, p_plan text, p_price_id text, p_livemode boolean, p_amount integer, p_session_id text, p_customer_id text, p_subscription_id text, p_reference text, p_intent text, p_charge text, p_cancel_end boolean, p_start timestamp with time zone, p_end timestamp with time zone",
+          "result": "geo_competitor_entitlements",
+          "securityDefiner": true
+        },
+        {
+          "name": "geo_competitor_reserve_report",
+          "args": "p_user uuid, p_request uuid, p_url text, p_domain text, p_competitors text[], p_livemode boolean",
+          "result": "jsonb",
+          "securityDefiner": true
+        },
+        {
+          "name": "geo_competitor_set_hold",
+          "args": "p_charge text, p_subscription text, p_hold boolean",
+          "result": "void",
+          "securityDefiner": true
+        }
+      ],
+      "competitorFunctions": 4
+    },
+    "seededRows": {
+      "entitlements": 1,
+      "reports": 1,
+      "events": 1
+    },
+    "secondApply": {
+      "ok": true,
+      "ms": 11,
+      "inventoryIdentical": true,
+      "rowsPreserved": true
+    },
+    "revert": {
+      "dependencyRows": [
+        {
+          "child": "geo_competitor_reports",
+          "parent": "geo_competitor_entitlements"
+        }
+      ],
+      "tablesGone": true,
+      "functionsGone": true,
+      "unrelatedObjectsIntact": true
+    },
+    "reapply": {
+      "ok": true,
+      "inventoryIdentical": true
+    }
+  },
+  "finishedAt": "2026-12-01T16:35:11.603Z",
+  "result": "pass"
+}
