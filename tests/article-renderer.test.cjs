@@ -22,6 +22,7 @@ const ROOT = path.resolve(__dirname, '..');
 const SITE = path.join(ROOT, 'site');
 const APP = fs.readFileSync(path.join(SITE, 'assets', 'app.js'), 'utf8');
 const LEARN = fs.readFileSync(path.join(SITE, 'learn.html'), 'utf8');
+const RESOURCES = fs.readFileSync(path.join(SITE, 'resources.html'), 'utf8');
 
 function extractArray(source, marker) {
   const at = source.indexOf(marker);
@@ -408,29 +409,31 @@ test('each prerendered article page mirrors the bundle article', () => {
   assert.deepEqual(problems, [], `Prerendered article drift:\n${problems.join('\n')}`);
 });
 
-test('the Learn page links every bundle article and only real resource pages', () => {
+test('the Learn and Resources pages link every bundle article and only real resource pages', () => {
   // Standalone guides are prerendered under site/resources/<anchor>/ without a
-  // record in the client bundle, so a Learn card may point at either kind.
+  // record in the client bundle, so a hub card may point at either kind. The
+  // two hubs split the library, so an article needs a card on one of them.
   const PRERENDERED = new Set(
     fs.readdirSync(path.join(SITE, 'resources'), { withFileTypes: true })
       .filter(entry => entry.isDirectory() && fs.existsSync(path.join(SITE, 'resources', entry.name, 'index.html')))
       .map(entry => entry.name)
   );
   const linked = new Set(
-    [...LEARN.matchAll(/href=\/resources\/([a-z0-9-]+)\//g)].map(match => match[1])
+    [...LEARN.matchAll(/href=\/resources\/([a-z0-9-]+)\//g),
+    ...RESOURCES.matchAll(/href=\/resources\/([a-z0-9-]+)\//g)].map(match => match[1])
   );
   const problems = [];
 
   for (const article of ARTICLES) {
-    if (!linked.has(article.anchor)) problems.push(`${article.anchor}: no Learn card link`);
+    if (!linked.has(article.anchor)) problems.push(`${article.anchor}: no Learn or Resources card link`);
   }
   for (const anchor of linked) {
     if (!ARTICLES.some(article => article.anchor === anchor) && !PRERENDERED.has(anchor)) {
-      problems.push(`${anchor}: Learn card points at a resource page that does not exist`);
+      problems.push(`${anchor}: a hub card points at a resource page that does not exist`);
     }
   }
 
-  assert.deepEqual(problems, [], `Learn page drift:\n${problems.join('\n')}`);
+  assert.deepEqual(problems, [], `Hub page drift:\n${problems.join('\n')}`);
 });
 
 test('every bundle article has a client route with record driven SEO', () => {

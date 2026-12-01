@@ -25,8 +25,8 @@ Our pricing page is the source of truth: 12 service options in six categories, p
 - [Free AI Visibility Snapshot](https://aeogeosearch.com/visibility-tool): A self-reported website-readiness checklist with a readiness percentage based only on the visitor's four answers, not an automated scan, competitor comparison or measured AI visibility score.
 
 ## Resources
-- [Resources](https://aeogeosearch.com/resources): AIO, GEO, AEO, and SEO guides.
-- [Knowledge Library](https://aeogeosearch.com/learn)
+- [Resources](https://aeogeosearch.com/resources): Original research, platform comparisons, and business strategy for AI search visibility.
+- [Knowledge Library](https://aeogeosearch.com/learn): 19 learning guides across seven categories, from AI search foundations and content optimization to technical setup, measurement, and business implementation.
 - [Free DIY Tools](https://aeogeosearch.com/tools): Website audit, robots.txt generator, readiness checklist and content checker.
 
 ## Legal
