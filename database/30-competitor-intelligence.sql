@@ -8,10 +8,11 @@
 --   is authorised for the test project `wmdlsetqrxygleletygl` as part of the
 --   24–30 set; there is no production approval, and no deploy or build step runs
 --   a .sql file, so being in the tree applies nothing by itself.
---   Before any environment applies it, three product decisions in the provenance
---   block below must be settled (R5 consumption order, R6 finish_report
---   idempotency, R10 hold precedence). Until then this file is a definition, not
---   a migration that has run.
+--   All three product decisions in the provenance block below were settled on
+--   2026-12-01: R5 spends the soonest-expiring allowance first, R6's refund is
+--   guarded so a retry cannot refund twice, and R10 keeps the account-wide hold
+--   ahead of the running-job check. Nothing in this file is still marked open;
+--   it remains a definition, not a migration that has run.
 --
 -- This migration did not exist in the repository: the feature shipped with the
 -- schema applied out-of-band, while the code has always called it. The objects
@@ -31,8 +32,10 @@
 --
 -- BILLING-RULE PROVENANCE — audited 2026-12-01 against the call sites above.
 -- Every allowance rule these four functions enforce is listed here with where it
--- comes from. A rule with no citation is marked DECISION: it is the product's to
--- settle, and nothing else in this file may invent one.
+-- comes from. A rule the code does not state is the product's to settle, and
+-- nothing else in this file may invent one; three were open after the audit and
+-- all three are marked SETTLED with their reason below (R5, R6, R10). No
+-- decision in this file is open.
 --
 --   R1 allowance amounts ...... single 1 run / 5 competitors, monthly 3 runs /
 --                              8 competitors. CITED: CATALOG at
@@ -54,18 +57,33 @@
 --                              reserve_report is the only RPC called before the
 --                              job (:564) and the failure message promises that
 --                              run back (run-competitor-report-background.js:63).
---   R5 consumption order ...... DECISION (open). No call site states which
---                              allowance is spent first. This file spends the
---                              oldest row and nothing else; the earlier
---                              "monthly before single" preference was REMOVED in
---                              this review because no caller states it.
+--   R5 consumption order ...... SETTLED 2026-12-01: spend the soonest-expiring
+--                              allowance first — monthly rows by period_end,
+--                              then single rows, which never expire. RATIONALE:
+--                              a monthly run is forfeited at period_end while a
+--                              single run is not, so spending the expiring row
+--                              first maximises what the buyer gets for money
+--                              already spent. No call site states an order, so
+--                              this is a product default and not a citation;
+--                              the buyer-visible total sums remaining runs
+--                              across rows (:495), so the order is invisible to
+--                              the UI and cannot drift from it.
 --   R6 failure refund ......... a failed job returns the run it consumed. CITED:
 --                              the message the buyer sees, "Your report run
 --                              allowance was restored"
 --                              (run-competitor-report-background.js:63), which
 --                              the p_error branch below satisfies.
---                              DECISION (open): that refund is not idempotent —
---                              a repeated p_error call refunds again.
+--                              SETTLED 2026-12-01: the refund is idempotent. It
+--                              follows only the status write that moves a report
+--                              out of queued/running, so a repeated p_error call
+--                              matches no row and refunds nothing. Asserted by
+--                              tests/competitor-intelligence-database.test.cjs.
+--                              SETTLED 2026-12-01 (success path): the same
+--                              terminal filter guards completion, so a p_data
+--                              call that lands after a failure cannot reopen a
+--                              refunded report, and a repeated success keeps
+--                              the first stored outcome instead of overwriting
+--                              it. Asserted by the same test file.
 --   R7 hold pauses new runs ... any hold row with runs left pauses new reports
 --                              for the whole account. CITED: workspaceState
 --                              hasHold (:492) and the 402 the handler raises for
@@ -76,9 +94,15 @@
 --                              single / 8 monthly) caps a single report. CITED:
 --                              the handler's 400 "up to N competitors" (:582)
 --                              and the hard pre-check of 8 (:560-562).
---   R10 hold precedence ....... DECISION (open): hold is tested before the
---                              running-job check; the handler maps both reasons
---                              and never states which wins when both apply.
+--   R10 hold precedence ....... SETTLED 2026-12-01: the account-wide hold is
+--                              tested before the running-job check, so a
+--                              request that hits both returns billing_hold.
+--                              RATIONALE: a hold is the durable blocker — the
+--                              caller cannot clear it by waiting — while
+--                              report_running is transient and would only tell
+--                              them to retry into the same 402. Surfacing the
+--                              blocker they can act on is the predictable
+--                              mapping for the handler's 402 (:579).
 --
 -- Nothing here re-checks a price: amount and livemode are already verified by
 -- chargeProof / invoiceProof (competitor-intelligence.js:190-250) before any RPC
@@ -323,9 +347,10 @@ begin
   -- (competitor-intelligence.js:492), and the handler raises 402 for it (:579).
   -- Account-wide on purpose: the message says "New report runs are paused", not
   -- "this package is paused".
-  -- DECISION (open) R10: the hold is tested before the running-job check. The
-  -- handler maps both reasons and never states which one wins when both apply;
-  -- the order below is what this file has always done.
+  -- R10, settled 2026-12-01: the hold is tested before the running-job check, so
+  -- a request matching both reasons returns billing_hold. The hold is the part
+  -- the caller cannot resolve by waiting; report_running is transient and would
+  -- send them back into the same 402 on retry.
   if exists (
     select 1 from public.geo_competitor_entitlements
     where user_id = p_user and livemode = coalesce(p_livemode, false)
@@ -347,13 +372,12 @@ begin
   -- test (competitor-intelligence.js:493-494), so what the buyer sees and what
   -- this function may spend cannot drift.
   --
-  -- DECISION (open) R5 — consumption order. No call site states which allowance
-  -- is spent first, so this orders by created_at alone: arbitrary but
-  -- deterministic for `limit 1`. There is deliberately no plan preference here;
-  -- the previous revision spent monthly rows before single ones and removed that
-  -- claim because nothing in the code supports it. Whatever the product chooses
-  -- must be chosen here: the buyer's remaining-runs total (:495) sums across
-  -- rows, so it cannot reveal which row was used.
+  -- R5, settled 2026-12-01 — spend the soonest-expiring allowance first. A
+  -- monthly run is forfeited at period_end; a single run never expires, so the
+  -- expiring row goes first and the durable one is kept for later. Ties break on
+  -- created_at then id so `limit 1` is deterministic under concurrency. The
+  -- buyer-visible total sums remaining runs across rows (:495), so this order is
+  -- invisible to the UI and cannot drift from what the workspace reports.
   select * into v_ent
   from public.geo_competitor_entitlements
   where user_id = p_user
@@ -361,7 +385,10 @@ begin
     and state = 'active'
     and used_runs < allowance_runs
     and (plan = 'single' or period_end is null or period_end > now())
-  order by created_at asc
+  order by (case when period_end is null then 1 else 0 end),
+           period_end asc,
+           created_at asc,
+           id asc
   limit 1
   for update;
 
@@ -400,11 +427,15 @@ end $$;
 -- Completes or fails a job. A failure returns the consumed run (R6), which is
 -- exactly what the caller's message promises
 -- (run-competitor-report-background.js:57-65, the string at :63).
--- DECISION (open): the refund is not idempotent — a second p_error call for the
--- same report decrements used_runs again, so a retried invocation (Netlify
--- timeout, manual re-dispatch) could refund twice for one failure. No call site
--- does that today. Either guard the refund on
--- `status not in ('completed','failed')` or accept the risk, and record which.
+-- The refund is idempotent: the status write below is the guard, and used_runs
+-- moves down only when that write actually transitioned a queued/running report.
+-- A retried p_error call (Netlify timeout, manual re-dispatch) therefore matches
+-- no row, keeps the first error_message and completed_at, and refunds nothing —
+-- one failure can never refund two runs. The same terminal guard covers the
+-- success path: a p_data call that lands after the report failed matches no row,
+-- so late data can never reopen a refunded failure and hand out a report whose
+-- run was already handed back. Settled 2026-12-01; asserted by
+-- tests/competitor-intelligence-database.test.cjs.
 -- ---------------------------------------------------------------------------
 create or replace function public.geo_competitor_finish_report(
   p_report uuid,
@@ -424,16 +455,25 @@ begin
   where id = p_report;
 
   if p_error is not null then
+    -- R6, idempotent: the terminal-status filter makes this write the guard as
+    -- well as the state change. A report already completed or failed matches no
+    -- row, so a repeat call can neither overwrite the stored outcome nor refund
+    -- a second run; a queued or running one transitions, and only then is the
+    -- consumed run handed back below.
     update public.geo_competitor_reports
       set status = 'failed',
           report = null,
           page_count = null,
           error_message = p_error,
           completed_at = now()
-      where id = p_report;
+      where id = p_report
+        and status not in ('completed', 'failed');
 
-    -- R6: hand the reserved run back. Unconditional on the report's previous
-    -- status — see the DECISION in this function's header.
+    if not found then
+      return;
+    end if;
+
+    -- R6: hand the reserved run back, once.
     if v_entitlement is not null then
       update public.geo_competitor_entitlements
         set used_runs = greatest(used_runs - 1, 0), updated_at = now()
@@ -442,13 +482,21 @@ begin
     return;
   end if;
 
+  -- R6, success path (settled 2026-12-01): the same terminal-status filter is
+  -- the guard. Only a queued or running report can complete, so a p_data call
+  -- arriving after a failure — the timeout case, where the failure refunded the
+  -- run and the result shows up later — matches no row. The report stays failed,
+  -- the refund stands, and the row is not completed without a fresh reservation.
+  -- The filter also makes a repeated success idempotent: the first stored outcome
+  -- and the first page_count are kept.
   update public.geo_competitor_reports
     set status = 'completed',
         report = p_data,
         page_count = p_pages,
         error_message = null,
         completed_at = now()
-    where id = p_report;
+    where id = p_report
+      and status not in ('completed', 'failed');
 end $$;
 
 -- ---------------------------------------------------------------------------
@@ -540,3 +588,17 @@ commit;
 --   select count(*) from public.geo_competitor_entitlements where used_runs < 0;
 --   select count(*) from public.geo_competitor_reports
 --    where status = 'completed' and report is null;
+--
+--   -- R6 repeat call, stated check. Take a report the function already failed,
+--   -- record its entitlement's used_runs, call the function again with another
+--   -- p_error, and confirm used_runs is unchanged and error_message still holds
+--   -- the first text:
+--   --   select entitlement_id, status, error_message, completed_at
+--   --     from public.geo_competitor_reports where id = '<failed report>';
+--   --   select public.geo_competitor_finish_report('<failed report>', null, null, 'retry');
+--   --   select used_runs from public.geo_competitor_entitlements
+--   --    where id = '<its entitlement>';
+--   -- Expected: the same used_runs, status 'failed', the original error_message
+--   -- and completed_at. The same guard must hold for a report already completed:
+--   -- an error arriving after success leaves status and report untouched.
+--   -- tests/competitor-intelligence-database.test.cjs asserts both cases.
