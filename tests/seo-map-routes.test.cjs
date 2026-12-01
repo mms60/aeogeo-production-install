@@ -147,3 +147,16 @@ test('every AEOGEO_SAFE_SEO key points at a served route with matching page meta
     `AEOGEO_SAFE_SEO metadata that drifted from its page:\n${metadata.join('\n')}`
   );
 });
+
+test('a route that renders its own JSON-LD opts out of the map schema injection', () => {
+  assert.equal(
+    SEO_MAP['/resources'].injectSchema,
+    false,
+    '/resources renders its own CollectionPage, BreadcrumbList and FAQPage, so the map graph must not be injected again'
+  );
+  assert.match(
+    APP,
+    /injectSchema===false\?null:seo\?\.schema/,
+    'the metadata component must honour injectSchema when it decides what JSON-LD to add'
+  );
+});
