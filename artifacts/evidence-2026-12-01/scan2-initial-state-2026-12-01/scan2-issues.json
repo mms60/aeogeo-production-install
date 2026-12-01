@@ -1,0 +1,804 @@
+{
+  "fetchedAt": "2026-12-01T03:01:23.774Z",
+  "issues": [
+    {
+      "id": "3aca201e-6902-48e4-bd34-92b7416d1b1b",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "finding_id": null,
+      "title": "Page removed: /rollout-fixture/c",
+      "page_url": "https://aeogeosearch-test.netlify.app/rollout-fixture/c",
+      "evidence": {
+        "url": "https://aeogeosearch-test.netlify.app/rollout-fixture/c",
+        "kind": "page_change",
+        "title": null,
+        "change": "removed",
+        "scanId": "840d983c-24d2-4f07-bcec-705df0ff6508",
+        "affectedPages": [
+          "https://aeogeosearch-test.netlify.app/rollout-fixture/c"
+        ],
+        "previousTitle": "Rollout fixture C — decay baseline",
+        "previousScanId": "6b89aa73-5822-4ac0-977b-e699bd1cbac5"
+      },
+      "severity": "medium",
+      "explanation": "This page was present in the previous complete crawl and is missing from the latest scan. Previous title: “Rollout fixture C — decay baseline”.",
+      "recommended_correction": "Confirm the page was retired intentionally. Restore it or add a redirect if it still has traffic or inbound links.",
+      "recommended_tool": "content_checker",
+      "status": "completed",
+      "verification": "verified",
+      "date_discovered": "2026-11-30T16:26:01.651+00:00",
+      "date_completed": "2026-11-30T18:25:18.077+00:00",
+      "last_verification_at": "2026-11-30T18:25:18.077+00:00",
+      "created_at": "2026-11-30T16:26:04.722856+00:00",
+      "updated_at": "2026-11-30T18:25:21.770683+00:00",
+      "issue_key": "page_change:removed:c104ed07956c6e87d79b559bf335e3f9"
+    },
+    {
+      "id": "edabac47-5494-43f7-ab18-8cef214ef00a",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "finding_id": null,
+      "title": "Page changed: /rollout-fixture/a.html",
+      "page_url": "https://aeogeosearch-test.netlify.app/rollout-fixture/a.html",
+      "evidence": {
+        "url": "https://aeogeosearch-test.netlify.app/rollout-fixture/a.html",
+        "kind": "page_change",
+        "title": "Rollout fixture A — revised for scan two",
+        "change": "updated",
+        "scanId": "840d983c-24d2-4f07-bcec-705df0ff6508",
+        "affectedPages": [
+          "https://aeogeosearch-test.netlify.app/rollout-fixture/a.html"
+        ],
+        "previousTitle": "Rollout fixture A — monitoring baseline",
+        "previousScanId": "6b89aa73-5822-4ac0-977b-e699bd1cbac5"
+      },
+      "severity": "medium",
+      "explanation": "The page’s visible title or body text differs from the previous scan. Previous title: “Rollout fixture A — monitoring baseline”. Current title: “Rollout fixture A — revised for scan two”.",
+      "recommended_correction": "Review the changed copy and confirm the page still answers the query it targets and its internal links are intact.",
+      "recommended_tool": "content_checker",
+      "status": "completed",
+      "verification": "verified",
+      "date_discovered": "2026-11-30T16:26:01.651+00:00",
+      "date_completed": "2026-11-30T19:18:47.949+00:00",
+      "last_verification_at": "2026-11-30T19:18:47.949+00:00",
+      "created_at": "2026-11-30T16:26:04.722856+00:00",
+      "updated_at": "2026-11-30T19:18:51.455917+00:00",
+      "issue_key": "page_change:updated:16aec33910c23569dc78dc94e5683b10"
+    },
+    {
+      "id": "6f938554-6bd4-41f6-b451-00383118a706",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "finding_id": null,
+      "title": "New page: /rollout-fixture/b",
+      "page_url": "https://aeogeosearch-test.netlify.app/rollout-fixture/b",
+      "evidence": {
+        "url": "https://aeogeosearch-test.netlify.app/rollout-fixture/b",
+        "kind": "page_change",
+        "title": "Rollout fixture B — page added before scan two",
+        "change": "added",
+        "scanId": "840d983c-24d2-4f07-bcec-705df0ff6508",
+        "affectedPages": [
+          "https://aeogeosearch-test.netlify.app/rollout-fixture/b"
+        ],
+        "previousTitle": null,
+        "previousScanId": "6b89aa73-5822-4ac0-977b-e699bd1cbac5"
+      },
+      "severity": "medium",
+      "explanation": "This page was not in the previous complete crawl and appeared in the latest scan. Current title: “Rollout fixture B — page added before scan two”.",
+      "recommended_correction": "Review the new page’s title, headings and internal links. Add it to navigation or the sitemap if it should be discoverable.",
+      "recommended_tool": "content_checker",
+      "status": "completed",
+      "verification": "verified",
+      "date_discovered": "2026-11-30T16:26:01.651+00:00",
+      "date_completed": "2026-11-30T18:25:18.077+00:00",
+      "last_verification_at": "2026-11-30T18:25:18.077+00:00",
+      "created_at": "2026-11-30T16:26:04.722856+00:00",
+      "updated_at": "2026-11-30T18:25:21.770683+00:00",
+      "issue_key": "page_change:added:35bf1ef98aeac602a161c4f64def15a6"
+    },
+    {
+      "id": "e1a12cf0-8c52-4772-9d3c-ef9bc62db75d",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "finding_id": null,
+      "title": "Page removed: /rollout-fixture/b",
+      "page_url": "https://aeogeosearch-test.netlify.app/rollout-fixture/b",
+      "evidence": {
+        "url": "https://aeogeosearch-test.netlify.app/rollout-fixture/b",
+        "kind": "page_change",
+        "title": null,
+        "change": "removed",
+        "scanId": "ba536f34-e143-4c28-82cd-55532928c2c7",
+        "affectedPages": [
+          "https://aeogeosearch-test.netlify.app/rollout-fixture/b"
+        ],
+        "previousTitle": "Rollout fixture B — page added before scan two",
+        "previousScanId": "840d983c-24d2-4f07-bcec-705df0ff6508"
+      },
+      "severity": "medium",
+      "explanation": "This page was present in the previous complete crawl and is missing from the latest scan. Previous title: “Rollout fixture B — page added before scan two”.",
+      "recommended_correction": "Confirm the page was retired intentionally. Restore it or add a redirect if it still has traffic or inbound links.",
+      "recommended_tool": "content_checker",
+      "status": "completed",
+      "verification": "verified",
+      "date_discovered": "2026-11-30T17:39:07.103+00:00",
+      "date_completed": "2026-11-30T17:43:13.851+00:00",
+      "last_verification_at": "2026-11-30T17:43:13.851+00:00",
+      "created_at": "2026-11-30T17:39:11.217572+00:00",
+      "updated_at": "2026-11-30T17:43:17.12909+00:00",
+      "issue_key": "page_change:removed:35bf1ef98aeac602a161c4f64def15a6"
+    },
+    {
+      "id": "cfdaccf9-605d-4635-a34d-7bc5e9dc7e38",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "finding_id": null,
+      "title": "New page: /rollout-fixture/c",
+      "page_url": "https://aeogeosearch-test.netlify.app/rollout-fixture/c",
+      "evidence": {
+        "url": "https://aeogeosearch-test.netlify.app/rollout-fixture/c",
+        "kind": "page_change",
+        "title": "Rollout fixture C — decay baseline",
+        "change": "added",
+        "scanId": "f5377476-bde9-42c2-b1a0-98a1d501457f",
+        "affectedPages": [
+          "https://aeogeosearch-test.netlify.app/rollout-fixture/c"
+        ],
+        "previousTitle": null,
+        "previousScanId": "cae59f01-31e0-4e0d-8c41-6f3fa7b2ea87"
+      },
+      "severity": "medium",
+      "explanation": "This page was not in the previous complete crawl and appeared in the latest scan. Current title: “Rollout fixture C — decay baseline”.",
+      "recommended_correction": "Review the new page’s title, headings and internal links. Add it to navigation or the sitemap if it should be discoverable.",
+      "recommended_tool": "content_checker",
+      "status": "completed",
+      "verification": "verified",
+      "date_discovered": "2026-11-30T18:25:18.077+00:00",
+      "date_completed": "2026-11-30T19:18:47.949+00:00",
+      "last_verification_at": "2026-11-30T19:18:47.949+00:00",
+      "created_at": "2026-11-30T18:25:21.68981+00:00",
+      "updated_at": "2026-11-30T19:18:51.455917+00:00",
+      "issue_key": "page_change:added:c104ed07956c6e87d79b559bf335e3f9"
+    }
+  ],
+  "scan2": [
+    {
+      "id": "840d983c-24d2-4f07-bcec-705df0ff6508",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "kind": "monitor",
+      "status": "done",
+      "period_start": "2026-11-01",
+      "job_lock_key": "manual-840d983c-24d2-4f07-bcec-705df0ff6508",
+      "source_job_id": "0f2edd6d-3375-4c09-982b-4b71612e6378",
+      "pages_scanned": 2,
+      "error": null,
+      "created_at": "2026-11-30T16:26:00.848615+00:00",
+      "started_at": "2026-11-30T16:26:01.651+00:00",
+      "finished_at": "2026-11-30T16:26:01.651+00:00",
+      "crawl_complete": true,
+      "skipped_urls": []
+    }
+  ],
+  "activity": [
+    {
+      "id": "6921123c-68d5-4b3e-bb21-be08758dd681",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_decay",
+      "payload": {
+        "scanId": "6b89aa73-5822-4ac0-977b-e699bd1cbac5",
+        "created": 1,
+        "findings": 1,
+        "reopened": 0,
+        "completed": 0,
+        "unverified": 0
+      },
+      "created_at": "2026-11-30T16:21:53.566126+00:00"
+    },
+    {
+      "id": "4c844c98-7a44-49a2-8fd0-d7cb35e6ef4d",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_technical_health",
+      "payload": {
+        "high": 1,
+        "pages": 2,
+        "byCode": {
+          "noindex": 1
+        },
+        "issues": 1,
+        "review": 0,
+        "scanId": "6b89aa73-5822-4ac0-977b-e699bd1cbac5",
+        "created": 1,
+        "findings": 1,
+        "reopened": 0,
+        "completed": 0,
+        "unverified": 0,
+        "pagesAffected": 1
+      },
+      "created_at": "2026-11-30T16:21:53.987198+00:00"
+    },
+    {
+      "id": "4199ccb4-35b7-433a-a299-63d5278ecf26",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_page_changes",
+      "payload": {
+        "added": 0,
+        "pages": 2,
+        "issues": {
+          "created": 0,
+          "reopened": 0,
+          "completed": 0,
+          "truncated": 0,
+          "unverified": 0
+        },
+        "scanId": "6b89aa73-5822-4ac0-977b-e699bd1cbac5",
+        "removed": 0,
+        "updated": 0,
+        "complete": true,
+        "unchanged": 0
+      },
+      "created_at": "2026-11-30T16:21:54.311261+00:00"
+    },
+    {
+      "id": "33c65157-b9b1-4c13-94bc-de3a64e32091",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_completed",
+      "payload": {
+        "pages": 2,
+        "scanId": "6b89aa73-5822-4ac0-977b-e699bd1cbac5",
+        "reopened": 0,
+        "resolved": 0,
+        "recurring": 0,
+        "newlyDetected": 10
+      },
+      "created_at": "2026-11-30T16:21:54.601524+00:00"
+    },
+    {
+      "id": "52c29558-ddcf-4cec-83f6-6c80a93e968d",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "audit.imported",
+      "payload": {
+        "pages": 2,
+        "score": 66,
+        "auditRunId": "48c650df-2415-4ecc-b7b6-64817849bac7",
+        "sourceJobId": "70e70e56-8b85-4ed9-ac58-d4c90d838bfc"
+      },
+      "created_at": "2026-11-30T16:22:47.243486+00:00"
+    },
+    {
+      "id": "cdf7fe52-b5b3-4269-be70-a047de625de6",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_decay",
+      "payload": {
+        "scanId": "840d983c-24d2-4f07-bcec-705df0ff6508",
+        "created": 1,
+        "findings": 2,
+        "reopened": 0,
+        "completed": 0,
+        "unverified": 1
+      },
+      "created_at": "2026-11-30T16:26:04.049805+00:00"
+    },
+    {
+      "id": "801cd7c3-f9b6-46bb-bb78-9b4365be7b7b",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_technical_health",
+      "payload": {
+        "high": 0,
+        "pages": 2,
+        "byCode": {
+          "schema_missing": 1,
+          "schema_type_removed": 1
+        },
+        "issues": 1,
+        "review": 1,
+        "scanId": "840d983c-24d2-4f07-bcec-705df0ff6508",
+        "created": 1,
+        "findings": 2,
+        "reopened": 0,
+        "completed": 1,
+        "unverified": 0,
+        "pagesAffected": 1
+      },
+      "created_at": "2026-11-30T16:26:04.494351+00:00"
+    },
+    {
+      "id": "7f9b8257-7c01-46cc-b98f-6e9a296c7e87",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_page_changes",
+      "payload": {
+        "added": 1,
+        "pages": 2,
+        "issues": {
+          "created": 3,
+          "reopened": 0,
+          "completed": 0,
+          "truncated": 0,
+          "unverified": 0
+        },
+        "scanId": "840d983c-24d2-4f07-bcec-705df0ff6508",
+        "removed": 1,
+        "updated": 1,
+        "complete": true,
+        "unchanged": 0
+      },
+      "created_at": "2026-11-30T16:26:04.78624+00:00"
+    },
+    {
+      "id": "80fbf297-ecf8-45ed-8bc9-fb44845c62bf",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_completed",
+      "payload": {
+        "pages": 2,
+        "scanId": "840d983c-24d2-4f07-bcec-705df0ff6508",
+        "reopened": 0,
+        "resolved": 0,
+        "recurring": 10,
+        "newlyDetected": 3
+      },
+      "created_at": "2026-11-30T16:26:05.063816+00:00"
+    },
+    {
+      "id": "34b79608-dca1-4437-b2e8-cae4d9aa0454",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "audit.imported",
+      "payload": {
+        "pages": 2,
+        "score": 62,
+        "auditRunId": "d20f2f08-11b6-4b8f-9015-3e412ae2c95c",
+        "sourceJobId": "0f2edd6d-3375-4c09-982b-4b71612e6378"
+      },
+      "created_at": "2026-11-30T16:26:11.738181+00:00"
+    },
+    {
+      "id": "9a23cc85-e90a-4090-9edf-e7cff883aee6",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_decay",
+      "payload": {
+        "scanId": "ba536f34-e143-4c28-82cd-55532928c2c7",
+        "created": 0,
+        "findings": 2,
+        "reopened": 0,
+        "completed": 0,
+        "unverified": 0
+      },
+      "created_at": "2026-11-30T17:39:10.494947+00:00"
+    },
+    {
+      "id": "954566cf-16e4-4b48-8d66-210aa9a835b2",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_technical_health",
+      "payload": {
+        "high": 0,
+        "pages": 1,
+        "byCode": {
+          "schema_missing": 1
+        },
+        "issues": 0,
+        "review": 1,
+        "scanId": "ba536f34-e143-4c28-82cd-55532928c2c7",
+        "created": 0,
+        "findings": 1,
+        "reopened": 0,
+        "completed": 1,
+        "unverified": 0,
+        "pagesAffected": 1
+      },
+      "created_at": "2026-11-30T17:39:10.944183+00:00"
+    },
+    {
+      "id": "f948f081-9adb-4ed0-8bbb-b379e5b39373",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_page_changes",
+      "payload": {
+        "added": 0,
+        "pages": 1,
+        "issues": {
+          "created": 1,
+          "reopened": 0,
+          "completed": 2,
+          "truncated": 0,
+          "unverified": 1
+        },
+        "scanId": "ba536f34-e143-4c28-82cd-55532928c2c7",
+        "removed": 1,
+        "updated": 0,
+        "complete": true,
+        "unchanged": 1
+      },
+      "created_at": "2026-11-30T17:39:11.331271+00:00"
+    },
+    {
+      "id": "f8a69040-dd53-4715-b8b7-e6fe69ab7591",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_completed",
+      "payload": {
+        "pages": 1,
+        "scanId": "ba536f34-e143-4c28-82cd-55532928c2c7",
+        "reopened": 0,
+        "resolved": 0,
+        "recurring": 13,
+        "newlyDetected": 0
+      },
+      "created_at": "2026-11-30T17:39:11.580133+00:00"
+    },
+    {
+      "id": "8b687ba2-c01e-4833-89d3-1226befc242b",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "audit.imported",
+      "payload": {
+        "pages": 1,
+        "score": 55,
+        "auditRunId": "f5612ae3-9d46-4650-888d-f18e5cd3de5c",
+        "sourceJobId": "5bb4fc81-8ea0-414a-9302-47bd3d3490a5"
+      },
+      "created_at": "2026-11-30T17:39:29.007639+00:00"
+    },
+    {
+      "id": "efb01ce1-244c-4d99-9e9b-8bad42439e5c",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_decay",
+      "payload": {
+        "scanId": "cae59f01-31e0-4e0d-8c41-6f3fa7b2ea87",
+        "created": 0,
+        "findings": 2,
+        "reopened": 0,
+        "completed": 0,
+        "unverified": 0
+      },
+      "created_at": "2026-11-30T17:43:16.483313+00:00"
+    },
+    {
+      "id": "7aa3a82e-c177-4863-8dee-06a56121a043",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_technical_health",
+      "payload": {
+        "high": 0,
+        "pages": 2,
+        "byCode": {
+          "schema_missing": 1
+        },
+        "issues": 0,
+        "review": 1,
+        "scanId": "cae59f01-31e0-4e0d-8c41-6f3fa7b2ea87",
+        "created": 0,
+        "findings": 1,
+        "reopened": 0,
+        "completed": 0,
+        "unverified": 0,
+        "pagesAffected": 1
+      },
+      "created_at": "2026-11-30T17:43:16.734116+00:00"
+    },
+    {
+      "id": "c3907ca5-5ed9-4463-8f7e-033d11cb0c04",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_page_changes",
+      "payload": {
+        "added": 1,
+        "pages": 2,
+        "issues": {
+          "created": 0,
+          "reopened": 2,
+          "completed": 1,
+          "truncated": 0,
+          "unverified": 1
+        },
+        "scanId": "cae59f01-31e0-4e0d-8c41-6f3fa7b2ea87",
+        "removed": 0,
+        "updated": 1,
+        "complete": true,
+        "unchanged": 0
+      },
+      "created_at": "2026-11-30T17:43:17.218912+00:00"
+    },
+    {
+      "id": "4406afdb-4fc0-4831-aa61-673fd7d41703",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_completed",
+      "payload": {
+        "pages": 2,
+        "scanId": "cae59f01-31e0-4e0d-8c41-6f3fa7b2ea87",
+        "reopened": 0,
+        "resolved": 0,
+        "recurring": 13,
+        "newlyDetected": 0
+      },
+      "created_at": "2026-11-30T17:43:17.433273+00:00"
+    },
+    {
+      "id": "19b84b8c-0222-4782-ad30-9a66109c80e2",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "audit.imported",
+      "payload": {
+        "pages": 2,
+        "score": 62,
+        "auditRunId": "30091c33-44ae-4202-a46b-3349f0da7fe4",
+        "sourceJobId": "8190b126-f7d9-44ce-bf3f-6c03b09c2ed0"
+      },
+      "created_at": "2026-11-30T17:43:33.183378+00:00"
+    },
+    {
+      "id": "f89c6f4e-e604-454c-beaf-c73e614a551d",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_decay",
+      "payload": {
+        "scanId": "f5377476-bde9-42c2-b1a0-98a1d501457f",
+        "created": 0,
+        "findings": 2,
+        "reopened": 0,
+        "completed": 0,
+        "unverified": 0
+      },
+      "created_at": "2026-11-30T18:25:20.98442+00:00"
+    },
+    {
+      "id": "707712b9-2c3a-4f9a-9447-f19a27bfa1e6",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_technical_health",
+      "payload": {
+        "high": 0,
+        "pages": 3,
+        "byCode": {
+          "schema_missing": 1
+        },
+        "issues": 0,
+        "review": 1,
+        "scanId": "f5377476-bde9-42c2-b1a0-98a1d501457f",
+        "created": 0,
+        "findings": 1,
+        "reopened": 0,
+        "completed": 0,
+        "unverified": 0,
+        "pagesAffected": 1
+      },
+      "created_at": "2026-11-30T18:25:21.301376+00:00"
+    },
+    {
+      "id": "8367930d-cf79-4150-9b85-6f1217a74bba",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_page_changes",
+      "payload": {
+        "added": 1,
+        "pages": 3,
+        "issues": {
+          "created": 1,
+          "reopened": 0,
+          "completed": 2,
+          "truncated": 0,
+          "unverified": 0
+        },
+        "scanId": "f5377476-bde9-42c2-b1a0-98a1d501457f",
+        "removed": 0,
+        "updated": 1,
+        "complete": true,
+        "unchanged": 1
+      },
+      "created_at": "2026-11-30T18:25:21.858474+00:00"
+    },
+    {
+      "id": "e6a133c5-dd1b-41f3-8acc-f753fb08e5e6",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_completed",
+      "payload": {
+        "pages": 3,
+        "scanId": "f5377476-bde9-42c2-b1a0-98a1d501457f",
+        "reopened": 0,
+        "resolved": 0,
+        "recurring": 13,
+        "newlyDetected": 0
+      },
+      "created_at": "2026-11-30T18:25:22.057377+00:00"
+    },
+    {
+      "id": "93bd3f29-fcab-42cc-9916-e1ee3bcafd02",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "audit.imported",
+      "payload": {
+        "pages": 3,
+        "score": 63,
+        "auditRunId": "d6678a7c-1220-44c2-8a13-9e3e6d235524",
+        "sourceJobId": "b7add496-3377-4f27-8093-ad20dc1e2a51"
+      },
+      "created_at": "2026-11-30T18:33:23.823359+00:00"
+    },
+    {
+      "id": "ea147c2c-aaac-4a51-b385-086a97828a26",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_decay",
+      "payload": {
+        "scanId": "b711db57-f31f-4d97-a407-0b4f4bc45380",
+        "created": 0,
+        "findings": 2,
+        "reopened": 0,
+        "completed": 1,
+        "unverified": 0
+      },
+      "created_at": "2026-11-30T19:18:50.890015+00:00"
+    },
+    {
+      "id": "8e405804-a878-477e-ae47-08b5559955f9",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_technical_health",
+      "payload": {
+        "high": 0,
+        "pages": 3,
+        "byCode": {
+          "schema_missing": 1
+        },
+        "issues": 0,
+        "review": 1,
+        "scanId": "b711db57-f31f-4d97-a407-0b4f4bc45380",
+        "created": 0,
+        "findings": 1,
+        "reopened": 0,
+        "completed": 0,
+        "unverified": 0,
+        "pagesAffected": 1
+      },
+      "created_at": "2026-11-30T19:18:51.163075+00:00"
+    },
+    {
+      "id": "57982693-dbb0-4415-8416-e0277a349977",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_page_changes",
+      "payload": {
+        "added": 0,
+        "pages": 3,
+        "issues": {
+          "created": 0,
+          "reopened": 0,
+          "completed": 2,
+          "truncated": 0,
+          "unverified": 0
+        },
+        "scanId": "b711db57-f31f-4d97-a407-0b4f4bc45380",
+        "removed": 0,
+        "updated": 0,
+        "complete": true,
+        "unchanged": 3
+      },
+      "created_at": "2026-11-30T19:18:51.521631+00:00"
+    },
+    {
+      "id": "7ad820d6-f13e-440c-b5ff-b4f602a3eef3",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_completed",
+      "payload": {
+        "pages": 3,
+        "scanId": "b711db57-f31f-4d97-a407-0b4f4bc45380",
+        "reopened": 0,
+        "resolved": 0,
+        "recurring": 13,
+        "newlyDetected": 0
+      },
+      "created_at": "2026-11-30T19:18:51.680359+00:00"
+    },
+    {
+      "id": "eb019e31-320a-4dac-a767-5e21cbd69f2e",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "audit.imported",
+      "payload": {
+        "pages": 3,
+        "score": 63,
+        "auditRunId": "7710af4d-6a7d-4567-ac35-1bf08ca7f572",
+        "sourceJobId": "382d2fde-af4b-4124-8354-f5acedffaa7c"
+      },
+      "created_at": "2026-11-30T22:24:48.943219+00:00"
+    },
+    {
+      "id": "54508b1c-01f1-425f-8cc3-00c1b47ec5d6",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_decay",
+      "payload": {
+        "scanId": "9c129e0c-18be-4a2d-8404-d6e697f7f12f",
+        "created": 0,
+        "findings": 2,
+        "reopened": 0,
+        "completed": 0,
+        "unverified": 0
+      },
+      "created_at": "2026-11-30T22:52:53.289106+00:00"
+    },
+    {
+      "id": "b3dea253-3a12-41b8-b1ee-16bbbd6183b3",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_technical_health",
+      "payload": {
+        "high": 0,
+        "pages": 3,
+        "byCode": {
+          "schema_missing": 1
+        },
+        "issues": 0,
+        "review": 1,
+        "scanId": "9c129e0c-18be-4a2d-8404-d6e697f7f12f",
+        "created": 0,
+        "findings": 1,
+        "reopened": 0,
+        "completed": 0,
+        "unverified": 0,
+        "pagesAffected": 1
+      },
+      "created_at": "2026-11-30T22:52:53.474544+00:00"
+    },
+    {
+      "id": "43bf30de-a100-49dd-962c-376d40c0a247",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_page_changes",
+      "payload": {
+        "added": 0,
+        "pages": 3,
+        "issues": {
+          "created": 0,
+          "reopened": 0,
+          "completed": 0,
+          "truncated": 0,
+          "unverified": 0
+        },
+        "scanId": "9c129e0c-18be-4a2d-8404-d6e697f7f12f",
+        "removed": 0,
+        "updated": 0,
+        "complete": true,
+        "unchanged": 3
+      },
+      "created_at": "2026-11-30T22:52:53.734384+00:00"
+    },
+    {
+      "id": "75e4684d-6fdf-47a3-842c-ee1aaebdb474",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "scan_completed",
+      "payload": {
+        "pages": 3,
+        "scanId": "9c129e0c-18be-4a2d-8404-d6e697f7f12f",
+        "reopened": 0,
+        "resolved": 0,
+        "recurring": 13,
+        "newlyDetected": 0
+      },
+      "created_at": "2026-11-30T22:52:53.925777+00:00"
+    },
+    {
+      "id": "e146510f-a9ce-4bde-bca7-c941f362a3df",
+      "website_id": "20b18d1a-e531-481d-94d6-b272c29621a8",
+      "actor": "scan",
+      "event_type": "audit.imported",
+      "payload": {
+        "pages": 3,
+        "score": 63,
+        "auditRunId": "b8dc1881-3375-4f19-bb0b-ebe398d3324e",
+        "sourceJobId": "5f690e4c-e0f6-430b-b79f-4017b07966b5"
+      },
+      "created_at": "2026-11-30T22:53:28.300907+00:00"
+    }
+  ]
+}

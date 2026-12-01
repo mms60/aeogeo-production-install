@@ -1,0 +1,35 @@
+{
+  "at": "2026-12-01T02:58:49.579Z",
+  "restore": {
+    "id": "6b0dcbd7b70be473744b8321",
+    "commit_ref": "1d90247054ae0374506792f25d55aeebf30d3461",
+    "state": "ready",
+    "published_at": "2026-12-01T02:58:47.742Z"
+  },
+  "contexts": [
+    {
+      "context": "dev",
+      "value": "true"
+    },
+    {
+      "context": "branch-deploy",
+      "value": "true"
+    },
+    {
+      "context": "deploy-preview",
+      "value": "true"
+    },
+    {
+      "context": "production",
+      "value": "true"
+    }
+  ],
+  "site": {
+    "published_deploy": {
+      "id": "6b0dcbd7b70be473744b8321",
+      "commit_ref": "1d90247054ae0374506792f25d55aeebf30d3461",
+      "state": "ready",
+      "published_at": "2026-12-01T02:58:47.742Z"
+    }
+  }
+}

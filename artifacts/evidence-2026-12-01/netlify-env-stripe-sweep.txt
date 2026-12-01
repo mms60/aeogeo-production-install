@@ -1,0 +1,18 @@
+APP_WORKSPACE_ENABLED | dev=true ; branch-deploy=true ; deploy-preview=true ; production=true | is_secret=false
+BILLING_TEST_ENABLED | all=true | is_secret=false
+CONTENT_DECAY_TEST_MODE | all=true | is_secret=false
+MONITORING_ENABLED | dev=true ; branch-deploy=true ; deploy-preview=true ; production=true | is_secret=false
+PUBLIC_SITE_URL | all=https://aeogeosearch-test.netlify.app | is_secret=false
+STRIPE_CONTENT_DECAY_PRICE_ID_TEST | all=price_1UhVq3BIJX5f6Wmhdsy5o026 | is_secret=false
+STRIPE_PORTAL_CONFIGURATION_ID | all=bpc_1UVhGVBIJX5f6WmhfFO2Getr | is_secret=false
+STRIPE_PRICE_AGENCY_MONTH | all=price_1UhVq3BIJX5f6WmhGbPgTPGU | is_secret=false
+STRIPE_PRICE_AGENCY_YEAR | all=price_1UhVq3BIJX5f6WmhG9vcBwvQ | is_secret=false
+STRIPE_PRICE_PROFESSIONAL_MONTH | all=price_1UhVq2BIJX5f6WmhtaBTWvHs | is_secret=false
+STRIPE_PRICE_PROFESSIONAL_YEAR | all=price_1UhVq2BIJX5f6Wmh960V7GK5 | is_secret=false
+STRIPE_PRICE_STARTER_MONTH | all=price_1UhVq2BIJX5f6WmhYjNgDOQ7 | is_secret=false
+STRIPE_PRICE_STARTER_YEAR | all=price_1UhVq2BIJX5f6Wmhga3qWB97 | is_secret=false
+STRIPE_SECRET_KEY | all=sk_test_… (len 107) | is_secret=false
+STRIPE_SECRET_KEY_TEST | all=sk_test_… (len 107) | is_secret=false
+STRIPE_WEBHOOK_SECRET | all=whsec_Lb… (len 38) | is_secret=false
+STRIPE_WEBHOOK_SECRET_TEST | all=whsec_MH… (len 38) | is_secret=false
+TEST_DEPLOY | all=1 | is_secret=false

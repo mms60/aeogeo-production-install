@@ -1,0 +1,62 @@
+{
+  "verifiedAt": "2026-12-01T00:48:26.695Z",
+  "site": "https://aeogeosearch-test.netlify.app",
+  "userId": "004015ca-fd14-448d-870b-c135d8aca7ff",
+  "checks": {
+    "first_session_open": true,
+    "first_url_returned": true,
+    "local_claim_persisted_after_first": true,
+    "striped_expired": true,
+    "local_claim_stayed_stale": true,
+    "second_session_new": true,
+    "second_session_open": true,
+    "second_url_returned": true,
+    "local_claim_rebound": true,
+    "new_attempt_id": true,
+    "same_plan_interval": true,
+    "same_mode_customer_preserved": true,
+    "ownership_verified": true,
+    "new_expiry_in_future": true,
+    "old_session_not_reused": true
+  },
+  "first": {
+    "status": 200,
+    "sessionId": "cs_test_a0yx3Y0WZHsWxl9ECGEkKoFAXVbpNJimLHo6EpMuhoCWovLuVffEMlul6D"
+  },
+  "stripeExpire": {
+    "status": "expired"
+  },
+  "staleLocal": {
+    "state": "open",
+    "livemode": false,
+    "plan": "starter",
+    "interval": "month",
+    "stripe_id": "cs_test_a0yx3Y0WZHsWxl9ECGEkKoFAXVbpNJimLHo6EpMuhoCWovLuVffEMlul6D",
+    "expires_at": "2026-12-02T00:48:22+00:00",
+    "lock_until": null,
+    "attempt_id": "f9c629f2-f941-4061-a98d-6fd76f4f83b1",
+    "customer_id": "cus_Vj5W1ioVzTnrRs",
+    "updated_at": "2026-12-01T00:48:23.053574+00:00"
+  },
+  "second": {
+    "status": 200,
+    "sessionId": "cs_test_a0mgduCQuYcUYw7oVmRcV8A2s2UhYKWKEy38krSlDrPjprTDBz3z5FpSDw"
+  },
+  "localAfter": {
+    "state": "open",
+    "livemode": false,
+    "plan": "starter",
+    "interval": "month",
+    "stripe_id": "cs_test_a0mgduCQuYcUYw7oVmRcV8A2s2UhYKWKEy38krSlDrPjprTDBz3z5FpSDw",
+    "expires_at": "2026-12-02T00:48:26+00:00",
+    "lock_until": null,
+    "attempt_id": "4b5f8560-b894-457e-a8cc-55acd8b041a5",
+    "customer_id": "cus_Vj5W1ioVzTnrRs",
+    "updated_at": "2026-12-01T00:48:26.553964+00:00"
+  },
+  "newSessionExpiresAt": "2026-12-02T00:48:26.000Z",
+  "cleanup": {
+    "newSessionExpired": true,
+    "localClaimState": "idle"
+  }
+}

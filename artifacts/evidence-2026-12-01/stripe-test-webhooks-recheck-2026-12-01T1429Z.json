@@ -1,0 +1,53 @@
+{
+  "checked_at": "2026-12-01T14:29:16.653Z",
+  "mode": "test",
+  "query": "GET /v1/webhook_endpoints?limit=100",
+  "test_origin": "https://aeogeosearch-test.netlify.app",
+  "endpoint_count": 2,
+  "total_listed": 2,
+  "has_more": false,
+  "endpoints": [
+    {
+      "id": "we_1UhW68BIJX5f6Wmh6nNHYNFG",
+      "url": "https://aeogeosearch-test.netlify.app/.netlify/functions/content-decay-webhook",
+      "origin": "https://aeogeosearch-test.netlify.app",
+      "path": "/.netlify/functions/content-decay-webhook",
+      "livemode": false,
+      "status": "enabled",
+      "description": "AEOGEO test Content Decay checkout (Phase 3)",
+      "enabled_events": [
+        "checkout.session.completed",
+        "checkout.session.async_payment_succeeded",
+        "checkout.session.expired",
+        "charge.refunded",
+        "charge.dispute.created",
+        "charge.dispute.closed"
+      ],
+      "event_count": 6,
+      "points_outside_test_origin": false
+    },
+    {
+      "id": "we_1UhW67BIJX5f6WmhqLHsLILM",
+      "url": "https://aeogeosearch-test.netlify.app/.netlify/functions/stripe-webhook",
+      "origin": "https://aeogeosearch-test.netlify.app",
+      "path": "/.netlify/functions/stripe-webhook",
+      "livemode": false,
+      "status": "enabled",
+      "description": "AEOGEO test plan checkout (Phase 3)",
+      "enabled_events": [
+        "checkout.session.completed",
+        "checkout.session.expired",
+        "invoice.paid",
+        "invoice.payment_failed",
+        "customer.subscription.updated",
+        "customer.subscription.deleted",
+        "charge.refunded",
+        "charge.dispute.created",
+        "charge.dispute.closed"
+      ],
+      "event_count": 9,
+      "points_outside_test_origin": false
+    }
+  ],
+  "outside_test_origin": []
+}

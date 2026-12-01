@@ -1,0 +1,92 @@
+{
+  "mode": "test",
+  "fetched_at_utc": "2026-12-01T03:25:26.200Z",
+  "source": "Read-only GET /v1/webhook_endpoints and GET /v1/events with the test-mode key. No endpoint or event was changed or replayed.",
+  "account_endpoints_returned": 2,
+  "endpoints": [
+    {
+      "id": "we_1UhW67BIJX5f6WmhqLHsLILM",
+      "url": "https://aeogeosearch-test.netlify.app/.netlify/functions/stripe-webhook",
+      "livemode": false,
+      "status": "enabled",
+      "api_version": null,
+      "description": "AEOGEO test plan checkout (Phase 3)",
+      "created": 1796050951,
+      "created_utc": "2026-11-30T15:02:31.000Z",
+      "enabled_events": [
+        "checkout.session.completed",
+        "checkout.session.expired",
+        "invoice.paid",
+        "invoice.payment_failed",
+        "customer.subscription.updated",
+        "customer.subscription.deleted",
+        "charge.refunded",
+        "charge.dispute.created",
+        "charge.dispute.closed"
+      ]
+    },
+    {
+      "id": "we_1UhW68BIJX5f6Wmh6nNHYNFG",
+      "url": "https://aeogeosearch-test.netlify.app/.netlify/functions/content-decay-webhook",
+      "livemode": false,
+      "status": "enabled",
+      "api_version": null,
+      "description": "AEOGEO test Content Decay checkout (Phase 3)",
+      "created": 1796050952,
+      "created_utc": "2026-11-30T15:02:32.000Z",
+      "enabled_events": [
+        "checkout.session.completed",
+        "checkout.session.async_payment_succeeded",
+        "checkout.session.expired",
+        "charge.refunded",
+        "charge.dispute.created",
+        "charge.dispute.closed"
+      ]
+    }
+  ],
+  "events_scanned": 127,
+  "pending_event_count": 5,
+  "pending_deliveries_total": 6,
+  "pending_events": [
+    {
+      "id": "evt_1UhXyQBIJX5f6Wmhix7CtQ9b",
+      "type": "checkout.session.completed",
+      "created": 1796058162,
+      "created_utc": "2026-11-30T17:02:42.000Z",
+      "pending_webhooks": 1,
+      "livemode": false
+    },
+    {
+      "id": "evt_1UhWHBBIJX5f6WmhtEcBQEeq",
+      "type": "invoice.paid",
+      "created": 1796051636,
+      "created_utc": "2026-11-30T15:13:56.000Z",
+      "pending_webhooks": 2,
+      "livemode": false
+    },
+    {
+      "id": "evt_1UhUN8BIJX5f6WmhRD1KcoSX",
+      "type": "customer.subscription.deleted",
+      "created": 1796044318,
+      "created_utc": "2026-11-30T13:11:58.000Z",
+      "pending_webhooks": 1,
+      "livemode": false
+    },
+    {
+      "id": "evt_1UhBuVBIJX5f6WmhpTmGDEhU",
+      "type": "invoice.paid",
+      "created": 1795973350,
+      "created_utc": "2026-11-29T17:29:10.000Z",
+      "pending_webhooks": 1,
+      "livemode": false
+    },
+    {
+      "id": "evt_1UhAyDBIJX5f6WmhOVdcFoat",
+      "type": "customer.subscription.updated",
+      "created": 1795969736,
+      "created_utc": "2026-11-29T16:28:56.000Z",
+      "pending_webhooks": 1,
+      "livemode": false
+    }
+  ]
+}
