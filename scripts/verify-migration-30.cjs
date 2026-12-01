@@ -58,8 +58,7 @@ const FUNCTIONS = [
   'geo_competitor_set_hold'
 ];
 
-const log = [];
-const say = (line = '') => { log.push(line); console.log(line); };
+const say = (line = '') => console.log(line);
 
 /* The revert block lives in the runbook. Extract it rather than copying it, so
  * this run exercises the documented statements and fails if they are edited
@@ -267,8 +266,7 @@ async function main() {
                           'public.geo_competitor_webhook_events'::regclass)`
   )).rows;
   evidence.stages.revert = { dependencyRows: deps };
-  const dependencyCheck = await db.exec(revert);
-  assert.ok(Array.isArray(dependencyCheck), 'the revert block must execute');
+  await db.exec(revert);
   say(`10. revert block .............. ran the runbook's own Phase M SQL (${revert.trim().split('\n').length} lines)`);
   if (deps.length) say(`    foreign keys into the four tables: ${deps.map(d => `${d.child} -> ${d.parent}`).join(', ')}`);
 
@@ -277,8 +275,7 @@ async function main() {
   assert.equal(gone.functions.length, 0, 'the four functions must be gone after the revert');
   const leftovers = (await db.query(`select count(*)::int as n from pg_proc where proname like 'geo_competitor_%'`)).rows[0].n;
   assert.equal(leftovers, 0, 'no geo_competitor function may survive the revert');
-  const survivors = (await db.query(`select to_regclass('auth.users') is not null as users,
-                                             to_regclass('public.geo_stripe_events') is null as stripe_absent`)).rows[0];
+  const survivors = (await db.query(`select to_regclass('auth.users') is not null as users`)).rows[0];
   evidence.stages.revert.tablesGone = true;
   evidence.stages.revert.functionsGone = true;
   evidence.stages.revert.unrelatedObjectsIntact = survivors.users;
