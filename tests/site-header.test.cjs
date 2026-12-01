@@ -23,14 +23,15 @@ const NAV_STYLESHEETS = [
   'site/assets/site-header-unify.css',
   'site/assets/typography-consistency.css'
 ];
+// Nav TEXT items only. The two consultation links are CTAs: they are sized by
+// the shared page-CTA rule in typography-consistency.css so the header button
+// matches every other button on the site, and the test below pins that.
 const NAV_ITEM_SELECTORS = [
   '.website-brand',
   '.website-brand-name',
-  '.website-main-navigation>a',
+  '.website-main-navigation>a:not(.website-mobile-consultation)',
   '.website-resources-toggle',
-  '.website-resource-links a',
-  '.website-consultation',
-  '.website-mobile-consultation'
+  '.website-resource-links a'
 ];
 
 // Top-level rules only. An @media/@supports/@layer block is skipped whole, so
@@ -100,4 +101,77 @@ test('every text item in the navigation bar resolves to the same font size', () 
   assert.deepEqual(missing, [],
     'the shared rule must cover every navigation item, or the uncovered item falls back to its own size; missing: '
     + missing.join(', '));
+});
+
+// ---- Header CTA equals the page CTAs ---------------------------------------
+// The header consultation links are buttons, not nav text. They are sized by the
+// same shared rule as every page CTA (48px bar, 15px label, 13x24 padding), and
+// site-header.css must not re-declare their size with !important, which is how
+// the header button previously ended up smaller than the rest of the site.
+const CTA_SELECTOR = '.website-consultation';
+const MOBILE_CTA_SELECTOR = '.website-mobile-consultation';
+
+test('the header consultation buttons take the shared page-CTA size, not a nav size', () => {
+  const $ = load(template);
+  for (const selector of [CTA_SELECTOR, MOBILE_CTA_SELECTOR]) {
+    assert.equal($(selector).length, 1, selector + ' must exist in templates/site-header.html once');
+  }
+
+  const rules = [];
+  for (const file of NAV_STYLESHEETS) {
+    for (const rule of topLevelRules(read(file))) {
+      if (!coversItem(rule.selector, CTA_SELECTOR)) continue;
+      const declarations = ['font-size', 'min-height', 'padding', 'border-radius']
+        .filter(property => new RegExp(property + '\\s*:').test(rule.body));
+      if (declarations.length) rules.push({file, selector: rule.selector, declarations, important: /!important/.test(rule.body)});
+    }
+  }
+
+  const overrides = rules.filter(rule => rule.file.endsWith('site-header.css') && rule.important);
+  assert.deepEqual(overrides, [],
+    'site-header.css must not re-size the header CTA with !important; let the shared CTA rule own it: '
+    + overrides.map(rule => rule.selector).join(', '));
+
+  const shared = rules.filter(rule => rule.file.endsWith('typography-consistency.css') && rule.important && rule.declarations.includes('font-size'));
+  assert.equal(shared.length, 1,
+    'exactly one !important rule must set the header CTA size; found ' + shared.length
+    + (shared.length ? ': ' + shared.map(rule => rule.file + ' ' + rule.selector).join(', ') : ''));
+
+  assert.ok(coversItem(shared[0].selector, CTA_SELECTOR),
+    'the shared CTA rule must cover the desktop header consultation button');
+  assert.ok(shared[0].selector.includes(MOBILE_CTA_SELECTOR),
+    'the same header CTA rule must cover the mobile-menu consultation button');
+
+  // The shared CTA rule sets display:inline-flex!important, so the mobile-menu
+  // CTA needs an explicit visibility pin per breakpoint or it leaks into the
+  // desktop bar and overflows the header.
+  const headerCss = read('site/assets/site-header.css');
+  assert.match(headerCss,
+    /@media\(min-width:1024px\)\{html body header \.website-main-navigation>a\.website-mobile-consultation\{display:none!important\}\}/,
+    'the mobile-menu consultation must stay out of the desktop bar');
+  assert.match(headerCss,
+    /@media\(max-width:1023px\)\{html body header \.website-main-navigation>a\.website-mobile-consultation\{display:block!important\}\}/,
+    'the mobile-menu consultation must still show inside the opened mobile menu');
+
+  // The shared CTA values, so the header button cannot drift back to nav scale.
+  assert.match(shared[0].file, /typography-consistency\.css$/);
+  const ctaBody = topLevelRules(read('site/assets/typography-consistency.css'))
+    .find(rule => coversItem(rule.selector, CTA_SELECTOR)).body;
+  assert.match(ctaBody, /font-size\s*:\s*15px\s*!important/);
+  assert.match(ctaBody, /min-height\s*:\s*48px\s*!important/);
+  assert.match(ctaBody, /padding\s*:\s*13px 24px\s*!important/);
+
+  // Neither header CTA may be governed by the site-wide CTA selector, because
+  // that rule declares display:inline-flex!important and would lift the menu CTA
+  // into the desktop bar (and the desktop CTA onto phones). The header CTA rule
+  // therefore must not declare display at all.
+  assert.ok(!/display\s*:/.test(ctaBody),
+    'the header CTA rule must not set display: the navigation owns CTA visibility');
+  for (const file of NAV_STYLESHEETS) {
+    for (const rule of topLevelRules(read(file))) {
+      if (!/^html body :is\(a,button\):is\(/.test(rule.selector)) continue;
+      assert.ok(!coversItem(rule.selector, CTA_SELECTOR) && !coversItem(rule.selector, MOBILE_CTA_SELECTOR),
+        'the site-wide CTA rule must not include the header consultation links: ' + file);
+    }
+  }
 });

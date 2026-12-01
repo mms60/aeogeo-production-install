@@ -311,6 +311,36 @@ html body :is(a,button):is(.btn-primary,.btn)[class~="bg-white"]{
   text-decoration:none!important;
   box-shadow:none!important;
 }
+/* Header CTAs match the page buttons exactly, but they stay out of the
+   site-wide CTA selector on purpose: that rule sets display:inline-flex!important,
+   which would override the navigation's own show/hide rules for these two links
+   and pull the mobile-menu CTA into the desktop bar (and the desktop CTA onto
+   phones). This rule never declares display. */
+html body header :is(.website-consultation,.website-mobile-consultation){
+ align-items:center!important;
+ justify-content:center!important;
+ gap:8px!important;
+ min-height:48px!important;
+ padding:13px 24px!important;
+ border:0!important;
+ border-radius:12px!important;
+ background-color:#2b4fc0!important;
+ background-image:none!important;
+ color:#fff!important;
+ font-family:var(--type-display)!important;
+ font-size:15px!important;
+ line-height:1.3!important;
+ font-weight:600!important;
+ letter-spacing:0!important;
+ text-transform:none!important;
+ text-align:center!important;
+ text-decoration:none!important;
+ box-shadow:none!important;
+}
+html body header :is(.website-consultation,.website-mobile-consultation):hover{
+ background-color:#3768ed!important;
+}
+
 html body :is(a,button):is(.btn-primary,.btn)[class~="bg-white"]:hover{
   background-color:#4f7df91f!important;
   border-color:#6ea8ffb3!important;

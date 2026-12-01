@@ -20,6 +20,13 @@ body[data-page="landing"],body[data-page="account"],body[data-page="login"],body
 @media(min-width:1024px){.website-main-navigation{display:flex;gap:4px}.website-navigation-toggle{display:none}.website-main-navigation>a,.website-resources-toggle{padding-left:8px;padding-right:8px;font-size:13px}}
 @media(min-width:1280px){.website-consultation{display:inline-flex}.website-main-navigation>a,.website-resources-toggle{padding-left:6px;padding-right:6px;font-size:13.5px}}@media(min-width:1400px){.website-main-navigation>a,.website-resources-toggle{padding-left:9px;padding-right:9px;font-size:14px}}
 @media(max-width:1023px){.website-header.is-open .website-main-navigation{display:block;position:absolute;top:72px;left:0;right:0;max-height:calc(100dvh - 72px);overflow-y:auto;padding:16px 20px;border-top:1px solid rgba(79,125,249,.1);background:#050b1f;backdrop-filter:blur(24px)}.website-main-navigation>a,.website-resources-toggle{display:flex;width:100%;margin:4px 0;padding:12px 16px;border-radius:12px;font-size:14px;line-height:20px}.website-resources-toggle{justify-content:space-between}.website-main-navigation>a:hover,.website-resources-toggle:hover{background:rgba(255,255,255,.05)}.website-resource-links{position:static;transform:none;width:auto;margin-left:12px;padding:4px 0 0 12px;border-left:1px solid rgba(79,125,249,.2)}.website-resource-links>div{border:0;background:transparent;box-shadow:none;padding:0;backdrop-filter:none}.website-resource-links a{padding:10px 16px;border-radius:8px}.website-main-navigation>a.website-mobile-consultation{display:block;margin-top:12px;background:#4f7df9;text-align:center;color:#fff}}
+/* The consultation CTAs are sized by the shared page-CTA rule, which sets
+   display:inline-flex!important. That must not lift the mobile-menu CTA out of
+   the collapsed navigation on wide screens, so visibility is pinned here with a
+   selector specific enough to beat that rule. */
+@media(min-width:1024px){html body header .website-main-navigation>a.website-mobile-consultation{display:none!important}}
+@media(max-width:1023px){html body header .website-main-navigation>a.website-mobile-consultation{display:block!important}}
+
 @media(prefers-reduced-motion:reduce){.website-header,.website-header *{transition:none!important}}
 @media print{.website-header{display:none!important}body[data-page]{padding-top:0}}
 
@@ -81,37 +88,22 @@ html body .geo-legal-links .geo-footer-badges img.geo-footer-badge{display:block
  html body .geo-legal-links .geo-footer-badges{gap:12px;max-width:320px}
 }
 
-/* One text size across the whole navigation bar.
+/* One text size across the navigation bar.
    The bar used to mix 13px links (13.5px and 14px at wider widths) with an
-   16-18px wordmark and a 14px consultation button, so the row read unevenly.
-   Every item in the bar now shares one size and one line height. */
+   16-18px wordmark, so the row read unevenly. Every text item in the bar now
+   shares one size and one line height.
+   The consultation links are deliberately not here: they are page CTAs, so
+   typography-consistency.css sizes them with every other CTA. Keeping them in
+   this rule is what made the header button smaller than the page buttons. */
 /* `html body header` is needed so this beats the site-wide button size rule,
    which is also !important and which otherwise leaves the dropdown buttons at
-   16px. The wordmark, the links, the dropdown buttons and the consultation
-   button now all read at one size in the same bar. */
+   16px. The wordmark, the links and the dropdown buttons now read at one size
+   in the same bar. */
 html body header .website-brand,
 html body header .website-brand-name,
-html body header .website-main-navigation>a,
+html body header .website-main-navigation>a:not(.website-mobile-consultation),
 html body header .website-resources-toggle,
-html body header .website-resource-links a,
-html body header .website-consultation,
-html body header .website-mobile-consultation{
+html body header .website-resource-links a{
  font-size:14px!important;
  line-height:20px!important;
-}
-
-/* Header CTAs: the same 12px-corner blue bar as the page CTAs, at nav scale. */
-html body header .website-consultation,
-html body header .btn-primary[class~="bg-royal-500"]{
- border-radius:12px!important;
- box-shadow:none!important;
-}
-html body header .btn-primary[class~="bg-royal-500"]{
- min-height:40px!important;
- padding:10px 20px!important;
- font-size:14px!important;
- line-height:20px!important;
- display:inline-flex!important;
- align-items:center!important;
- justify-content:center!important;
 }
