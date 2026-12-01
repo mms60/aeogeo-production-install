@@ -68,6 +68,24 @@ function donePatchBase(patch){
   return base;
 }
 
+// A completion PATCH that names crawl_complete/skipped_urls fails on a database
+// that predates migration 26. Only that shape may fall back to donePatchBase:
+// PostgREST answers PGRST204 (unknown column) or Postgres 42703
+// (undefined_column), usually with "Could not find the 'x' column …". Any other
+// failure — an outage, a permission error, a bad request — must surface instead
+// of silently dropping the coverage columns.
+function isMissingColumnError(error){
+  if(!error)return false;
+  if(Number(error.upstreamStatus)>=500)return false;
+  const code=String(error.upstreamCode||'');
+  if(code==='PGRST204'||code==='42703')return true;
+  const body=error.upstreamBody&&typeof error.upstreamBody==='object'?error.upstreamBody:{};
+  const message=String(body.message||error.upstreamMessage||error.message||'');
+  return /could not find the '[^']+' column/i.test(message)
+    || /column\s+"?[\w.]+"?[^.]{0,60}does not exist/i.test(message)
+    || /undefined column/i.test(message);
+}
+
 // The reserved page count can be lower than the crawl ceiling when the plan's
 // remaining monthly pages are nearly exhausted.
 function pageLimitFor(value){
@@ -157,6 +175,7 @@ module.exports={
   failedPatch,
   donePatch,
   donePatchBase,
+  isMissingColumnError,
   pageLimitFor,
   severityFor,
   resultRows,
