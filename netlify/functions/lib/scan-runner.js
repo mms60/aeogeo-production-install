@@ -58,6 +58,16 @@ function donePatch(report,nowIso){
   };
 }
 
+// Migration 26 adds crawl_complete and skipped_urls to scans. A database that has
+// not applied it rejects a completion PATCH that names them, which would fail the
+// scan before it can be charged. This is the same completion
+// without the coverage columns: the next crawl then treats this scan's coverage as
+// unknown, which can only suppress added/removed reporting, never invent it.
+function donePatchBase(patch){
+  const {crawl_complete,skipped_urls,...base}=patch;
+  return base;
+}
+
 // The reserved page count can be lower than the crawl ceiling when the plan's
 // remaining monthly pages are nearly exhausted.
 function pageLimitFor(value){
@@ -146,6 +156,7 @@ module.exports={
   claimPatch,
   failedPatch,
   donePatch,
+  donePatchBase,
   pageLimitFor,
   severityFor,
   resultRows,
