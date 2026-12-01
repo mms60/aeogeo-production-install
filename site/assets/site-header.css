@@ -107,3 +107,8 @@ html body header .website-resource-links a{
  font-size:14px!important;
  line-height:20px!important;
 }
+/* Buttons are 700 site-wide, so these tabs sat bold beside 500 links at the
+   same size and read as a bigger tab. Match the bar. */
+html body header .website-resources-toggle{
+ font-weight:500!important;
+}
