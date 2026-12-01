@@ -12,7 +12,12 @@
 //      quietly become a check of dead selectors, and
 //   2. every one of those classes is still covered by the canonical rule, and
 //   3. no later stylesheet escalates a pill radius on them with !important,
-//      which would beat the canonical rule no matter what it lists.
+//      which would beat the canonical rule no matter what it lists, and
+//   4. no stylesheet gives a pill radius to a class on a link or button unless
+//      that class is covered by the canonical rule or is a deliberate pill
+//      (navigation pills, icon chips, tab pills). This is the direction the
+//      five regressions came from: the markup used a class the rule had never
+//      heard of, and whatever stylesheet shaped it won.
 // Renaming a CTA, adding a new one, or trimming the selector list fails here
 // instead of shipping a pill button.
 
@@ -32,6 +37,17 @@ const CTA_CLASSES = [
   { cls: 'cd-cta', pages: ['site/content-decay/index.html'] },
   { cls: 'st-button', pages: ['site/ai-visibility-schema-studio.html'] }
 ];
+
+// Deliberate pills: controls that are not calls to action and whose round shape
+// is part of the design. Every entry says why it exists, and the companion test
+// below fails if one stops being a pill-shaped link or button, so this list
+// cannot quietly grow into a place where new CTAs hide.
+const INTENTIONAL_PILL_CLASSES = new Map([
+  ['dialog-close', 'icon-only close control in the audit dialog'],
+  ['tab', 'schema studio tab pill'],
+  ['website-contact-icon', 'round phone and email icon link in the header'],
+  ['website-resources-toggle', 'navigation dropdown toggle pill']
+]);
 
 function walk(directory, predicate) {
   const files = [];
@@ -77,6 +93,89 @@ function borderRadius(body) {
 
 function mentionsClass(selector, cls) {
   return new RegExp(`\\.${cls}(?![A-Za-z0-9_-])`).test(selector);
+}
+
+function escapeClass(cls) {
+  return cls.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+const HTML_SOURCES = htmlPages.map(file => ({
+  label: path.relative(ROOT, file),
+  html: fs.readFileSync(file, 'utf8')
+}));
+
+// Classes that markup puts on a link or a button, which is where a CTA lives.
+function markupCtaClasses() {
+  const classes = new Map();
+  for (const { label, html } of HTML_SOURCES) {
+    for (const tag of html.matchAll(/<(?:a|button)\b[^>]*>/gi)) {
+      const attribute = tag[0].match(/\bclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+      if (!attribute) continue;
+      for (const token of (attribute[1] ?? attribute[2] ?? attribute[3] ?? '').split(/\s+/)) {
+        if (!token) continue;
+        if (!classes.has(token)) classes.set(token, new Set());
+        classes.get(token).add(label);
+      }
+    }
+  }
+  return classes;
+}
+
+// A pill is a corner radius at least as wide as a small button is tall (the
+// 999px and 9999px used around the site) or a 50% circle. The 6px to 22px
+// radii on cards and inputs are not pills and must stay out of this check.
+function pillRadius(value) {
+  const radius = String(value || '').trim().toLowerCase();
+  const percent = radius.match(/^([\d.]+)%$/);
+  if (percent) return Number(percent[1]) >= 40 ? radius : null;
+  const pixels = radius.match(/([\d.]+)px/);
+  if (pixels) return Number(pixels[1]) >= 100 ? radius : null;
+  return null;
+}
+
+// True when the selector ends at the class, so `.hr-home .hr-button` styles the
+// button while `.billing-toggle button` styles a descendant of the class and
+// leaves the button's own class list out of it.
+function stylesElement(selector, cls) {
+  return new RegExp(`\\.${escapeClass(cls)}(?::[\\w-]+(?:\\([^)]*\\))?|\\[[^\\]]*\\])*$`).test(selector);
+}
+
+const CTA_MARKUP = markupCtaClasses();
+
+// Every stylesheet the site ships, including the inline <style> blocks that page
+// copies carry. The canonical file itself is skipped: it only declares 12px.
+const STYLESHEETS = [
+  ...cssFiles
+    .filter(file => file !== TYPOGRAPHY_CSS)
+    .map(file => ({ label: path.relative(ROOT, file), text: fs.readFileSync(file, 'utf8') })),
+  ...HTML_SOURCES.flatMap(({ label, html }) =>
+    [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map(match => ({
+      label: `${label} (inline style)`,
+      text: match[1]
+    }))
+  )
+];
+
+const PILL_RULES = [];
+for (const { label, text } of STYLESHEETS) {
+  for (const rule of rules(text)) {
+    const radius = borderRadius(rule.body);
+    if (pillRadius(radius)) PILL_RULES.push({ label, selector: rule.selector, radius });
+  }
+}
+
+// Classes the canonical file already forces to 12px, whichever rule does it:
+// the shared button selector, the header consultation rule, or the plan table.
+function twelvePxCoverage() {
+  const covered = new Set();
+  for (const rule of rules(typographyCss)) {
+    const radius = borderRadius(rule.body) || '';
+    if (!/^12px/.test(radius) || !/!important/i.test(radius)) continue;
+    for (const cls of CTA_MARKUP.keys()) {
+      if (mentionsClass(rule.selector, escapeClass(cls))) covered.add(cls);
+    }
+  }
+  return covered;
 }
 
 const typographyCss = fs.readFileSync(TYPOGRAPHY_CSS, 'utf8');
@@ -128,6 +227,33 @@ test('the homepage plan table CTAs are covered by the structural rule', () => {
   assert.match(structuralRule.body, /border-radius\s*:\s*12px\s*!important/i,
     'the plan-table rule must force 12px as well');
   assert.match(structuralRule.selector, /html body/, 'the plan-table rule needs the same specificity as the button rule');
+});
+
+test('every pill-styled class on a link or button is covered by the 12px rule or listed as deliberate', () => {
+  const covered = twelvePxCoverage();
+  const offenders = [];
+  for (const { label, selector, radius } of PILL_RULES) {
+    for (const [cls, pages] of CTA_MARKUP) {
+      if (!stylesElement(selector, cls)) continue;
+      if (covered.has(cls) || INTENTIONAL_PILL_CLASSES.has(cls)) continue;
+      offenders.push(`${label}: ${selector} { border-radius: ${radius} } leaves .${cls} pill-shaped (used on ${[...pages][0]})`);
+    }
+  }
+  assert.deepEqual(offenders, [],
+    'a pill-styled class on a link or button is not covered by the canonical 12px rule; add it there, or to INTENTIONAL_PILL_CLASSES only if it is genuinely not a call to action');
+});
+
+test('the deliberate-pill list only names classes that are still pill-shaped links or buttons', () => {
+  const problems = [];
+  for (const [cls, reason] of INTENTIONAL_PILL_CLASSES) {
+    if (!CTA_MARKUP.has(cls)) {
+      problems.push(`.${cls} (${reason}) is not on any link or button any more`);
+    }
+    if (!PILL_RULES.some(rule => stylesElement(rule.selector, cls))) {
+      problems.push(`.${cls} (${reason}) no longer gets a pill radius from any stylesheet`);
+    }
+  }
+  assert.deepEqual(problems, [], 'trim INTENTIONAL_PILL_CLASSES, it must stay a record of real deliberate pills');
 });
 
 test('no later stylesheet escalates a pill radius on a covered CTA with !important', () => {
