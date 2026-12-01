@@ -1,6 +1,18 @@
 -- Competitor Intelligence schema, additive only.
 -- Run after 29-import-source.sql.
 --
+-- STATUS — 2026-12-01: COMMITTED AND NOT APPLIED, TEST PROJECT ONLY.
+--   Decision: keep the file in the repository rather than delete it, because the
+--   tracked code in netlify/functions/ calls every object below and a rebuild
+--   from this branch would otherwise be missing a tracked feature's schema. It
+--   is authorised for the test project `wmdlsetqrxygleletygl` as part of the
+--   24–30 set; there is no production approval, and no deploy or build step runs
+--   a .sql file, so being in the tree applies nothing by itself.
+--   Before any environment applies it, three product decisions in the provenance
+--   block below must be settled (R5 consumption order, R6 finish_report
+--   idempotency, R10 hold precedence). Until then this file is a definition, not
+--   a migration that has run.
+--
 -- This migration did not exist in the repository: the feature shipped with the
 -- schema applied out-of-band, while the code has always called it. The objects
 -- and columns below are taken from the actual call sites, not from intent:
@@ -17,12 +29,60 @@
 --     geo_competitor_reports?…&status=eq.queued / status=eq.running
 --     rpc/geo_competitor_finish_report { p_report, p_data, p_pages, p_error }
 --
--- REVIEW BEFORE APPLYING. The four functions encode billing and allowance rules
--- that the code only consumes, never states. The values used here come from the
--- catalogue in competitor-intelligence.js (single: 1 run / 5 competitors /
--- $26; monthly: 3 runs / 8 competitors / $46) and from the status and reason
--- strings the code branches on. Anything the product intends differently must be
--- changed here first; the application will not correct it.
+-- BILLING-RULE PROVENANCE — audited 2026-12-01 against the call sites above.
+-- Every allowance rule these four functions enforce is listed here with where it
+-- comes from. A rule with no citation is marked DECISION: it is the product's to
+-- settle, and nothing else in this file may invent one.
+--
+--   R1 allowance amounts ...... single 1 run / 5 competitors, monthly 3 runs /
+--                              8 competitors. CITED: CATALOG at
+--                              competitor-intelligence.js:14-36 (runs and
+--                              maxCompetitors at :22-23 and :31-32), repeated
+--                              to the buyer in the checkout copy at :433-434.
+--   R2 monthly renewal ........ one row per PAID invoice, 3 runs, period taken
+--                              from that invoice's line. CITED: the first-invoice
+--                              path (:322) and every renewal via invoice.paid
+--                              (:668) both record one row keyed on the invoice
+--                              id; invoiceProof refuses prorated or multi-line
+--                              invoices, so a renewal can only be a full month;
+--                              the copy says "per paid month" (:433).
+--   R3 no rollover ............ a monthly row is spendable only while period_end
+--                              is in the future. CITED: workspaceState
+--                              validPeriod (:493-494).
+--   R4 consumption at reserve . one run leaves the allowance when the report is
+--                              reserved, not when it completes. CITED:
+--                              reserve_report is the only RPC called before the
+--                              job (:564) and the failure message promises that
+--                              run back (run-competitor-report-background.js:63).
+--   R5 consumption order ...... DECISION (open). No call site states which
+--                              allowance is spent first. This file spends the
+--                              oldest row and nothing else; the earlier
+--                              "monthly before single" preference was REMOVED in
+--                              this review because no caller states it.
+--   R6 failure refund ......... a failed job returns the run it consumed. CITED:
+--                              the message the buyer sees, "Your report run
+--                              allowance was restored"
+--                              (run-competitor-report-background.js:63), which
+--                              the p_error branch below satisfies.
+--                              DECISION (open): that refund is not idempotent —
+--                              a repeated p_error call refunds again.
+--   R7 hold pauses new runs ... any hold row with runs left pauses new reports
+--                              for the whole account. CITED: workspaceState
+--                              hasHold (:492) and the 402 the handler raises for
+--                              it (:579).
+--   R8 one report at a time ... a queued or running job blocks a second one.
+--                              CITED: the handler's 409 "already running" (:576).
+--   R9 competitor cap ......... the chosen entitlement's max_competitors (5
+--                              single / 8 monthly) caps a single report. CITED:
+--                              the handler's 400 "up to N competitors" (:582)
+--                              and the hard pre-check of 8 (:560-562).
+--   R10 hold precedence ....... DECISION (open): hold is tested before the
+--                              running-job check; the handler maps both reasons
+--                              and never states which wins when both apply.
+--
+-- Nothing here re-checks a price: amount and livemode are already verified by
+-- chargeProof / invoiceProof (competitor-intelligence.js:190-250) before any RPC
+-- is called, so the figures recorded are evidence, not policy.
 --
 -- Test project only until a production approval exists. Nothing here drops or
 -- rewrites an existing object, so it is safe to re-run.
@@ -57,8 +117,9 @@ create index if not exists geo_competitor_checkouts_state
 
 -- ---------------------------------------------------------------------------
 -- Entitlements: what was bought, how many runs it allows, and how many are used.
--- One row per purchase (single) or per paid monthly invoice, so an account
--- accumulates rows and the workspace sums the remaining runs across them.
+-- One row per purchase (single) or per paid monthly invoice (R2), so an account
+-- accumulates rows and the workspace sums the remaining runs across them
+-- (competitor-intelligence.js:482-496).
 -- ---------------------------------------------------------------------------
 create table if not exists public.geo_competitor_entitlements (
   id uuid primary key default gen_random_uuid(),
@@ -68,7 +129,9 @@ create table if not exists public.geo_competitor_entitlements (
   amount integer not null check (amount > 0),
   livemode boolean not null default false,
   state text not null default 'active' check (state in ('active','hold','expired')),
-  -- single: 1 run / 5 competitors. monthly: 3 runs / 8 competitors.
+  -- R1. single: 1 run / 5 competitors. monthly: 3 runs / 8 competitors.
+  -- These are the only allowance figures in this schema and both are cited;
+  -- do not add a third without a citation (see the header).
   allowance_runs integer not null check (allowance_runs > 0),
   used_runs integer not null default 0 check (used_runs >= 0),
   max_competitors integer not null default 5 check (max_competitors between 1 and 8),
@@ -141,8 +204,11 @@ create table if not exists public.geo_competitor_webhook_events (
 
 -- ---------------------------------------------------------------------------
 -- RPC: record_entitlement
--- Called after a verified single charge, and on every paid monthly invoice.
--- Returns the entitlement row; the caller reads .id from it.
+-- Called after a verified single charge (:343) and on every paid monthly invoice
+-- (:322 for the first invoice, :668 for each renewal). Returns the entitlement
+-- row; the caller reads .id from it.
+-- Grants nothing of its own: R1 fixes the allowance, and the only way to obtain
+-- more runs is another purchase or another paid invoice (R2).
 -- ---------------------------------------------------------------------------
 create or replace function public.geo_competitor_record_entitlement(
   p_user uuid,
@@ -166,6 +232,7 @@ set search_path = public
 as $$
 declare
   v_row public.geo_competitor_entitlements;
+  -- R1 — cited to the catalogue, not chosen here.
   v_runs constant integer := case when p_plan = 'monthly' then 3 else 1 end;
   v_max constant integer := case when p_plan = 'monthly' then 8 else 5 end;
 begin
@@ -173,7 +240,13 @@ begin
     raise exception 'unknown competitor plan %', p_plan;
   end if;
 
-  -- Replay of the same purchase: return what is already recorded.
+  -- Replay of the same purchase: return what is already recorded. Both callers
+  -- key their recording on a Stripe object id — the session id for a single
+  -- (:352), the invoice id for a monthly period (:331, :677) — so unique
+  -- (reference) is the only thing stopping a replayed webhook from granting a
+  -- second allowance. Refreshing cancel_at_period_end here agrees with the PATCH
+  -- the subscription webhook applies directly (:686-691); it is not a separate
+  -- entitlement rule.
   if p_reference is not null then
     select * into v_row
     from public.geo_competitor_entitlements
@@ -207,8 +280,12 @@ end $$;
 -- ---------------------------------------------------------------------------
 -- RPC: reserve_report
 -- Returns {allowed, status, id, maxCompetitors} on success, or
--- {allowed:false, reason} where reason is one of the strings the handler maps to
--- a 402/409: report_running, billing_hold, competitor_limit_exceeded.
+-- {allowed:false, reason}. Three reasons have their own message in the handler —
+-- report_running (:576), billing_hold (:579), competitor_limit_exceeded (:582);
+-- every other reason, including no_active_entitlement, falls through to the
+-- generic 402 (:584), which is why it needs no separate message.
+-- Takes one run at reservation time (R4); the job is dispatched only after this
+-- returns allowed (:587-589).
 -- ---------------------------------------------------------------------------
 create or replace function public.geo_competitor_reserve_report(
   p_user uuid,
@@ -242,6 +319,13 @@ begin
     );
   end if;
 
+  -- R7 — the predicate is the workspace's own hasHold test
+  -- (competitor-intelligence.js:492), and the handler raises 402 for it (:579).
+  -- Account-wide on purpose: the message says "New report runs are paused", not
+  -- "this package is paused".
+  -- DECISION (open) R10: the hold is tested before the running-job check. The
+  -- handler maps both reasons and never states which one wins when both apply;
+  -- the order below is what this file has always done.
   if exists (
     select 1 from public.geo_competitor_entitlements
     where user_id = p_user and livemode = coalesce(p_livemode, false)
@@ -250,6 +334,7 @@ begin
     return jsonb_build_object('allowed', false, 'reason', 'billing_hold');
   end if;
 
+  -- R8 — one report at a time per account (:576).
   if exists (
     select 1 from public.geo_competitor_reports
     where user_id = p_user and status in ('queued','running')
@@ -257,8 +342,18 @@ begin
     return jsonb_build_object('allowed', false, 'reason', 'report_running');
   end if;
 
-  -- Prefer a monthly allowance over a single report, then the oldest, so
-  -- included runs are consumed before one-off purchases.
+  -- R3 + R4 — spendable rows are active, have runs left and (for a monthly row)
+  -- are still inside their paid period. Identical to the workspace's validPeriod
+  -- test (competitor-intelligence.js:493-494), so what the buyer sees and what
+  -- this function may spend cannot drift.
+  --
+  -- DECISION (open) R5 — consumption order. No call site states which allowance
+  -- is spent first, so this orders by created_at alone: arbitrary but
+  -- deterministic for `limit 1`. There is deliberately no plan preference here;
+  -- the previous revision spent monthly rows before single ones and removed that
+  -- claim because nothing in the code supports it. Whatever the product chooses
+  -- must be chosen here: the buyer's remaining-runs total (:495) sums across
+  -- rows, so it cannot reveal which row was used.
   select * into v_ent
   from public.geo_competitor_entitlements
   where user_id = p_user
@@ -266,7 +361,7 @@ begin
     and state = 'active'
     and used_runs < allowance_runs
     and (plan = 'single' or period_end is null or period_end > now())
-  order by (plan = 'monthly') desc, created_at asc
+  order by created_at asc
   limit 1
   for update;
 
@@ -302,8 +397,14 @@ end $$;
 
 -- ---------------------------------------------------------------------------
 -- RPC: finish_report
--- Completes or fails a job. A failure returns the consumed run, which is what
--- the caller's message ("Your report run allowance was restored") promises.
+-- Completes or fails a job. A failure returns the consumed run (R6), which is
+-- exactly what the caller's message promises
+-- (run-competitor-report-background.js:57-65, the string at :63).
+-- DECISION (open): the refund is not idempotent — a second p_error call for the
+-- same report decrements used_runs again, so a retried invocation (Netlify
+-- timeout, manual re-dispatch) could refund twice for one failure. No call site
+-- does that today. Either guard the refund on
+-- `status not in ('completed','failed')` or accept the risk, and record which.
 -- ---------------------------------------------------------------------------
 create or replace function public.geo_competitor_finish_report(
   p_report uuid,
@@ -331,6 +432,8 @@ begin
           completed_at = now()
       where id = p_report;
 
+    -- R6: hand the reserved run back. Unconditional on the report's previous
+    -- status — see the DECISION in this function's header.
     if v_entitlement is not null then
       update public.geo_competitor_entitlements
         set used_runs = greatest(used_runs - 1, 0), updated_at = now()
@@ -351,7 +454,12 @@ end $$;
 -- ---------------------------------------------------------------------------
 -- RPC: set_hold
 -- Refund or dispute puts the allowance on hold; a won dispute lifts it.
--- Matched by charge or by subscription, whichever the event carries.
+-- Matched by charge or by subscription, whichever the event carries
+-- (competitor-intelligence.js:218 before checkout completes, :701 when a dispute
+-- closes won, :703 for a refund or open dispute).
+-- A hold never deletes runs, it only stops new ones (R7). Cancelling the
+-- subscription at period end after a refund is the code's own PATCH (:707), not
+-- a rule of this function.
 -- ---------------------------------------------------------------------------
 create or replace function public.geo_competitor_set_hold(
   p_charge text,
