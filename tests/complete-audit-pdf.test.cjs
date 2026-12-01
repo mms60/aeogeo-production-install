@@ -93,16 +93,21 @@ test('different customers and report sizes use their own findings, not a fixed r
 });
 
 test('offline browser integrates filters, Inspect, complete print and missing-script fallback', { timeout: 120000 }, async t => {
-  // npm test remains usable without an installed browser. Install one with
-  // `npx playwright install chromium --only-shell` to enable this integration
-  // test, or supply AEOGEO_CHROMIUM_EXECUTABLE for an existing Chromium.
+  // npm test remains usable without an installed browser or Linux host
+  // libraries. Install Chromium with `npx playwright install chromium --only-shell`
+  // and its system dependencies with `sudo npx playwright install-deps`, or
+  // supply AEOGEO_CHROMIUM_EXECUTABLE for an existing Chromium.
   let browser;
   const executablePath = process.env.AEOGEO_CHROMIUM_EXECUTABLE;
   try {
     browser = await chromium.launch({ headless: true, args: ['--no-sandbox'], ...(executablePath ? { executablePath } : {}) });
   } catch (error) {
-    if (!executablePath && /Executable doesn't exist|browserType\.launch:.*ENOENT/s.test(error.message)) {
-      t.skip('Playwright Chromium not installed; run npx playwright install chromium --only-shell');
+    const missingBrowser = /Executable doesn't exist|browserType\.launch:.*ENOENT/s.test(error.message);
+    const missingHostLibraries = /Host system is missing dependencies/s.test(error.message);
+    if (missingHostLibraries || (!executablePath && missingBrowser)) {
+      t.skip(missingHostLibraries
+        ? 'Playwright Chromium host libraries are missing; run sudo npx playwright install-deps'
+        : 'Playwright Chromium not installed; run npx playwright install chromium --only-shell');
       return;
     }
     throw error;
