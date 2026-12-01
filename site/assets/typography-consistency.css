@@ -363,7 +363,7 @@ html body :is(a,button):is(.btn-primary,.btn)[class~="bg-white"]:hover{
 html body :is(a,button):is(
   .btn,.btn-primary,.btn-secondary,
   .choose-plan,.route-button,.session-sign-in,
-  .hr-button,.hr-button-secondary,.cd-cta,
+  .hr-button,.hr-button-secondary,.cd-cta,.st-button,
   [class~="bg-royal-500"]
 )[class],
 html body :is(a,button)[style*="border-radius"]{
