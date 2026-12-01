@@ -277,7 +277,7 @@ html body .price-card>:is(a.btn-primary,a.btn),
 html body .pricing-grid>:is(a.btn-primary,a.btn){width:100%!important}
 
 /* Secondary CTAs keep the outline treatment, but share the corners, height and label size. */
-html body :is(a,button):is(.btn-secondary,.btn.secondary,[class~="border-royal-400/40"]):not(.tab-btn){
+html body :is(a,button):is(.btn-secondary,.btn.secondary,[class~="border-royal-400/40"]):not(.tab-btn):not(.small){
   min-height:48px!important;
   padding:13px 24px!important;
   border-radius:12px!important;
@@ -286,6 +286,10 @@ html body :is(a,button):is(.btn-secondary,.btn.secondary,[class~="border-royal-4
   line-height:1.3!important;
   font-weight:600!important;
 }
+
+/* Compact CTAs (for example the account page's small Sign out) keep their own
+   size, but a squeezed row must not break their label onto two lines. */
+html body :is(a,button):is(.btn,.btn-primary,.btn-secondary).small{white-space:nowrap!important}
 
 /* A white "primary" next to a blue one is the second action on that row: same
    size and corners, outline treatment (the screenshot's blue bar is the primary). */
@@ -345,4 +349,29 @@ html body :is(a,button):is(.btn-primary,.btn)[class~="bg-white"]:hover{
   background-color:#4f7df91f!important;
   border-color:#6ea8ffb3!important;
   color:#fff!important;
+}
+
+/* ---------------------------------------------------------------------------
+   ONE BUTTON SHAPE, EVERY PAGE.
+   The reference is the /pricing "Compare Plans" CTA: a 12px rounded rectangle,
+   not a pill. Per-element utilities (rounded-full/rounded-xl/rounded-2xl) and
+   older rules (999px in site-header.css) previously gave buttons different
+   shapes on different pages. This rule is the single source of truth: it
+   overrides every radius utility and inline radius on button elements while
+   leaving navigation pills, badges and icon chips alone.
+   --------------------------------------------------------------------------- */
+html body :is(a,button):is(
+  .btn,.btn-primary,.btn-secondary,
+  .choose-plan,.route-button,.session-sign-in,
+  [class~="bg-royal-500"]
+)[class],
+html body :is(a,button)[style*="border-radius"]{
+  border-radius:12px!important;
+}
+/* The header consultation buttons are CTAs with their own size rule (kept out of
+   the site-wide selector so it cannot set display and move them across
+   breakpoints), but they take the same 12px shape as every other button. */
+html body a.website-consultation[class],
+html body a.website-mobile-consultation[class]{
+  border-radius:12px!important;
 }
