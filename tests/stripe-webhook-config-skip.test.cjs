@@ -5,6 +5,11 @@
 // that billing sync, another product or a later deployment needs: the handler
 // is skipped, the rest of the chain runs, and the response is 200. A handler
 // that fails while processing still returns 500 so Stripe retries.
+//
+// The distinction matters because 200 is the one answer Stripe never retries.
+// lib/db.js reports every database failure as 503/backend_database, so the guard
+// may only skip when the error carries evidence that something is missing — not
+// on the status alone. A bare 503, a timeout or an upstream 5xx must still fail.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -54,12 +59,28 @@ stub('../netlify/functions/lib/content-decay-purchases', {handleWebhook: async (
 
 const {handler} = require('../netlify/functions/stripe-webhook');
 
-// The shape lib/db.js produces for any non-OK PostgREST response, including the
-// 404/PGRST205 a deployment gets before the competitor migrations are applied.
+// Exactly what lib/db.js throws for the 404/PGRST205 a deployment gets before
+// the competitor migrations are applied: the public shape is unchanged, and the
+// upstream evidence is attached alongside it.
 function missingCompetitorStore() {
   return Object.assign(
-    new Error("Could not find the table 'public.geo_competitor_entitlements' in the schema cache"),
-    {status: 503, code: 'backend_database'}
+    new Error('The audit database could not complete this request. Please retry or contact the website owner. Your saved reports have not been removed.'),
+    {
+      status: 503,
+      code: 'backend_database',
+      upstreamStatus: 404,
+      upstreamCode: 'PGRST205',
+      upstreamMessage: "Could not find the table 'public.geo_competitor_entitlements' in the schema cache"
+    }
+  );
+}
+
+// The same public shape with no missing-object evidence: an outage, a timeout or
+// an upstream error. Stripe must retry these, so they may never be skipped.
+function databaseFailure(upstreamStatus, upstreamMessage) {
+  return Object.assign(
+    new Error('The audit database could not complete this request. Please retry or contact the website owner. Your saved reports have not been removed.'),
+    {status: 503, code: 'backend_database', upstreamStatus, upstreamMessage}
   );
 }
 
@@ -100,6 +121,39 @@ test('a raw PGRST205 from a missing table is skipped the same way', async () => 
   assert.equal(response.statusCode, 200);
   assert.deepEqual(JSON.parse(response.body).skipped, ['competitor_intelligence']);
   assert.equal(state.billingCalls.length, 1);
+});
+
+test('a bare backend_database 503 is a real failure, not a missing store', async () => {
+  reset(Object.assign(
+    new Error('The audit database could not complete this request. Please retry or contact the website owner. Your saved reports have not been removed.'),
+    {status: 503, code: 'backend_database'}
+  ));
+  const response = await call(testModeCheckout());
+  assert.equal(response.statusCode, 500, 'a status alone must not turn a database failure into a 200');
+  assert.equal(state.billingCalls.length, 0);
+});
+
+test('a database outage still fails so Stripe retries the event', async () => {
+  reset(databaseFailure(503, 'upstream connect error or disconnect/reset before headers'));
+  assert.equal((await call(testModeCheckout())).statusCode, 500);
+  reset(databaseFailure(504, 'upstream request timeout'));
+  assert.equal((await call(testModeCheckout())).statusCode, 500);
+  reset(Object.assign(new Error('The operation was aborted due to timeout'), {name: 'TimeoutError'}));
+  assert.equal((await call(testModeCheckout())).statusCode, 500);
+  assert.equal(state.billingCalls.length, 0, 'an outage must never be reported as handled');
+});
+
+test('a 404 that names a missing relation is skipped, a 404 for a row is not', async () => {
+  reset(Object.assign(
+    new Error('The audit database could not complete this request.'),
+    {status: 503, code: 'backend_database', upstreamStatus: 404, upstreamMessage: `relation "public.geo_competitor_reports" does not exist`}
+  ));
+  assert.equal((await call(testModeCheckout())).statusCode, 200);
+  reset(Object.assign(
+    new Error('The audit database could not complete this request.'),
+    {status: 503, code: 'backend_database', upstreamStatus: 404, upstreamMessage: 'Not found'}
+  ));
+  assert.equal((await call(testModeCheckout())).statusCode, 500);
 });
 
 test('a handler error while processing still fails so Stripe retries', async () => {

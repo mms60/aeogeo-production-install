@@ -10,6 +10,7 @@ const {
   technicalSnapshot,
   findingsFor,
   schemaRegressions,
+  identityFindings,
   healthPlan,
   summary,
   technicalHealth
@@ -166,4 +167,148 @@ test('summary counts findings, pages and review notes by code', () => {
   assert.equal(counts.high, 1);
   assert.equal(counts.review, 1);
   assert.deepEqual(counts.byCode, { noindex: 1, schema_missing: 1, h1_missing: 1 });
+});
+
+test('a required schema property is a high finding; optional ones are not', () => {
+  const missing = technicalSnapshot({
+    url: URL_HOME,
+    html: full({
+      head: '<script type="application/ld+json">'
+        + JSON.stringify({ '@type': 'Organization', name: 'Acme' })
+        + '</script>'
+    })
+  });
+  assert.deepEqual(missing.schema_required_missing, ['Organization.url'], 'url is required for Organization');
+  const findings = findingsFor(missing);
+  assert.equal(findings.length, 1, 'no other check fails on this page');
+  assert.equal(findings[0].code, 'schema_required_missing');
+  assert.equal(findings[0].type, 'Organization.url');
+  assert.equal(findings[0].severity, 'high');
+  assert.match(findings[0].detail, /Organization\.url property is required/);
+  assert.equal(findings[0].url, 'https://health.example');
+
+  // Every required property present, and an absent optional one, is not a finding.
+  const complete = technicalSnapshot({
+    url: URL_HOME,
+    html: full({
+      head: '<script type="application/ld+json">'
+        + JSON.stringify({ '@type': 'LocalBusiness', name: 'Acme', address: { streetAddress: '1 Main St' } })
+        + '</script>'
+    })
+  });
+  assert.deepEqual(complete.schema_required_missing, []);
+  assert.deepEqual(findingsFor(complete), [], 'telephone and email are optional');
+
+  // Nested types are checked too, and the type prefix keeps them distinguishable.
+  const nested = technicalSnapshot({
+    url: URL_HOME,
+    html: full({
+      head: '<script type="application/ld+json">'
+        + JSON.stringify({ '@graph': [{ '@type': 'Organization', name: 'Acme' }, { '@type': 'LocalBusiness', name: 'Acme' }] })
+        + '</script>'
+    })
+  });
+  assert.deepEqual(nested.schema_required_missing, ['LocalBusiness.address', 'Organization.url']);
+});
+
+test('a schema property that disappears is a regression; an added one is not', () => {
+  const before = rowFor({
+    url: URL_HOME,
+    schema_types: ['Organization', 'FAQPage'],
+    schema_properties: { Organization: ['name', 'telephone', 'url'], FAQPage: ['mainEntity'] }
+  });
+  const after = rowFor({
+    url: URL_HOME,
+    schema_types: ['Organization'],
+    schema_properties: { Organization: ['name', 'email', 'url'] }
+  });
+
+  const regressions = schemaRegressions([before], [after]);
+  assert.deepEqual(regressions.map(item => [item.code, item.type, item.severity]), [
+    ['schema_type_removed', 'FAQPage', 'medium'],
+    ['schema_property_removed', 'Organization.telephone', 'medium']
+  ], 'a removed type is reported once, not property-by-property');
+  assert.match(regressions[1].detail, /Organization\.telephone property was present/);
+  assert.ok(!regressions.some(item => item.type === 'Organization.email'), 'a new property is not a regression');
+
+  // A type that survived unchanged produces nothing, and unread pages are skipped.
+  assert.deepEqual(schemaRegressions([before], [before]), []);
+  assert.deepEqual(schemaRegressions([before], []), []);
+});
+
+test('identity conflicts need two pages to disagree', () => {
+  const home = rowFor({
+    url: URL_HOME,
+    identity: { name: 'Acme', telephone: '+1 469 905 2836', address: '1 Main St, Plano, TX' }
+  });
+  const about = rowFor({
+    url: 'https://health.example/about',
+    identity: { name: 'Acme LLC', telephone: '+1 469 905 2836' }
+  });
+
+  const conflicts = identityFindings([home, about]);
+  assert.deepEqual(conflicts.map(item => [item.code, item.type, item.severity]), [
+    ['identity_conflict', 'name', 'medium']
+  ], 'the shared telephone is agreement, and address only on one page is not a conflict');
+  assert.match(conflicts[0].detail, /differs across monitored pages: Acme \/ Acme LLC/);
+
+  // One page total, or the same values on every page, is not actionable.
+  assert.deepEqual(identityFindings([home]), []);
+  assert.deepEqual(identityFindings([home, rowFor({ url: 'https://health.example/about', identity: { name: 'ACME', telephone: '+1 469 905 2836', address: '1 Main St, Plano, TX' } })]), []);
+  assert.deepEqual(identityFindings([]), []);
+});
+
+test('the new schema and identity checks reach the workspace plan with stable keys', () => {
+  const previous = rowFor({
+    url: URL_HOME,
+    schema_types: ['Organization'],
+    schema_properties: { Organization: ['name', 'telephone', 'url'] }
+  });
+  const home = rowFor({
+    url: URL_HOME,
+    schema_types: ['Organization'],
+    schema_properties: { Organization: ['name', 'url'] },
+    schema_required_missing: ['Organization.url'],
+    identity: { name: 'Acme' }
+  });
+  const about = rowFor({
+    url: 'https://health.example/about',
+    identity: { name: 'Acme LLC' }
+  });
+  const plan = healthPlan({
+    websiteId: 'site',
+    rows: [home, about],
+    previousRows: [previous],
+    issues: [],
+    scannedUrls: [URL_HOME, 'https://health.example/about'],
+    nowIso: '2026-12-01T00:00:00.000Z'
+  });
+
+  const created = plan.create
+    .map(issue => ({ code: issue.evidence.code, type: issue.evidence.schemaType, severity: issue.severity, tool: issue.recommended_tool, title: issue.title }))
+    .sort((a, b) => a.code.localeCompare(b.code));
+  assert.deepEqual(created.map(item => item.code), [
+    'identity_conflict', 'schema_property_removed', 'schema_required_missing'
+  ]);
+  const byCode = new Map(created.map(item => [item.code, item]));
+  assert.equal(byCode.get('schema_required_missing').severity, 'high');
+  assert.equal(byCode.get('schema_required_missing').type, 'Organization.url');
+  assert.match(byCode.get('schema_required_missing').title, /Structured data is missing a required property: Organization\.url/);
+  assert.equal(byCode.get('schema_property_removed').type, 'Organization.telephone');
+  assert.equal(byCode.get('identity_conflict').type, 'name');
+  assert.ok(created.every(item => item.tool === 'technical_health'));
+
+  const keys = plan.create.map(issue => issue.issue_key);
+  assert.equal(new Set(keys).size, keys.length, 'each finding gets its own issue key');
+  // The same rows on the next scan reopen the same keys instead of duplicating.
+  const repeat = healthPlan({
+    websiteId: 'site',
+    rows: [home, about],
+    previousRows: [previous],
+    issues: plan.create.map((issue, index) => ({ ...issue, id: 'i' + index, status: 'new' })),
+    scannedUrls: [URL_HOME, 'https://health.example/about'],
+    nowIso: '2026-12-01T01:00:00.000Z'
+  });
+  assert.deepEqual(repeat.create, []);
+  assert.equal(repeat.recurring.length, 3);
 });

@@ -4,14 +4,26 @@ const {workspaceEnabled,toolFor,canTransition,ISSUE_STATUSES}=require('./lib/wor
 const {contentFreshness}=require('./lib/decay-monitor');
 const {technicalHealth}=require('./lib/technical-health');
 const {changeSummary}=require('./lib/page-changes');
+const {sameSitePageUrl,normalizePageUrl}=require('./lib/verification');
+const {PLANS}=require('./lib/plans');
+const {getPage}=require('./lib/crawler');
+const {textFromHtml,normalizeText,revisionSummary}=require('./lib/revisions');
 
 const OPEN_STATUSES=new Set(['new','in_progress','needs_rechecking','reopened']);
 const COMPLETED_STATUSES=new Set(['completed','resolved']);
+const SEVERITY_RANK={critical:0,high:1,medium:2,low:3};
 
 function numberOrNull(value){const n=Number(value);return Number.isFinite(n)?n:null;}
+function priorityIssues(issues,websiteNames){
+  return [...(issues||[])].filter(issue=>OPEN_STATUSES.has(issue.status)).sort((a,b)=>{
+    const severity=(SEVERITY_RANK[a.severity]??9)-(SEVERITY_RANK[b.severity]??9);
+    if(severity)return severity;
+    return String(b.updated_at||'').localeCompare(String(a.updated_at||''));
+  }).slice(0,20).map(issue=>({...issue,website_name:websiteNames.get(issue.website_id)||'Website'}));
+}
 function decorateIssue(issue){return {...issue,tool:toolFor(issue.recommended_tool)};}
 function ownerPath(table,userId,extra=''){return table+'?owner_id=eq.'+encodeURIComponent(userId)+extra;}
-async function ownedWebsites(database,userId){return database(ownerPath('websites',userId,'&select=id,name,url'));}
+async function ownedWebsites(database,userId){return database(ownerPath('websites',userId,'&select=id,name,url,url_host'));}
 async function ownedIssue(database,userId,id){
   const websites=await ownedWebsites(database,userId);
   if(!websites.length)return null;
@@ -69,9 +81,16 @@ async function healthByWebsite(database,scans){
     if(scan?.website_id&&!latest.has(scan.website_id))latest.set(scan.website_id,scan);
   }
   const result=new Map();
+  const baseSelect='url,title_present,description_present,h1_present,canonical_present,noindex,viewport_present,lang_present,jsonld_blocks,jsonld_invalid,schema_types,images,images_missing_alt';
   await Promise.all([...latest.entries()].map(async([websiteId,scan])=>{
-    const rows=await optionalRows(database,'scan_health?scan_id=eq.'+encodeURIComponent(scan.id)
-      +'&select=url,title_present,description_present,h1_present,canonical_present,noindex,viewport_present,lang_present,jsonld_blocks,jsonld_invalid,schema_types,images,images_missing_alt&limit=400','technical health rows');
+    let rows=await optionalRows(database,'scan_health?scan_id=eq.'+encodeURIComponent(scan.id)
+      +'&select='+baseSelect+',schema_properties,schema_required_missing,identity&limit=400','technical health rows');
+    // Migration 28 adds the richer facts; an older database still renders the
+    // base health chip rather than showing every site as unscanned.
+    if(rows===null){
+      rows=await optionalRows(database,'scan_health?scan_id=eq.'+encodeURIComponent(scan.id)
+        +'&select='+baseSelect+'&limit=400','technical health rows');
+    }
     if(rows===null)return;
     result.set(websiteId,technicalHealth({scan,rows}));
   }));
@@ -151,6 +170,7 @@ async function dashboardData(database,userId){
     enabled:true,
     websites:rows,
     activity:activity.map(a=>({...a,website_name:websiteNames.get(a.website_id)||'Website'})),
+    priorityQueue:priorityIssues(openIssues,websiteNames),
     stats:{
       websites:rows.length,
       openIssues:openIssues.length,
@@ -160,6 +180,15 @@ async function dashboardData(database,userId){
       lastAuditAt:audits[0]?.created_at||null
     }
   };
+}
+
+async function priorityData(database,userId){
+  await importWorkspace(database,userId);
+  const websites=await ownedWebsites(database,userId);
+  if(!websites.length)return {issues:[],websiteCount:0};
+  const ids=websites.map(w=>w.id).join(',');
+  const issues=await database('issues?website_id=in.('+ids+')&select=id,website_id,title,page_url,severity,status,verification,recommended_tool,date_discovered,date_completed,updated_at&order=updated_at.desc&limit=500');
+  return {issues:priorityIssues(issues,new Map(websites.map(w=>[w.id,w.name]))),websiteCount:websites.length};
 }
 
 async function websiteData(database,userId,id){
@@ -204,7 +233,199 @@ async function issueData(database,userId,id){
     }
   }
   const [verificationRun]=await database('verification_runs?issue_id=eq.'+encodeURIComponent(issue.id)+'&website_id=eq.'+encodeURIComponent(website.id)+'&select=id,status,result,detail,error,created_at,started_at,finished_at&order=created_at.desc&limit=1');
-  return {issue:decorateIssue(issue),website,finding,audit,verificationRun:verificationRun||null};
+  let revision=null;
+  try{
+    [revision]=await database('website_revisions?issue_id=eq.'+encodeURIComponent(issue.id)+'&website_id=eq.'+encodeURIComponent(website.id)+'&select=id,page_url,similarity,changed_words,summary,created_at&order=created_at.desc&limit=1');
+  }catch(error){console.warn('Revision history unavailable',error.message);}
+  return {issue:decorateIssue(issue),website,finding,audit,verificationRun:verificationRun||null,revision:revision||null};
+}
+
+async function historyData(database,userId,id){
+  if(!UUID.test(id||''))throw Object.assign(new Error('Invalid website ID.'),{status:400,code:'invalid_website'});
+  const [website]=await database(ownerPath('websites',userId,'&id=eq.'+encodeURIComponent(id)+'&select=id,name,url,url_host'));
+  if(!website)throw Object.assign(new Error('Website not found.'),{status:404,code:'website_not_found'});
+  const scans=await optionalRows(database,'scans?website_id=eq.'+encodeURIComponent(id)
+    +'&select=id,status,created_at,started_at,finished_at,pages_scanned,crawl_complete,error&order=created_at.desc&limit=30','website history')||[];
+  const ids=scans.map(scan=>scan.id).filter(Boolean);
+  const comparisons=ids.length
+    ?(await optionalRows(database,'scan_comparisons?scan_id=in.('+ids.map(encodeURIComponent).join(',')+')&select=scan_id,previous_scan_id,newly_detected,resolved,recurring,created_at','scan comparisons')||[])
+    :[];
+  const byScan=new Map(comparisons.map(row=>[row.scan_id,row]));
+  const events=await optionalRows(database,'activity?website_id=eq.'+encodeURIComponent(id)
+    +'&event_type=in.(scan_completed,scan_failed,scan_page_changes,scan_decay,scan_technical_health)&select=id,event_type,payload,created_at&order=created_at.desc&limit=100','scan activity')||[];
+  return {
+    website,
+    scans:scans.map(scan=>({...scan,comparison:byScan.get(scan.id)||null})),
+    activity:events
+  };
+}
+
+async function billingData(database,userId,now=new Date()){
+  const [subscription]=await database('geo_subscriptions?user_id=eq.'+encodeURIComponent(userId)+'&select=plan,status,paid_through,billing_mode,subscription_id,cancel_at_period_end');
+  const plan=subscription?.plan?PLANS[subscription.plan]||null:null;
+  let catalog=null;
+  if(subscription?.plan){
+    try{[catalog]=await database('geo_plan_catalog?id=eq.'+encodeURIComponent(subscription.plan)+'&select=id,domains,per_audit,monthly_pages,scans_per_month,approved');}
+    catch{}
+  }
+  const nowIso=now.toISOString();
+  const periods=await optionalRows(database,'geo_usage_periods?user_id=eq.'+encodeURIComponent(userId)
+    +'&period_start=lte.'+encodeURIComponent(nowIso)+'&period_end=gt.'+encodeURIComponent(nowIso)
+    +'&select=period_start,period_end,used_pages,reserved_pages,scans_used,scans_reserved&order=period_start.desc&limit=1','billing usage')||[];
+  const websites=await ownedWebsites(database,userId);
+  const active=!!subscription&&['active','past_due','canceled'].includes(subscription.status)
+    &&Date.parse(subscription.paid_through)>now.getTime();
+  return {
+    subscription:subscription||null,
+    active,
+    plan:plan?{id:subscription.plan,name:plan.name,monthly:plan.monthly,annual:plan.annual,
+      domains:catalog?.domains??plan.domains,pagesPerAudit:catalog?.per_audit??plan.pagesPerAudit,
+      monthlyPages:catalog?.monthly_pages??plan.monthlyPages,scansPerMonth:catalog?.scans_per_month??plan.scansPerMonth}:null,
+    usage:periods[0]||null,
+    websites:{used:websites.length,limit:catalog?.domains??plan?.domains??0}
+  };
+}
+
+function websiteInput(body){
+  const raw=typeof body.url==='string'?body.url.trim():'';
+  if(!raw)throw Object.assign(new Error('Enter the website address.'),{status:400,code:'website_url_required'});
+  let url;
+  try{url=new URL(/^[a-z][a-z0-9+.-]*:/i.test(raw)?raw:'https://'+raw);}
+  catch{throw Object.assign(new Error('Enter a valid website address.'),{status:400,code:'invalid_website_url'});}
+  if(!['http:','https:'].includes(url.protocol)||url.username||url.password){
+    throw Object.assign(new Error('Enter a public http or https website address.'),{status:400,code:'invalid_website_url'});
+  }
+  const hostname=url.hostname.toLowerCase();
+  if(!hostname.includes('.')||hostname==='localhost'||hostname.endsWith('.local')||hostname.endsWith('.internal')){
+    throw Object.assign(new Error('Enter a public website hostname.'),{status:400,code:'invalid_website_url'});
+  }
+  url.hash='';
+  return {url:url.toString(),hostname,name:(typeof body.name==='string'?body.name.trim():'').slice(0,120)||hostname};
+}
+
+async function createWebsite(database,userId,event,now=new Date()){
+  const body=requestBody(event);
+  const input=websiteInput(body);
+  const [subscription]=await database('geo_subscriptions?user_id=eq.'+encodeURIComponent(userId)+'&select=plan,status,paid_through');
+  const active=!!subscription&&['active','past_due','canceled'].includes(subscription.status)
+    &&Date.parse(subscription.paid_through)>now.getTime();
+  if(!active||!subscription.plan){
+    throw Object.assign(new Error('An active subscription is required to add a website.'),{status:403,code:'subscription_required'});
+  }
+  const plan=PLANS[subscription.plan];
+  let catalog=null;
+  try{[catalog]=await database('geo_plan_catalog?id=eq.'+encodeURIComponent(subscription.plan)+'&select=domains');}catch{}
+  const limit=Math.max(1,Number(catalog?.domains??plan?.domains??1));
+  const existing=await database(ownerPath('websites',userId,'&select=id,url_host'));
+  if((existing||[]).some(site=>site.url_host===input.hostname)){
+    throw Object.assign(new Error('That website is already in your workspace.'),{status:409,code:'website_exists'});
+  }
+  if((existing||[]).length>=limit){
+    throw Object.assign(new Error('Your plan allows '+limit+' website'+(limit===1?'':'s')+'. Remove one or upgrade to add another.'),{status:409,code:'domain_limit_reached'});
+  }
+  let created;
+  try{
+    [created]=await database('websites',{
+      method:'POST',headers:{Prefer:'return=representation'},
+      body:{owner_id:userId,name:input.name,url:input.url,url_host:input.hostname}
+    });
+  }catch(error){
+    if(/duplicate|unique/i.test(String(error.message||''))){
+      throw Object.assign(new Error('That website is already in your workspace.'),{status:409,code:'website_exists'});
+    }
+    throw error;
+  }
+  if(!created)throw Object.assign(new Error('The website could not be added.'),{status:503,code:'website_create_failed'});
+  try{
+    await database('activity',{method:'POST',body:{website_id:created.id,actor:'customer',event_type:'website.created',payload:{hostname:input.hostname}}});
+  }catch{}
+  return {website:created,websites:{used:(existing||[]).length+1,limit}};
+}
+
+async function cadenceData(database,userId){
+  let prefs=[];
+  try{prefs=await database('notification_prefs?user_id=eq.'+encodeURIComponent(userId)+'&select=monitoring_cadence,updated_at&limit=1');}
+  catch(error){console.warn('Cadence preference unavailable',error.message);}
+  const value=prefs[0]?.monitoring_cadence;
+  return {monitoring_cadence:['weekly','monthly'].includes(value)?value:'auto',updated_at:prefs[0]?.updated_at||null};
+}
+
+async function updateCadence(database,userId,event){
+  const body=requestBody(event);
+  const value=String(body.monitoring_cadence||'');
+  if(!['auto','weekly','monthly'].includes(value)){
+    throw Object.assign(new Error('monitoring_cadence must be auto, weekly or monthly.'),{status:400,code:'invalid_cadence'});
+  }
+  let saved;
+  try{
+    [saved]=await database('notification_prefs?on_conflict=user_id',{
+      method:'POST',
+      headers:{Prefer:'resolution=merge-duplicates,return=representation'},
+      body:{user_id:userId,monitoring_cadence:value}
+    });
+  }catch(error){
+    throw Object.assign(new Error('The monitoring cadence could not be saved. Apply database/28-workspace-completion.sql first.'),{status:503,code:'cadence_schema'});
+  }
+  if(!saved)throw Object.assign(new Error('The monitoring cadence could not be saved.'),{status:503,code:'cadence_save_failed'});
+  return {monitoring_cadence:saved.monitoring_cadence||value,updated_at:saved.updated_at||null};
+}
+
+async function fetchPageText(url,getPageImpl){
+  const page=await getPageImpl(url);
+  if(!page||page.status!==200||!(page.text||'').trim()){
+    throw Object.assign(new Error('The page could not be fetched for comparison. Check the address and try again.'),{status:502,code:'revision_fetch_failed'});
+  }
+  return textFromHtml(page.text);
+}
+
+async function compareRevision(database,userId,event,{getPageImpl=getPage,now=()=>new Date()}={}){
+  const body=requestBody(event);
+  const id=body.id;
+  if(!UUID.test(id||''))throw Object.assign(new Error('Invalid issue ID.'),{status:400,code:'invalid_issue'});
+  const found=await ownedIssue(database,userId,id);
+  if(!found)throw Object.assign(new Error('Issue not found.'),{status:404,code:'issue_not_found'});
+  const {issue,website}=found;
+  const submittedUrl=body.url?sameSitePageUrl(website.url,body.url):null;
+  if(body.url&&!submittedUrl){
+    throw Object.assign(new Error('Paste a page address on this website.'),{status:400,code:'invalid_revision_url'});
+  }
+  const baselineUrl=sameSitePageUrl(website.url,issue.page_url||website.url);
+  if(!baselineUrl){
+    throw Object.assign(new Error('This issue has no comparable page address.'),{status:409,code:'revision_baseline_missing'});
+  }
+  const pasted=typeof body.text==='string'?normalizeText(body.text):'';
+  if(!pasted&&!submittedUrl){
+    throw Object.assign(new Error('Paste the updated page text or its address.'),{status:400,code:'revision_source_required'});
+  }
+  const baselineText=await fetchPageText(baselineUrl,getPageImpl);
+  const submittedText=pasted||await fetchPageText(submittedUrl,getPageImpl);
+  if(!normalizeText(submittedText)){
+    throw Object.assign(new Error('The updated page had no readable text to compare.'),{status:400,code:'revision_empty'});
+  }
+  const summary=revisionSummary(baselineText,submittedText);
+  const at=now().toISOString();
+  let saved;
+  try{
+    [saved]=await database('website_revisions',{
+      method:'POST',headers:{Prefer:'return=representation'},
+      body:{
+        website_id:website.id,issue_id:issue.id,submitted_by:userId,
+        page_url:submittedUrl||baselineUrl,source_url:submittedUrl||null,
+        baseline_url:baselineUrl,submitted_text:normalizeText(submittedText),baseline_text:normalizeText(baselineText),
+        similarity:summary.similarity,changed_words:summary.changedWords,summary,created_at:at
+      }
+    });
+  }catch(error){
+    if(/relation .*website_revisions.* does not exist|column .* does not exist/i.test(String(error.message||''))){
+      throw Object.assign(new Error('The revision comparison could not be saved. Apply database/28-workspace-completion.sql first.'),{status:503,code:'revision_schema'});
+    }
+    throw error;
+  }
+  if(!saved)throw Object.assign(new Error('The revision comparison could not be saved.'),{status:503,code:'revision_save_failed'});
+  try{
+    await database('activity',{method:'POST',body:{website_id:website.id,actor:'customer',event_type:'revision.compared',payload:{issueId:issue.id,revisionId:saved.id,similarity:summary.similarity,changedWords:summary.changedWords}}});
+  }catch{}
+  return {revision:saved,comparison:summary};
 }
 
 // The row is always keyed by the authenticated user. A user_id in the request
@@ -272,7 +493,8 @@ function siteOrigin(env={}){
 }
 
 async function verifyIssue(database,userId,event,{fetchImpl=fetch,sign=signature,env=process.env,now=()=>new Date()}={}){
-  const id=requestBody(event).id;
+  const body=requestBody(event);
+  const id=body.id;
   if(!UUID.test(id||''))throw Object.assign(new Error('Invalid issue ID.'),{status:400,code:'invalid_issue'});
   const found=await ownedIssue(database,userId,id);
   if(!found)throw Object.assign(new Error('Issue not found.'),{status:404,code:'issue_not_found'});
@@ -280,8 +502,20 @@ async function verifyIssue(database,userId,event,{fetchImpl=fetch,sign=signature
   if(!['completed','needs_rechecking'].includes(issue.status)){
     throw Object.assign(new Error('Complete the action item before running verification.'),{status:409,code:'issue_not_completed'});
   }
+  // Monitoring issues have no linked finding. The customer names the page they
+  // updated and the worker re-crawls it against the evidence saved on the issue.
+  let manualTarget=null;
   if(!issue.finding_id){
-    throw Object.assign(new Error('This action item has no linked finding to verify.'),{status:409,code:'verification_unavailable'});
+    const raw=typeof body.url==='string'?body.url.trim():'';
+    if(!raw){
+      throw Object.assign(new Error('Paste the page you updated so it can be rechecked.'),{status:400,code:'verification_url_required'});
+    }
+    manualTarget=sameSitePageUrl(website.url,raw);
+    if(!manualTarget){
+      let host=website.url_host||'';
+      try{host=new URL(website.url).host;}catch{}
+      throw Object.assign(new Error('Paste a page address on '+(host||'this website')+'. Verification only re-crawls pages that belong to this website.'),{status:400,code:'invalid_verification_url'});
+    }
   }
 
   const nowDate=now(),nowIso=nowDate.toISOString();
@@ -295,6 +529,14 @@ async function verifyIssue(database,userId,event,{fetchImpl=fetch,sign=signature
   });
   const activeQuery='verification_runs?issue_id=eq.'+issue.id+'&status=in.(queued,running)&select=id,status,result,detail,error,created_at,started_at,finished_at&order=created_at.desc&limit=1';
   const active=await database(activeQuery);
+  if(active.length&&manualTarget&&normalizePageUrl(active[0].detail?.pageUrl||'')!==normalizePageUrl(manualTarget)){
+    // The user asked to verify a different page than the run already queued.
+    // Retire that run instead of silently verifying the previous address.
+    await database('verification_runs?id=eq.'+active[0].id+'&status=in.(queued,running)',{
+      method:'PATCH',body:{status:'failed',error:'Replaced by a verification of another page.',finished_at:nowIso}
+    });
+    active.length=0;
+  }
   if(active.length)return {run:active[0],reused:true};
 
   let run;
@@ -302,7 +544,9 @@ async function verifyIssue(database,userId,event,{fetchImpl=fetch,sign=signature
     [run]=await database('verification_runs',{
       method:'POST',
       headers:{Prefer:'return=representation'},
-      body:{issue_id:issue.id,website_id:website.id,status:'queued',detail:{pageUrl:issue.page_url||website.url,check:issue.title}}
+      body:{issue_id:issue.id,website_id:website.id,status:'queued',detail:manualTarget
+        ?{pageUrl:manualTarget,check:issue.title,manual:true}
+        :{pageUrl:issue.page_url||website.url,check:issue.title}}
     });
   }catch(error){
     const existing=await database(activeQuery);
@@ -357,6 +601,13 @@ function createWorkspaceHandler({db=defaultDb,user=defaultUser,env=process.env,f
       if(method==='GET'&&action==='dashboard')return reply(200,await dashboardData(db,u.id));
       if(method==='GET'&&action==='website')return reply(200,await websiteData(db,u.id,event.queryStringParameters?.id));
       if(method==='GET'&&action==='issue')return reply(200,await issueData(db,u.id,event.queryStringParameters?.id));
+      if(method==='GET'&&action==='history')return reply(200,await historyData(db,u.id,event.queryStringParameters?.id));
+      if(method==='GET'&&action==='priority')return reply(200,await priorityData(db,u.id));
+      if(method==='GET'&&action==='billing')return reply(200,await billingData(db,u.id,now()));
+      if(method==='GET'&&action==='cadence')return reply(200,await cadenceData(db,u.id));
+      if(method==='POST'&&action==='create-website')return reply(201,await createWebsite(db,u.id,event,now()));
+      if(method==='POST'&&action==='cadence')return reply(200,await updateCadence(db,u.id,event));
+      if(method==='POST'&&action==='revision-compare')return reply(201,await compareRevision(db,u.id,event,{now}));
       if(method==='GET'&&action==='notification-prefs')return reply(200,await notificationPrefsData(db,u.id));
       if(method==='POST'&&action==='notification-prefs')return reply(200,await updateNotificationPrefs(db,u.id,event));
       if(method==='POST'&&action==='issue-status'){
@@ -379,6 +630,13 @@ exports.createWorkspaceHandler=createWorkspaceHandler;
 exports.dashboardData=dashboardData;
 exports.websiteData=websiteData;
 exports.issueData=issueData;
+exports.historyData=historyData;
+exports.priorityData=priorityData;
+exports.billingData=billingData;
+exports.createWebsite=createWebsite;
+exports.cadenceData=cadenceData;
+exports.updateCadence=updateCadence;
+exports.compareRevision=compareRevision;
 exports.notificationPrefsData=notificationPrefsData;
 exports.updateNotificationPrefs=updateNotificationPrefs;
 exports.updateIssue=updateIssue;

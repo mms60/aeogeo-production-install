@@ -455,6 +455,56 @@ test('verify-issue rejects another owner\'s issue without creating a run',async(
  assert.equal(state.verificationRuns.length,0);
 });
 
+test('verify-issue re-crawls a pasted page for a monitoring issue with no linked finding',async()=>{
+ const state=fixture();
+ const manualId='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+ state.issues.push({id:manualId,website_id:websiteId,finding_id:null,title:'Page title is missing',page_url:'https://sample.example/pricing',evidence:{code:'title_missing',url:'https://sample.example/pricing'},severity:'high',explanation:'',recommended_correction:'',recommended_tool:'technical_health',status:'completed',verification:'pending',date_discovered:'2026-01-04T00:00:00Z'});
+ let dispatched=0;
+ const handler=createWorkspaceHandler({
+  db:fakeDb(state),user,env:{APP_WORKSPACE_ENABLED:'true',URL:'https://example.test'},
+  fetchImpl:async()=>{dispatched++;return {ok:true};},sign:()=> 'test-signature',
+  now:()=>new Date('2026-01-06T00:00:00Z')
+ });
+ const post=body=>handler({httpMethod:'POST',queryStringParameters:{action:'verify-issue'},body:JSON.stringify(body)});
+
+ const missing=await post({id:manualId});
+ assert.equal(missing.statusCode,400);
+ assert.equal(JSON.parse(missing.body).code,'verification_url_required');
+
+ const foreign=await post({id:manualId,url:'https://other.example/pricing'});
+ assert.equal(foreign.statusCode,400);
+ assert.equal(JSON.parse(foreign.body).code,'invalid_verification_url');
+ assert.equal(state.verificationRuns.length,0);
+
+ const accepted=await post({id:manualId,url:'https://www.sample.example/pricing#section'});
+ assert.equal(accepted.statusCode,202);
+ const body=JSON.parse(accepted.body);
+ assert.equal(body.run.status,'queued');
+ assert.equal(body.reused,false);
+ assert.deepEqual(state.verificationRuns[0].detail,{pageUrl:'https://www.sample.example/pricing',check:'Page title is missing',manual:true});
+ assert.equal(state.issues.find(issue=>issue.id===manualId).verification,'pending');
+ assert.ok(state.activity.some(row=>row.event_type==='verification.started'));
+ assert.equal(dispatched,1);
+});
+
+test('verify-issue replaces an active run when the pasted page changes',async()=>{
+ const state=fixture();
+ const manualId='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+ state.issues.push({id:manualId,website_id:websiteId,finding_id:null,title:'Page title is missing',page_url:'https://sample.example/pricing',evidence:{code:'title_missing',url:'https://sample.example/pricing'},severity:'high',explanation:'',recommended_correction:'',recommended_tool:'technical_health',status:'completed',verification:'pending',date_discovered:'2026-01-04T00:00:00Z'});
+ state.verificationRuns.push({id:'verification-manual',issue_id:manualId,website_id:websiteId,status:'running',detail:{pageUrl:'https://sample.example/old'},created_at:'2026-01-05T23:50:00Z',started_at:'2026-01-05T23:50:00Z'});
+ const handler=createWorkspaceHandler({
+  db:fakeDb(state),user,env:{APP_WORKSPACE_ENABLED:'true',URL:'https://example.test'},
+  fetchImpl:async()=>({ok:true}),sign:()=> 'test-signature',now:()=>new Date('2026-01-06T00:00:00Z')
+ });
+ const response=await handler({httpMethod:'POST',queryStringParameters:{action:'verify-issue'},body:JSON.stringify({id:manualId,url:'https://sample.example/pricing'})});
+ assert.equal(response.statusCode,202);
+ assert.equal(JSON.parse(response.body).reused,false);
+ assert.equal(state.verificationRuns[0].status,'failed');
+ assert.equal(state.verificationRuns[0].error,'Replaced by a verification of another page.');
+ assert.equal(state.verificationRuns[1].status,'queued');
+ assert.equal(state.verificationRuns[1].detail.pageUrl,'https://sample.example/pricing');
+});
+
 test('verified issues can move to resolved',async()=>{
  const state=fixture();
  state.issues[0].status='completed';

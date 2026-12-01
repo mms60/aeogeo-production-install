@@ -78,6 +78,18 @@ function createScheduleMonitorHandler({db=defaultDb,now=()=>new Date(),fetchImpl
     }
 
     const plans=new Map((catalog||[]).map(row=>[row.id,row]));
+    // Migration 28 adds monitoring_cadence. An older database simply uses the
+    // plan cadence, so a missing column must not stop scheduling.
+    const cadences=new Map();
+    const userIds=(subscriptions||[]).map(row=>row.user_id).filter(Boolean);
+    if(userIds.length){
+      try{
+        const prefs=await db('notification_prefs?user_id=in.('+userIds.map(encodeURIComponent).join(',')+')&select=user_id,monitoring_cadence');
+        for(const pref of prefs||[])if(pref?.user_id)cadences.set(pref.user_id,pref.monitoring_cadence);
+      }catch(error){
+        console.warn('Monitoring cadence preferences unavailable',error.message);
+      }
+    }
     const result={ok:true,active:true,users:0,queued:0,dispatched:0,
       skipped:{noPlan:0,running:0,cadence:0,allowance:0,duplicate:0},errors:0};
 
@@ -116,6 +128,7 @@ function createScheduleMonitorHandler({db=defaultDb,now=()=>new Date(),fetchImpl
           scansPerMonth:plan.scans_per_month,
           scansUsed:usage.scans_used,
           scansReserved:usage.scans_reserved,
+          cadence:cadences.get(subscription.user_id)||'auto',
           now:nowDate,limit:remaining
         });
         result.skipped.running+=skipped.running;

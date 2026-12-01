@@ -2,6 +2,7 @@
 const {db:defaultDb,reply,verifySignature:defaultVerifySignature,UUID}=require('./lib/db');
 const {crawlSite:defaultCrawlSite}=require('./lib/audit-engine');
 const {verifyFinding,issuePatchForVerification,verificationEventType}=require('./lib/verification');
+const {verifyManualIssue}=require('./lib/manual-verification');
 
 function header(event,name){
   return event.headers?.[name.toLowerCase()]||event.headers?.[name]||'';
@@ -58,14 +59,31 @@ function createVerificationHandler({
       run=claimed[0];
 
       const [issue]=await db('issues?id=eq.'+run.issue_id+'&website_id=eq.'+run.website_id+'&select=*');
-      if(!issue||!issue.finding_id)throw new Error('The linked issue or finding is unavailable.');
+      if(!issue)throw new Error('The linked issue is unavailable.');
       const [website]=await db('websites?id=eq.'+run.website_id+'&select=id,url,url_host');
       if(!website)throw new Error('The website is unavailable.');
-      const [finding]=await db('findings?id=eq.'+issue.finding_id+'&website_id=eq.'+website.id+'&select=*');
-      if(!finding)throw new Error('The linked finding is unavailable.');
 
-      const report=await crawlSite(website.url,{pageLimit:25});
-      const outcome=verifyFinding({report,issue,finding});
+      let outcome;
+      if(issue.finding_id){
+        const [finding]=await db('findings?id=eq.'+issue.finding_id+'&website_id=eq.'+website.id+'&select=*');
+        if(!finding)throw new Error('The linked finding is unavailable.');
+        const report=await crawlSite(website.url,{pageLimit:25});
+        outcome=verifyFinding({report,issue,finding});
+      }else{
+        // Monitoring issue: re-crawl the page the customer pasted and compare it
+        // with the evidence that opened the issue. An unreachable page is an
+        // inconclusive recheck, not a worker failure.
+        const target=String(run.detail?.pageUrl||'');
+        if(!target)throw new Error('The updated page URL is missing from this verification run.');
+        const captured={html:'',url:target};
+        try{
+          await crawlSite(target,{pageLimit:1,onPageHtml:(html,url)=>{captured.html=html;captured.url=url;}});
+          outcome=verifyManualIssue({issue,html:captured.html,pageUrl:captured.url,today:now()});
+        }catch(error){
+          console.warn('Manual verification could not crawl the page',run.id,error.message);
+          outcome={result:'inconclusive',detail:{reason:'page_not_reachable',page:target}};
+        }
+      }
       const finishedAt=now().toISOString();
 
       await db('verification_runs?id=eq.'+run.id+'&status=eq.running',{

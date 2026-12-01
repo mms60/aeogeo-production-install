@@ -32,6 +32,22 @@ function affectedPages(issue={},finding={}){
   return page?[page]:[];
 }
 
+// A verification target for an issue with no linked finding: the customer pastes
+// the page they updated. It must be a readable http(s) URL on the same host as
+// the website the issue belongs to, so a recheck can never be pointed at another
+// site or at a credentialed URL.
+function sameSitePageUrl(websiteUrl, input){
+  let target, site;
+  try{ target = new URL(String(input || '').trim()); }catch{ return null; }
+  try{ site = new URL(String(websiteUrl || '')); }catch{ return null; }
+  if(!['http:','https:'].includes(target.protocol)) return null;
+  if(target.username || target.password) return null;
+  const host = value => String(value || '').toLowerCase().replace(/^www\./, '');
+  if(!host(target.host) || host(target.host) !== host(site.host)) return null;
+  target.hash = '';
+  return target.href;
+}
+
 function verifyFinding({report,issue={},finding={}}={}){
   const pages=Array.isArray(report?.pages)?report.pages:[];
   const targets=affectedPages(issue,finding);
@@ -101,6 +117,7 @@ module.exports={
   normalizePageUrl,
   fingerprintForFix,
   affectedPages,
+  sameSitePageUrl,
   verifyFinding,
   issuePatchForVerification,
   verificationEventType

@@ -101,7 +101,10 @@ body.workspace-body{margin:0;background:var(--ws-soft);color:var(--ws-ink);font-
 .workspace-evidence a{color:var(--ws-blue-dark)}
 .workspace-form{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-top:12px}
 .workspace-form label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:650}
-.workspace-form select{min-height:42px;padding:8px 10px;border:1px solid #b9c9e5;border-radius:8px;background:#fff;color:var(--ws-ink);font:inherit;font-size:14px}
+.workspace-form select,.workspace-form input,.workspace-form textarea{min-height:42px;padding:8px 10px;border:1px solid #b9c9e5;border-radius:8px;background:#fff;color:var(--ws-ink);font:inherit;font-size:14px}
+.workspace-form input{min-width:min(320px,100%)}
+.workspace-form textarea{min-width:min(420px,100%);resize:vertical}
+.workspace-hero .workspace-website-meta{align-items:center;gap:10px}
 .workspace-message{margin-top:10px;padding:10px 12px;border-radius:8px;background:#eef4ff;color:#284b9b;font-size:13px}
 .workspace-message.error{background:var(--ws-red-soft);color:var(--ws-red)}
 .workspace-message + .workspace-button{margin-top:10px}
@@ -163,6 +166,6 @@ body.workspace-body{padding-top:72px;background:#050b1f;color:#e8eeff}
 .workspace-severity.low{background:rgba(79,125,249,.15);color:#b9ccff!important}
 .workspace-message{background:rgba(79,125,249,.12);color:#b9ccff!important}
 .workspace-message.error{background:rgba(248,113,113,.12);color:#f87171!important}
-.workspace-form select{color:#e8eeff!important;border-color:rgba(110,168,255,.3)}
+.workspace-form select,.workspace-form input,.workspace-form textarea{color:#e8eeff!important;border-color:rgba(110,168,255,.3);background:#0a1533!important}
 .workspace-form select option{background:#0a1533;color:#fff}
 .workspace-footer{background:#071426}

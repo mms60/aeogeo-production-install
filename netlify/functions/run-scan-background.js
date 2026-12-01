@@ -441,9 +441,14 @@ function createScanHandler({
         console.warn('Scan completion retried without crawl coverage columns',scan.id,error.message);
         await db('scans?id=eq.'+scan.id+'&status=eq.running',{method:'PATCH',body:donePatchBase(completion)});
       }
-      // Charge only once the scan is done. A refused charge puts the scan back to
-      // failed, so a done scan can never exist without its charge; the throw keeps
-      // jobId set so the handler below releases the reservation.
+      // Charge only once the scan is done. A refused charge is reverted to failed
+      // on a best-effort basis, and the throw keeps jobId set so the handler below
+      // releases the reservation. Two windows are not atomic and are not
+      // reconciled automatically: a crash between the completion PATCH and this
+      // call leaves a done scan uncharged, and a failed revert leaves the same
+      // state. Repairing those needs either one database function that does both
+      // in a single transaction or a scheduled sweep of done scans whose
+      // reservation never charged; neither exists yet.
       try{
         await db('rpc/geo_finish_job',{
           method:'POST',

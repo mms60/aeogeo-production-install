@@ -13,6 +13,14 @@ function scanIntervalMs(scansPerMonth){
   return allowance>0?Math.round(30*DAY_MS/allowance):Infinity;
 }
 
+// A customer preference can only make scans less frequent, never denser than
+// the plan allowance. `auto` leaves the allowance-derived cadence unchanged.
+function cadenceIntervalMs(cadence){
+  if(cadence==='weekly')return 7*DAY_MS;
+  if(cadence==='monthly')return 30*DAY_MS;
+  return 0;
+}
+
 // Slots this paid period still allows, from the same counters geo_reserve_job
 // charges: scans_used after a finished scan, scans_reserved while one is active.
 function remainingScanSlots({scansPerMonth,scansUsed,scansReserved}={}){
@@ -43,10 +51,11 @@ function dueWebsites({
   scansPerMonth=0,
   scansUsed=0,
   scansReserved=0,
+  cadence='auto',
   now=new Date(),
   limit=MAX_SCANS_PER_RUN
 }={}){
-  const interval=scanIntervalMs(scansPerMonth);
+  const interval=Math.max(scanIntervalMs(scansPerMonth),cadenceIntervalMs(cadence));
   const nowMs=new Date(now).getTime();
   const lastScanAt=new Map();
   const active=new Set();
@@ -101,6 +110,7 @@ module.exports={
   MAX_USERS_PER_RUN,
   MAX_SCANS_PER_RUN,
   scanIntervalMs,
+  cadenceIntervalMs,
   remainingScanSlots,
   periodDay,
   scanLockKey,

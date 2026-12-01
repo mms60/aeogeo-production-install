@@ -167,11 +167,16 @@
 /content-order/  /content-order/index.html  200
 /content-review/ /content-review/index.html 200
 
-# Private website workspace. The dashboard renders the website and issue views.
-/app               /app/dashboard/             301
-/app/              /app/dashboard/             301
-/app/dashboard     /app/dashboard/index.html   200
-/app/dashboard/    /app/dashboard/index.html   200
+# Private website workspace. The dashboard renders the website, issue, history
+# and billing views from path routes; legacy #/ links still resolve in the app.
+/app                    /app/dashboard/             301
+/app/                   /app/dashboard/             301
+/app/websites           /app/dashboard/             301
+/app/websites/          /app/dashboard/             301
+/app/settings/billing   /app/dashboard/index.html   200
+/app/dashboard          /app/dashboard/index.html   200
+/app/dashboard/         /app/dashboard/index.html   200
+/app/websites/*         /app/dashboard/index.html   200
 
 
 # Canonical host: single hop from http(s)://www to the apex domain

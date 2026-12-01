@@ -7,13 +7,32 @@ const supported = new Set(['checkout.session.completed','checkout.session.async_
 // A product handler owns its own tables and configuration. When that store or
 // config is absent the handler cannot answer for its product, which says nothing
 // about the event's other products: skip it and let the rest of the chain run.
-// Only recognised configuration failures are skipped. A handler error — a 404
-// for a row it expected, a 503 that did not name its configuration, a payload
-// mismatch — still throws, so Stripe retries rather than losing the event.
-const CONFIGURATION_CODES = new Set(['backend_configuration', 'backend_database', 'signing_configuration', 'PGRST205', '42P01', 'CONTENT_DECAY_SITE_URL']);
-const configurationFailure = err =>
- CONFIGURATION_CODES.has(String(err?.code || ''))
- || /could not find the table|schema cache|is not configured/i.test(String(err?.message || ''));
+// The test is narrow on purpose. Skipping turns a failure into a 200, and a 200
+// is the one answer Stripe never retries, so nothing may be skipped unless the
+// error itself says something is missing. `backend_database` alone is NOT a
+// skip: lib/db.js uses it for every database failure, including an outage or a
+// timeout, and swallowing those would silently drop the event. Only a missing
+// relation/function/column (PostgREST PGRST205/PGRST204/PGRST106, Postgres
+// 42P01/42703/42883, or a 404 whose message names the missing object) and a
+// configuration that reports itself unset are skipped. Everything else — a 500,
+// a timeout, a payload mismatch, a 404 for a row the handler expected — throws,
+// so Stripe retries instead of losing the event.
+const MISSING_STORE_CODES = new Set(['PGRST205', 'PGRST204', 'PGRST106', '42P01', '42703', '42883']);
+const MISSING_CONFIG_CODES = new Set(['backend_configuration', 'signing_configuration', 'CONTENT_DECAY_SITE_URL']);
+const MISSING_STORE = /could not find the (?:table|column|function)|(?:table|relation|column|function) .{0,120}does not exist|schema cache/i;
+const MISSING_CONFIG = /is not configured|not configured|configuration is missing/i;
+const configurationFailure = err => {
+ const code = String(err?.code || '');
+ if (MISSING_CONFIG_CODES.has(code)) return true;
+ const upstreamCode = String(err?.upstreamCode || '');
+ if (MISSING_STORE_CODES.has(code) || MISSING_STORE_CODES.has(upstreamCode)) return true;
+ // db() keeps the public shape stable and attaches what PostgREST said; a bare
+ // backend_database has no upstream evidence and is treated as a real failure.
+ const said = `${err?.upstreamMessage || ''} ${err?.message || ''}`;
+ if (err?.upstreamStatus === 404 && MISSING_STORE.test(said)) return true;
+ if (MISSING_CONFIG.test(said)) return true;
+ return false;
+};
 
 exports.handler = async event => {
  if (event.httpMethod !== 'POST') return reply(405, {error: 'POST required'});

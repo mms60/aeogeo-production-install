@@ -84,8 +84,31 @@ const CHECKS = {
     severity: 'low',
     title: 'Some images have no alt attribute',
     recommendation: 'Add useful alternative text for meaningful images; leave decorative images with an empty alt.'
+  },
+  schema_required_missing: {
+    severity: 'high',
+    title: 'Structured data is missing a required property',
+    recommendation: 'Add the missing property with accurate visible-page values and re-validate the markup.'
+  },
+  schema_property_removed: {
+    severity: 'medium',
+    title: 'Structured data property disappeared',
+    recommendation: 'Restore the property if it still describes the page, then re-validate the markup.'
+  },
+  identity_conflict: {
+    severity: 'medium',
+    title: 'Business identity is inconsistent across pages',
+    recommendation: 'Use one consistent business name, phone, email and address on every monitored page.'
   }
 };
+
+// Only properties that search and AI systems need in order to identify the
+// entity. Optional/recommended properties are recorded but do not open work.
+const REQUIRED_SCHEMA = {
+  Organization: ['name', 'url'],
+  LocalBusiness: ['name', 'address']
+};
+const IDENTITY_TYPES = new Set(['Organization', 'LocalBusiness', 'Corporation', 'Store', 'ProfessionalService']);
 
 // Must match the expression documented in database/27-technical-health-monitoring.sql.
 function fingerprintForHealth({ code, url, type = '' } = {}) {
@@ -108,8 +131,24 @@ function metaContent($, selector) {
   return value ? wellFormed(value).trim() : '';
 }
 
-function schemaTypesFrom(blocks) {
+function textValue(value) {
+  return typeof value === 'string' ? wellFormed(value).replace(/\s+/g, ' ').trim() : '';
+}
+
+function postalAddress(value) {
+  if (!value) return '';
+  if (typeof value === 'string') return textValue(value);
+  if (typeof value !== 'object') return '';
+  const parts = ['streetAddress', 'addressLocality', 'addressRegion', 'postalCode', 'addressCountry']
+    .map(key => textValue(value[key])).filter(Boolean);
+  return parts.join(', ');
+}
+
+function schemaFactsFrom(blocks) {
   const types = new Set();
+  const properties = {};
+  const requiredMissing = new Set();
+  const identity = {};
   const walk = value => {
     if (Array.isArray(value)) {
       value.forEach(walk);
@@ -117,15 +156,44 @@ function schemaTypesFrom(blocks) {
     }
     if (!value || typeof value !== 'object') return;
     const declared = value['@type'];
-    for (const type of Array.isArray(declared) ? declared : [declared]) {
-      if (typeof type === 'string' && type.trim()) types.add(type.trim());
+    const names = (Array.isArray(declared) ? declared : [declared])
+      .map(type => typeof type === 'string' ? type.trim() : '')
+      .filter(Boolean);
+    for (const type of names) {
+      types.add(type);
+      const keys = Object.keys(value).filter(key => !key.startsWith('@'));
+      if (!properties[type]) properties[type] = new Set();
+      keys.forEach(key => properties[type].add(key));
+      for (const required of REQUIRED_SCHEMA[type] || []) {
+        if (!keys.includes(required)) requiredMissing.add(type + '.' + required);
+      }
+      if (IDENTITY_TYPES.has(type)) {
+        const fields = {
+          name: textValue(value.name),
+          telephone: textValue(value.telephone),
+          email: textValue(value.email),
+          address: postalAddress(value.address)
+        };
+        for (const [key, fieldValue] of Object.entries(fields)) {
+          if (fieldValue && !identity[key]) identity[key] = fieldValue;
+        }
+      }
     }
     for (const key of ['@graph', 'mainEntity', 'itemListElement', 'hasPart']) {
       if (value[key]) walk(value[key]);
     }
   };
   blocks.forEach(walk);
-  return [...types].slice(0, MAX_SCHEMA_TYPES).map(type => type.slice(0, MAX_SCHEMA_TYPE_LENGTH));
+  const propertiesObject = {};
+  for (const [type, keys] of Object.entries(properties)) {
+    propertiesObject[type] = [...keys].sort().slice(0, 60).map(key => key.slice(0, MAX_SCHEMA_TYPE_LENGTH));
+  }
+  return {
+    types: [...types].slice(0, MAX_SCHEMA_TYPES).map(type => type.slice(0, MAX_SCHEMA_TYPE_LENGTH)),
+    properties: propertiesObject,
+    requiredMissing: [...requiredMissing].sort().slice(0, 60),
+    identity
+  };
 }
 
 // One parse per page, from the HTML the crawl already fetched.
@@ -156,6 +224,7 @@ function technicalSnapshot({ html, url } = {}) {
 
   const images = $('img').toArray();
   const missingAlt = images.filter(element => $(element).attr('alt') === undefined).length;
+  const schema = schemaFactsFrom(blocks);
 
   return {
     url: pageUrl,
@@ -168,7 +237,10 @@ function technicalSnapshot({ html, url } = {}) {
     lang_present: lang.length > 0,
     jsonld_blocks: blocks.length,
     jsonld_invalid: invalid,
-    schema_types: schemaTypesFrom(blocks),
+    schema_types: schema.types,
+    schema_properties: schema.properties,
+    schema_required_missing: schema.requiredMissing,
+    identity: schema.identity,
     images: images.length,
     images_missing_alt: missingAlt
   };
@@ -206,6 +278,11 @@ function findingsFor(row) {
     findings.push(finding(row, 'image_alt_missing', '',
       Number(row.images_missing_alt) + ' of ' + Number(row.images) + ' image(s) have no alt attribute.'));
   }
+  for (const property of Array.isArray(row.schema_required_missing) ? row.schema_required_missing : []) {
+    if (!property) continue;
+    findings.push(finding(row, 'schema_required_missing', property,
+      'The ' + property + ' property is required for this structured-data type and is missing.'));
+  }
   return findings;
 }
 
@@ -214,18 +291,53 @@ function findingsFor(row) {
 function schemaRegressions(previousRows = [], currentRows = []) {
   const before = new Map();
   for (const row of Array.isArray(previousRows) ? previousRows : []) {
-    if (row?.url) before.set(normalizeUrl(row.url), new Set((row.schema_types || []).map(String)));
+    if (row?.url) before.set(normalizeUrl(row.url), row);
   }
   const findings = [];
   for (const row of Array.isArray(currentRows) ? currentRows : []) {
     const old = before.get(normalizeUrl(row.url));
     if (!old) continue;
     const now = new Set((row.schema_types || []).map(String));
-    for (const type of old) {
+    for (const type of (old.schema_types || []).map(String)) {
       if (!type || now.has(type)) continue;
       findings.push(finding(row, 'schema_type_removed', type,
         'The ' + type + ' structured data type was present in the previous scan and is gone now.'));
     }
+    const oldProperties = old.schema_properties && typeof old.schema_properties === 'object' ? old.schema_properties : {};
+    const nowProperties = row.schema_properties && typeof row.schema_properties === 'object' ? row.schema_properties : {};
+    for (const [type, keys] of Object.entries(oldProperties)) {
+      if (!now.has(type) || !Array.isArray(keys)) continue;
+      const currentKeys = new Set(Array.isArray(nowProperties[type]) ? nowProperties[type].map(String) : []);
+      for (const key of keys.map(String)) {
+        if (!key || currentKeys.has(key)) continue;
+        const property = type + '.' + key;
+        findings.push(finding(row, 'schema_property_removed', property,
+          'The ' + property + ' property was present in the previous scan and is gone now.'));
+      }
+    }
+  }
+  return findings;
+}
+
+// Business identity is only actionable when two pages disagree. A missing
+// optional field is recorded in the scan facts, not turned into busywork.
+function identityFindings(rows = []) {
+  const fields = ['name', 'telephone', 'email', 'address'];
+  const findings = [];
+  for (const field of fields) {
+    const values = new Map();
+    for (const row of Array.isArray(rows) ? rows : []) {
+      const value = row?.identity && typeof row.identity === 'object' ? String(row.identity[field] || '').trim() : '';
+      if (!value) continue;
+      const key = value.toLowerCase().replace(/\s+/g, ' ');
+      if (!values.has(key)) values.set(key, { value, url: normalizeUrl(row.url) });
+    }
+    if (values.size < 2) continue;
+    const distinct = [...values.values()];
+    findings.push(finding({ url: distinct[0].url }, 'identity_conflict', field,
+      'The business ' + field + ' differs across monitored pages: '
+        + distinct.map(item => item.value).slice(0, 4).join(' / ')
+        + '. Use one consistent value everywhere.'));
   }
   return findings;
 }
@@ -260,7 +372,7 @@ function issueRow({ websiteId, finding: item, nowIso }) {
 // and counted unverified, exactly like decay.
 function healthPlan({ websiteId, rows = [], previousRows = [], issues = [], scannedUrls = [], nowIso } = {}) {
   const current = new Map();
-  for (const item of [...findingsForAll(rows), ...schemaRegressions(previousRows, rows)]) {
+  for (const item of [...findingsForAll(rows), ...schemaRegressions(previousRows, rows), ...identityFindings(rows)]) {
     current.set(fingerprintForHealth(item), item);
   }
   const scanned = new Set((scannedUrls || []).map(normalizeUrl).filter(Boolean));
@@ -329,6 +441,17 @@ function summary(findings = []) {
   };
 }
 
+// Migration 28 adds the richer facts. A database that has not applied it yet
+// must still accept the base health row instead of failing the whole scan.
+const LEGACY_HEALTH_FIELDS = ['scan_id', 'website_id', 'url', 'title_present', 'description_present',
+  'h1_present', 'canonical_present', 'noindex', 'viewport_present', 'lang_present',
+  'jsonld_blocks', 'jsonld_invalid', 'schema_types', 'images', 'images_missing_alt'];
+function legacyHealthRow(row) {
+  const result = {};
+  for (const key of LEGACY_HEALTH_FIELDS) result[key] = row[key];
+  return result;
+}
+
 // What the dashboard shows for one website, from its latest completed scan's
 // facts alone. Schema regressions need the previous scan, so they are reported
 // through issues rather than this chip.
@@ -363,12 +486,15 @@ module.exports = {
   MAX_SCHEMA_TYPES,
   ISSUE_SEVERITIES,
   CHECKS,
+  REQUIRED_SCHEMA,
   fingerprintForHealth,
   technicalSnapshot,
   findingsFor,
   schemaRegressions,
+  identityFindings,
   issueRow,
   healthPlan,
+  legacyHealthRow,
   summary,
   technicalHealth
 };
