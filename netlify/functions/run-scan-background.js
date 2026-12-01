@@ -15,6 +15,8 @@ const {analysePage}=require('./lib/content-decay-crawler');
 const {decayPayload,issuePlan,completedPatch}=require('./lib/decay-monitor');
 const {MAX_PAGE_ROWS,dedupeSnapshots,snapshotFor,changePlan,pageChangePlan,pageChangeReopenPatch}=require('./lib/page-changes');
 const {MAX_HEALTH_ROWS,technicalSnapshot,healthPlan,legacyHealthRow,summary:healthSummary}=require('./lib/technical-health');
+const {signalPlan,signalKey}=require('./lib/site-signals');
+const {verifyFinding,issuePatchForVerification,verificationEventType}=require('./lib/verification');
 const {subscriptionBillingMode}=require('./lib/plans');
 const {
   PAGE_LIMIT,
@@ -198,6 +200,83 @@ function createScanHandler({
     return counts;
   }
 
+  // A scheduled scan is also the next check for audit findings the customer
+  // completed. The crawl already fetched the affected pages, so re-running the
+  // original metric costs no extra request: a passing metric verifies the fix, a
+  // failing one sends the issue back to Needs rechecking.
+  async function recheckCompletedIssues(scan,report,at){
+    const pending=await db('issues?website_id=eq.'+encodeURIComponent(scan.website_id)
+      +'&status=in.(completed,needs_rechecking)&verification=eq.pending'
+      +'&finding_id=not.is.null&select=id,finding_id,title,status,verification,page_url,evidence,date_completed');
+    if(!pending?.length)return {checked:0,verified:0,stillPresent:0,inconclusive:0};
+    const findingIds=[...new Set(pending.map(issue=>issue.finding_id).filter(Boolean))];
+    if(!findingIds.length)return {checked:0,verified:0,stillPresent:0,inconclusive:0};
+    const findings=await db('findings?website_id=eq.'+encodeURIComponent(scan.website_id)
+      +'&id=in.('+findingIds.join(',')+')&select=*');
+    const byId=new Map((findings||[]).map(finding=>[finding.id,finding]));
+    const counts={checked:0,verified:0,stillPresent:0,inconclusive:0};
+    for(const issue of pending){
+      const finding=byId.get(issue.finding_id);
+      if(!finding)continue;
+      const outcome=verifyFinding({report,issue,finding});
+      counts.checked++;
+      if(outcome.result==='verified')counts.verified++;
+      else if(outcome.result==='still_present')counts.stillPresent++;
+      else counts.inconclusive++;
+      await db('issues?id=eq.'+issue.id+'&website_id=eq.'+encodeURIComponent(scan.website_id),{
+        method:'PATCH',body:issuePatchForVerification(outcome.result,issue,at)
+      });
+      await recordActivity(scan.website_id,verificationEventType(outcome.result),{
+        issueId:issue.id,scanId:scan.id,automatic:true,...outcome.detail
+      });
+    }
+    return counts;
+  }
+
+  // robots.txt and the crawled page set are hashed by the audit engine. A change
+  // between two completed scans opens one review item; the first scan only
+  // establishes a baseline. Storing the hashes is best-effort so a database
+  // without migration 28 still completes the scan.
+  async function recordSiteSignals(scan,website,previous,report,at){
+    const current=report?.siteSignals;
+    if(!current||(!current.robotsHash&&!current.structureHash))return null;
+    let previousSignals={};
+    if(previous?.id){
+      try{
+        const [row]=await db('scans?id=eq.'+encodeURIComponent(previous.id)+'&select=robots_hash,robots_status,structure_hash,sitemap_urls,structure_pages');
+        if(row)previousSignals={robotsHash:row.robots_hash,structureHash:row.structure_hash,sitemapUrls:row.sitemap_urls,structurePages:row.structure_pages};
+      }catch{}
+    }
+
+    const keys=[signalKey(scan.website_id,'robots'),signalKey(scan.website_id,'structure')];
+    const issues=await db('issues?website_id=eq.'+encodeURIComponent(scan.website_id)
+      +'&issue_key=in.('+keys.join(',')+')&select=id,issue_key,status');
+    const plan=signalPlan({
+      websiteId:scan.website_id,
+      websiteUrl:website.url,
+      current,
+      previous:previousSignals,
+      issues,
+      nowIso:at
+    });
+    if(plan.create.length)await db('issues',{method:'POST',body:plan.create});
+    if(plan.reopenIds.length)await db('issues?id=in.('+plan.reopenIds.join(',')+')',{method:'PATCH',body:reopenPatch()});
+    try{
+      await db('scans?id=eq.'+scan.id,{method:'PATCH',body:{
+        robots_hash:current.robotsHash||null,
+        structure_hash:current.structureHash||null,
+        sitemap_urls:Number(current.sitemapUrls)||0,
+        structure_pages:Number(current.structurePages)||0
+      }});
+    }catch(error){
+      console.warn('Scan site signal facts not stored',scan.id,error.message);
+    }
+    const counts={robotsChanged:plan.changed.includes('robots_changed'),structureChanged:plan.changed.includes('structure_changed'),
+      created:plan.create.length,reopened:plan.reopenIds.length};
+    await recordActivity(scan.website_id,'scan_site_signals',{scanId:scan.id,...counts});
+    return counts;
+  }
+
   async function reopenRecurring(websiteId,scanId,fingerprints,at){
     const list=reopenTargets(fingerprints);
     if(!list.length)return [];
@@ -329,6 +408,21 @@ function createScanHandler({
         console.warn('Scan page-change pass failed',scan.id,error.message);
         await recordActivity(scan.website_id,'scan_page_changes_failed',{scanId:scan.id,reason:String(error.message||'page_changes_error').slice(0,300)});
       }
+      let siteSignals=null;
+      try{
+        siteSignals=await recordSiteSignals(scan,website,previous,report,nowIso);
+      }catch(error){
+        console.warn('Scan site-signal pass failed',scan.id,error.message);
+        await recordActivity(scan.website_id,'scan_site_signals_failed',{scanId:scan.id,reason:String(error.message||'site_signals_error').slice(0,300)});
+      }
+      let rechecks=null;
+      try{
+        rechecks=await recheckCompletedIssues(scan,report,nowIso);
+      }catch(error){
+        console.warn('Scan automatic recheck failed',scan.id,error.message);
+        await recordActivity(scan.website_id,'scan_recheck_failed',{scanId:scan.id,reason:String(error.message||'recheck_error').slice(0,300)});
+      }
+
       // Complete before charging: a completion the database refuses must never
       // bill the customer. If completion fails, jobId stays set so the handler
       // below releases the page and scan reservation; nothing has been charged.
@@ -380,7 +474,9 @@ function createScanHandler({
         reopened:reopened.length,
         decay,
         health,
-        pageChanges
+        pageChanges,
+        siteSignals,
+        rechecks
       });
     }catch(error){
       console.error('Monitoring scan failed',scanId,error.message);

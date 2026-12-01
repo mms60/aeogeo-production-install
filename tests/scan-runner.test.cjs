@@ -575,6 +575,51 @@ test('a page is only new when the previous crawl was complete',async()=>{
   assert.equal(body.pageChanges.removed,0);
 });
 
+test('a scheduled scan automatically verifies a completed audit finding when its metric passes',async()=>{
+  const state=baseState({
+    findings:[{id:findingId,website_id:site,title:'Fix the entity markup',page_url:'https://sample.example/'}],
+    issues:[{
+      id:issueId,website_id:site,finding_id:findingId,title:'Fix the entity markup',
+      status:'completed',verification:'pending',page_url:'https://sample.example/',evidence:{},
+      date_completed:'2026-11-27T12:00:00Z'
+    }]
+  });
+  const {handler}=handlerFor(state,{
+    crawl:async url=>({
+      score:80,pageCount:1,target:url,fixes:[],
+      pages:[{url:'https://sample.example/',metrics:[{name:'Fix the entity markup',score:90}]}]
+    })
+  });
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.deepEqual(body.rechecks,{checked:1,verified:1,stillPresent:0,inconclusive:0});
+  assert.equal(state.tables.issues[0].status,'completed');
+  assert.equal(state.tables.issues[0].verification,'verified');
+  assert.ok(state.tables.activity.some(row=>row.event_type==='verification.verified'&&row.payload.automatic===true));
+});
+
+test('a scheduled scan sends a still-failing completed finding back to rechecking',async()=>{
+  const state=baseState({
+    findings:[{id:findingId,website_id:site,title:'Fix the entity markup',page_url:'https://sample.example/'}],
+    issues:[{
+      id:issueId,website_id:site,finding_id:findingId,title:'Fix the entity markup',
+      status:'completed',verification:'pending',page_url:'https://sample.example/',evidence:{},
+      date_completed:'2026-11-27T12:00:00Z'
+    }]
+  });
+  const {handler}=handlerFor(state,{
+    crawl:async url=>({
+      score:70,pageCount:1,target:url,fixes:[],
+      pages:[{url:'https://sample.example/',metrics:[{name:'Fix the entity markup',score:20}]}]
+    })
+  });
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.rechecks.stillPresent,1);
+  assert.equal(state.tables.issues[0].status,'needs_rechecking');
+  assert.equal(state.tables.issues[0].verification,'failed');
+});
+
 test('result rows and comparison rows use the audit fingerprint and the crawl ceiling',()=>{
   const rows=resultRows(scanId,[fixA,{...fixA}]);
   assert.equal(rows.length,1);
