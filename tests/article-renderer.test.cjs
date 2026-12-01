@@ -408,7 +408,14 @@ test('each prerendered article page mirrors the bundle article', () => {
   assert.deepEqual(problems, [], `Prerendered article drift:\n${problems.join('\n')}`);
 });
 
-test('the Learn page links every bundle article and no removed ones', () => {
+test('the Learn page links every bundle article and only real resource pages', () => {
+  // Standalone guides are prerendered under site/resources/<anchor>/ without a
+  // record in the client bundle, so a Learn card may point at either kind.
+  const PRERENDERED = new Set(
+    fs.readdirSync(path.join(SITE, 'resources'), { withFileTypes: true })
+      .filter(entry => entry.isDirectory() && fs.existsSync(path.join(SITE, 'resources', entry.name, 'index.html')))
+      .map(entry => entry.name)
+  );
   const linked = new Set(
     [...LEARN.matchAll(/href=\/resources\/([a-z0-9-]+)\//g)].map(match => match[1])
   );
@@ -418,8 +425,8 @@ test('the Learn page links every bundle article and no removed ones', () => {
     if (!linked.has(article.anchor)) problems.push(`${article.anchor}: no Learn card link`);
   }
   for (const anchor of linked) {
-    if (!ARTICLES.some(article => article.anchor === anchor)) {
-      problems.push(`${anchor}: Learn card points at an article that is no longer in the bundle`);
+    if (!ARTICLES.some(article => article.anchor === anchor) && !PRERENDERED.has(anchor)) {
+      problems.push(`${anchor}: Learn card points at a resource page that does not exist`);
     }
   }
 
