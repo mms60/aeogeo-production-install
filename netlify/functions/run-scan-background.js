@@ -14,7 +14,7 @@ const {crawlSite:defaultCrawl}=require('./lib/audit-engine');
 const {analysePage}=require('./lib/content-decay-crawler');
 const {decayPayload,issuePlan,completedPatch}=require('./lib/decay-monitor');
 const {MAX_PAGE_ROWS,dedupeSnapshots,snapshotFor,changePlan,pageChangePlan,pageChangeReopenPatch}=require('./lib/page-changes');
-const {MAX_HEALTH_ROWS,technicalSnapshot,healthPlan,summary:healthSummary}=require('./lib/technical-health');
+const {MAX_HEALTH_ROWS,technicalSnapshot,healthPlan,legacyHealthRow,summary:healthSummary}=require('./lib/technical-health');
 const {subscriptionBillingMode}=require('./lib/plans');
 const {
   PAGE_LIMIT,
@@ -22,6 +22,7 @@ const {
   claimPatch,
   failedPatch,
   donePatch,
+  donePatchBase,
   pageLimitFor,
   resultRows,
   comparisonRow,
@@ -92,13 +93,20 @@ function createScanHandler({
     // (scan_id, url) is unique and a redirect can deliver one page twice.
     const unique=[...new Map(healthPages.map(row=>[row.url,row])).values()].slice(0,MAX_HEALTH_ROWS);
     const rows=unique.map(row=>({...row,scan_id:scan.id,website_id:scan.website_id}));
-    await db('scan_health',{method:'POST',body:rows});
+    try{
+      await db('scan_health',{method:'POST',body:rows});
+    }catch(error){
+      // Migration 28 adds schema_properties / identity. Without it, store the
+      // facts migration 27 knows and keep the scan rather than losing the run.
+      if(!/schema_properties|schema_required_missing|identity|column .* does not exist/i.test(String(error.message||'')))throw error;
+      await db('scan_health',{method:'POST',body:rows.map(legacyHealthRow)});
+    }
 
     // Migration 27 may not be applied yet; compare without history rather than
     // failing the scan.
     let previousRows=[];
     if(previous?.id){
-      try{previousRows=await db('scan_health?scan_id=eq.'+previous.id+'&select=url,schema_types');}
+      try{previousRows=await db('scan_health?scan_id=eq.'+previous.id+'&select=url,schema_types,schema_properties');}
       catch{previousRows=[];}
     }
     const issues=await db('issues?website_id=eq.'+encodeURIComponent(scan.website_id)
@@ -321,15 +329,37 @@ function createScanHandler({
         console.warn('Scan page-change pass failed',scan.id,error.message);
         await recordActivity(scan.website_id,'scan_page_changes_failed',{scanId:scan.id,reason:String(error.message||'page_changes_error').slice(0,300)});
       }
-
-      // Charge before declaring the scan done: a refused finish must not leave a
-      // done scan that was never paid for.
-      await db('rpc/geo_finish_job',{
-        method:'POST',
-        body:{p_job:jobId,p_report:reportSummary(report,rows.length),p_error:null}
-      });
+      // Complete before charging: a completion the database refuses must never
+      // bill the customer. If completion fails, jobId stays set so the handler
+      // below releases the page and scan reservation; nothing has been charged.
+      const completion=donePatch(report,nowIso);
+      try{
+        await db('scans?id=eq.'+scan.id+'&status=eq.running',{method:'PATCH',body:completion});
+      }catch(error){
+        // Migration 26 supplies crawl_complete/skipped_urls; without it the database
+        // rejects the whole PATCH. Retry with the columns every schema has so the
+        // completion is not lost to a missing migration. The crawl-coverage evidence
+        // is simply absent for this scan.
+        console.warn('Scan completion retried without crawl coverage columns',scan.id,error.message);
+        await db('scans?id=eq.'+scan.id+'&status=eq.running',{method:'PATCH',body:donePatchBase(completion)});
+      }
+      // Charge only once the scan is done. A refused charge puts the scan back to
+      // failed, so a done scan can never exist without its charge; the throw keeps
+      // jobId set so the handler below releases the reservation.
+      try{
+        await db('rpc/geo_finish_job',{
+          method:'POST',
+          body:{p_job:jobId,p_report:reportSummary(report,rows.length),p_error:null}
+        });
+      }catch(error){
+        try{
+          await db('scans?id=eq.'+scan.id+'&status=eq.done',{method:'PATCH',body:failedPatch('The monitoring scan could not complete.',nowIso)});
+        }catch(revertError){
+          console.error('Monitoring scan completion revert failed',scanId,revertError.message);
+        }
+        throw error;
+      }
       jobId=null;
-      await db('scans?id=eq.'+scan.id+'&status=eq.running',{method:'PATCH',body:donePatch(report,nowIso)});
       await recordActivity(scan.website_id,'scan_completed',{
         scanId:scan.id,
         pages:report.pageCount,

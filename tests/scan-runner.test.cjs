@@ -712,3 +712,76 @@ test('a truncated crawl leaves an unreached page-change item open and unverified
   assert.equal(changeEvent.payload.issues.completed,0);
   assert.equal(changeEvent.payload.issues.unverified,1);
 });
+
+test('completes before charging and still completes when the database predates migration 26',async()=>{
+  const state=baseState();
+  const inner=fakeDb(state);
+  // A database before migration 26 rejects any PATCH that names the coverage
+  // columns, exactly as PostgREST does for an unknown column.
+  const db=async(path,opts={})=>{
+    if(opts.method==='PATCH'&&path.startsWith('scans?')&&opts.body
+      &&('crawl_complete' in opts.body||'skipped_urls' in opts.body)){
+      throw Object.assign(new Error('The audit database could not complete this request.'),{status:503,code:'backend_database'});
+    }
+    return inner(path,opts);
+  };
+  const handler=createScanHandler({
+    db,now:()=>now,verifySignature:()=>true,
+    crawl:async url=>({score:80,pageCount:2,target:url,fixes:[fixA]})
+  });
+  const response=await handler(event());
+  assert.equal(response.statusCode,200);
+  assert.equal(JSON.parse(response.body).status,'done');
+  assert.equal(state.tables.scans[0].status,'done');
+  assert.equal('crawl_complete' in state.tables.scans[0],false);
+  assert.equal('skipped_urls' in state.tables.scans[0],false);
+  assert.equal(state.finishCalls.length,1);
+  const donePatchIndex=state.calls.findIndex(c=>c.opts?.method==='PATCH'
+    &&String(c.path).startsWith('scans?')&&c.opts.body?.status==='done');
+  const finishIndex=state.calls.findIndex(c=>String(c.path)==='rpc/geo_finish_job');
+  assert.ok(donePatchIndex>=0,'the scan was completed');
+  assert.ok(finishIndex>=0,'the scan was charged');
+  assert.ok(donePatchIndex<finishIndex,'the scan is marked done before it is charged');
+});
+
+test('a refused charge does not leave a done scan',async()=>{
+  const state=baseState();
+  const inner=fakeDb(state);
+  const db=async(path,opts={})=>{
+    if(path==='rpc/geo_finish_job'&&opts.body&&!opts.body.p_error){
+      throw Object.assign(new Error('The audit database could not complete this request.'),{status:503,code:'backend_database'});
+    }
+    return inner(path,opts);
+  };
+  const handler=createScanHandler({
+    db,now:()=>now,verifySignature:()=>true,
+    crawl:async url=>({score:80,pageCount:2,target:url,fixes:[fixA]})
+  });
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.status,'failed');
+  assert.equal(state.tables.scans[0].status,'failed');
+  assert.equal(state.finishCalls.filter(call=>!call.p_error).length,0,'no charge was accepted');
+  assert.equal(state.finishCalls.length,1,'the reservation was released');
+  assert.match(state.finishCalls[0].p_error,/failed/i);
+});
+
+test('a completion the database refuses is not charged',async()=>{
+  const state=baseState();
+  const inner=fakeDb(state);
+  const db=async(path,opts={})=>{
+    if(opts.method==='PATCH'&&path.startsWith('scans?')&&opts.body&&opts.body.status==='done'){
+      throw Object.assign(new Error('The audit database could not complete this request.'),{status:503,code:'backend_database'});
+    }
+    return inner(path,opts);
+  };
+  const handler=createScanHandler({
+    db,now:()=>now,verifySignature:()=>true,
+    crawl:async url=>({score:80,pageCount:2,target:url,fixes:[fixA]})
+  });
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.status,'failed');
+  assert.equal(state.tables.scans[0].status,'failed');
+  assert.equal(state.finishCalls.filter(call=>!call.p_error).length,0,'nothing was charged');
+});
