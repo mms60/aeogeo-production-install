@@ -791,6 +791,25 @@ test('completes before charging and still completes when the database predates m
   assert.ok(donePatchIndex<finishIndex,'the scan is marked done before it is charged');
 });
 
+test('records the real finish time when a scan completes',async()=>{
+  const state=baseState();
+  const base=Date.parse('2026-11-28T12:00:00Z');
+  let clockCalls=0;
+  const handler=createScanHandler({
+    db:fakeDb(state),
+    now:()=>new Date(base+clockCalls++*30000),
+    verifySignature:()=>true,
+    crawl:async url=>({score:80,pageCount:2,target:url,fixes:[fixA]})
+  });
+  const body=JSON.parse((await handler(event())).body);
+  assert.equal(body.status,'done');
+  const scan=state.tables.scans[0];
+  assert.equal(scan.started_at,new Date(base).toISOString(),'the claim time is the start');
+  assert.ok(scan.finished_at,'a completed scan has a finish time');
+  assert.ok(Date.parse(scan.finished_at)>Date.parse(scan.started_at),
+    'the finish time is later than the claim time, not a copy of it');
+});
+
 test('a refused charge does not leave a done scan',async()=>{
   const state=baseState();
   const inner=fakeDb(state);

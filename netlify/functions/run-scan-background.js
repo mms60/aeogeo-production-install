@@ -427,7 +427,12 @@ function createScanHandler({
       // Complete before charging: a completion the database refuses must never
       // bill the customer. If completion fails, jobId stays set so the handler
       // below releases the page and scan reservation; nothing has been charged.
-      const completion=donePatch(report,nowIso);
+      // The scan's finish time is taken when the work is done. nowIso is the
+      // claim time at the top of the handler, so reusing it made every completed
+      // scan finish the instant it started and left the scans row with a zero
+      // duration.
+      const finishedIso=now().toISOString();
+      const completion=donePatch(report,finishedIso);
       try{
         await db('scans?id=eq.'+scan.id+'&status=eq.running',{method:'PATCH',body:completion});
       }catch(error){
