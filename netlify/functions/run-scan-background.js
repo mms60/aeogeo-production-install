@@ -25,6 +25,7 @@ const {
   failedPatch,
   donePatch,
   donePatchBase,
+  isMissingColumnError,
   pageLimitFor,
   resultRows,
   comparisonRow,
@@ -433,7 +434,10 @@ function createScanHandler({
         // Migration 26 supplies crawl_complete/skipped_urls; without it the database
         // rejects the whole PATCH. Retry with the columns every schema has so the
         // completion is not lost to a missing migration. The crawl-coverage evidence
-        // is simply absent for this scan.
+        // is simply absent for this scan. Only an unknown-column response may take
+        // this path: an outage or permission failure must surface, because retrying
+        // would quietly drop coverage instead of reporting that nothing completed.
+        if(!isMissingColumnError(error))throw error;
         console.warn('Scan completion retried without crawl coverage columns',scan.id,error.message);
         await db('scans?id=eq.'+scan.id+'&status=eq.running',{method:'PATCH',body:donePatchBase(completion)});
       }

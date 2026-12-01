@@ -2,7 +2,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {createScanHandler}=require('../netlify/functions/run-scan-background');
 const {fingerprintForFix}=require('../netlify/functions/lib/verification');
-const {resultRows,comparisonRow,allowanceText,pageLimitFor}=require('../netlify/functions/lib/scan-runner');
+const {resultRows,comparisonRow,allowanceText,pageLimitFor,isMissingColumnError}=require('../netlify/functions/lib/scan-runner');
 const {normalizeUrl,snapshotFor,fingerprintForPageChange}=require('../netlify/functions/lib/page-changes');
 const {fingerprintForHealth}=require('../netlify/functions/lib/technical-health');
 
@@ -762,11 +762,13 @@ test('completes before charging and still completes when the database predates m
   const state=baseState();
   const inner=fakeDb(state);
   // A database before migration 26 rejects any PATCH that names the coverage
-  // columns, exactly as PostgREST does for an unknown column.
+  // columns, exactly as PostgREST does for an unknown column: PGRST204 with the
+  // upstream status and body preserved by lib/db.js.
   const db=async(path,opts={})=>{
     if(opts.method==='PATCH'&&path.startsWith('scans?')&&opts.body
       &&('crawl_complete' in opts.body||'skipped_urls' in opts.body)){
-      throw Object.assign(new Error('The audit database could not complete this request.'),{status:503,code:'backend_database'});
+      const message="Could not find the 'crawl_complete' column of 'scans' in the schema cache";
+      throw Object.assign(new Error('The audit database could not complete this request.'),{status:503,code:'backend_database',upstreamStatus:400,upstreamCode:'PGRST204',upstreamMessage:message,upstreamBody:{code:'PGRST204',message}});
     }
     return inner(path,opts);
   };
@@ -809,6 +811,38 @@ test('a refused charge does not leave a done scan',async()=>{
   assert.equal(state.finishCalls.filter(call=>!call.p_error).length,0,'no charge was accepted');
   assert.equal(state.finishCalls.length,1,'the reservation was released');
   assert.match(state.finishCalls[0].p_error,/failed/i);
+});
+
+test('only unknown-column database errors qualify for the coverage fallback',()=>{
+  assert.equal(isMissingColumnError({upstreamStatus:400,upstreamCode:'PGRST204'}),true);
+  assert.equal(isMissingColumnError({upstreamStatus:400,upstreamBody:{code:'42703',message:'column "crawl_complete" does not exist'}}),true);
+  assert.equal(isMissingColumnError({upstreamStatus:400,upstreamBody:{code:'PGRST205',message:"Could not find the table 'public.scans' in the schema cache"}}),false);
+  assert.equal(isMissingColumnError({upstreamStatus:500,upstreamCode:'42703'}),false);
+  assert.equal(isMissingColumnError(new Error('The audit database could not complete this request.')),false);
+  assert.equal(isMissingColumnError(null),false);
+});
+
+test('a completion failure that is not a missing column is neither retried nor charged',async()=>{
+  const state=baseState();
+  const inner=fakeDb(state);
+  let attempts=0;
+  const db=async(path,opts={})=>{
+    if(opts.method==='PATCH'&&path.startsWith('scans?')&&opts.body&&opts.body.status==='done'){
+      attempts++;
+      throw Object.assign(new Error('The audit database could not complete this request.'),{status:503,code:'backend_database',upstreamStatus:503});
+    }
+    return inner(path,opts);
+  };
+  const handler=createScanHandler({
+    db,now:()=>now,verifySignature:()=>true,
+    crawl:async url=>({score:80,pageCount:2,target:url,fixes:[fixA]})
+  });
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.status,'failed');
+  assert.equal(attempts,1,'the completion is not retried with the base columns');
+  assert.equal(state.finishCalls.filter(call=>!call.p_error).length,0,'nothing was charged');
+  assert.equal(state.tables.scans[0].status,'failed');
 });
 
 test('a completion the database refuses is not charged',async()=>{
