@@ -1,4 +1,5 @@
 'use strict';
+const crypto=require('node:crypto');
 const cheerio=require('cheerio');
 const {normalURL,getPage,robotsAllowed}=require('./crawler');
 const {analyze,summarize}=require('./metrics');
@@ -47,6 +48,15 @@ async function crawlSite(target,options={}){
  // seen-limit or deadline), so pages it never reached are unknown rather than
  // absent. A skip is a known URL that was deliberately not read, and the
  // runner records those separately so a page cannot be called removed.
- return summarize(pages.map(({internalLinks,...p})=>p),start.href,{pageLimit:limit,skipped,sitemap:{documents:readMaps.size,urls:sitemapURLs.size},partial:queue.length>0||skipped.length>0,truncated:queue.length>0,source:'Live HTTPS fetch; initial HTML only'});
+ const report=summarize(pages.map(({internalLinks,...p})=>p),start.href,{pageLimit:limit,skipped,sitemap:{documents:readMaps.size,urls:sitemapURLs.size},partial:queue.length>0||skipped.length>0,truncated:queue.length>0,source:'Live HTTPS fetch; initial HTML only'});
+ // One-way facts for recurring monitoring. The robots text itself is not kept.
+ const hash=value=>crypto.createHash('sha256').update(String(value)).digest('hex');
+ report.siteSignals={
+  robotsHash:hash(robots.replace(/\r\n/g,'\n').trim()),
+  structureHash:hash([...new Set(pages.map(page=>page.url))].sort().join('\n')),
+  sitemapUrls:sitemapURLs.size,
+  structurePages:pages.length
+ };
+ return report;
 }
 module.exports={crawlSite};
