@@ -13,7 +13,18 @@ async function db(path, {method='GET', body, headers={}}={}) {
  const {url,key} = config();
  const response = await fetch(url+'/rest/v1/'+path, {method, headers: {apikey:key, ...(key.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+key}), 'Content-Type':'application/json', ...headers}, body:body===undefined?undefined:JSON.stringify(body), signal:AbortSignal.timeout(15000)});
  const text = await response.text();
- if (!response.ok) { console.error('Database request failed',response.status,path.split('?')[0],JSON.stringify(databaseDiagnostic({key,url,text,status:response.status,headers,context:process.env.CONTEXT}))); throw Object.assign(new Error(response.status===401||response.status===403?'Your website sign-in is separate from the audit database connection. The website owner needs to check the server database key. Reference: BACKEND_DATABASE.':'The audit database could not complete this request. Please retry or contact the website owner. Your saved reports have not been removed.'),{status:503,code:'backend_database',upstreamStatus:response.status}); }
+ if (!response.ok) {
+  console.error('Database request failed',response.status,path.split('?')[0],JSON.stringify(databaseDiagnostic({key,url,text,status:response.status,headers,context:process.env.CONTEXT})));
+  // Every failure keeps the same public shape (503, backend_database) so no
+  // caller or browser learns the difference. What PostgREST actually said is
+  // attached separately, because "this table is not in the schema cache" and
+  // "the database is down" need opposite handling: the first may be skipped as a
+  // missing store, the second must fail loudly so the work is retried.
+  let upstream={};try{upstream=JSON.parse(text)||{};}catch{}
+  const upstreamCode=typeof upstream.code==='string'?upstream.code:null;
+  const upstreamMessage=typeof upstream.message==='string'?upstream.message:'';
+  throw Object.assign(new Error(response.status===401||response.status===403?'Your website sign-in is separate from the audit database connection. The website owner needs to check the server database key. Reference: BACKEND_DATABASE.':'The audit database could not complete this request. Please retry or contact the website owner. Your saved reports have not been removed.'),{status:503,code:'backend_database',upstreamStatus:response.status,...(upstreamCode?{upstreamCode}:{}),...(upstreamMessage?{upstreamMessage}:{})});
+ }
  return text ? JSON.parse(text) : null;
 }
 // The browser and server verify website sessions against the same PUBLIC key.

@@ -80,6 +80,15 @@ test('actual db helper preserves legacy service-role authentication and permissi
   const r=JSON.parse(logs[0][3]);assert.equal(r.reason,'database_permission_denied');assert.equal(r.legacyRole,'service_role');assert.ok(!JSON.stringify(logs).includes(token));
  });
 });
+test('a missing table is separable from an outage without changing the public error',async()=>{
+ await withFakeDatabase(SECRET,{ok:false,status:404,text:async()=>JSON.stringify({code:'PGRST205',message:"Could not find the table 'public.geo_competitor_entitlements' in the schema cache"})},async({db,logs})=>{
+  await assert.rejects(()=>db('geo_competitor_entitlements?limit=1'),e=>e.status===503&&e.code==='backend_database'&&e.upstreamStatus===404&&e.upstreamCode==='PGRST205'&&/schema cache/.test(e.upstreamMessage));
+  assert.ok(!JSON.stringify(logs).includes(SECRET));
+ });
+ await withFakeDatabase(SECRET,{ok:false,status:503,text:async()=>'upstream connect error'},async({db})=>{
+  await assert.rejects(()=>db('geo_jobs?select=id'),e=>e.status===503&&e.code==='backend_database'&&e.upstreamStatus===503&&e.upstreamCode===undefined);
+ });
+});
 test('successful database reads are unchanged and produce no extra log',async()=>{
  await withFakeDatabase(SECRET,{ok:true,status:200,text:async()=>'[]'},async({db,calls,logs})=>{
   assert.deepEqual(await db('geo_subscriptions?select=user_id&limit=0'),[]);assert.equal(calls.length,1);assert.equal(logs.length,0);
