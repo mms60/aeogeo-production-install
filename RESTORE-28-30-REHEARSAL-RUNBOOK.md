@@ -1,4 +1,4 @@
-# Rehearsal runbook — 28–29 restore path (test project only)
+# Rehearsal runbook — 28–30 restore path (test project only)
 
 **Status: draft. Nothing in this runbook has been run.** No production object, flag, deploy or
 database is touched by any step here. Written 2026-12-01 against test project
@@ -6,7 +6,7 @@ database is touched by any step here. Written 2026-12-01 against test project
 
 This is the step-level procedure for the restore path summarised in §6a of the rollout
 checklist. It exists because a rehearsal is what converts that draft into closing evidence for
-the Phase 5 gate "28–29 restore path unproven".
+the Phase 5 gate "28–29 restore path unproven". It covers 28 and 29 throughout, and Phase M optionally reverts 30 (drop-only) when 30 was applied first — so the runbook tracks the full 28–30 set even though the gate that needs it is still named for 28 and 29.
 
 ## Why this cannot run from the agent workspace
 
