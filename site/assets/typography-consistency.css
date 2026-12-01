@@ -363,9 +363,15 @@ html body :is(a,button):is(.btn-primary,.btn)[class~="bg-white"]:hover{
 html body :is(a,button):is(
   .btn,.btn-primary,.btn-secondary,
   .choose-plan,.route-button,.session-sign-in,
+  .hr-button,.hr-button-secondary,.cd-cta,
   [class~="bg-royal-500"]
 )[class],
 html body :is(a,button)[style*="border-radius"]{
+  border-radius:12px!important;
+}
+/* The homepage plan table's CTAs carry no class of their own, so they need the
+   structural selector rather than a class list. */
+html body .hr-plan-table tbody tr td>a[href]{
   border-radius:12px!important;
 }
 /* The header consultation buttons are CTAs with their own size rule (kept out of
