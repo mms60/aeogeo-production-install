@@ -225,7 +225,7 @@
   var pdf = $('downloadBtn');
   if (pdf) {
     pdf.addEventListener('click', function () {
-      $('status').textContent = 'Choose “Save as PDF” in the print dialog to keep this estimate.';
+      $('status').textContent = 'Use the print dialog to print this estimate or save it as a PDF.';
       window.print();
     });
   }

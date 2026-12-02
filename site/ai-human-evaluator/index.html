@@ -18,9 +18,9 @@
 <meta content=https://aeogeosearch.com/ai-human-evaluator/ property=og:url>
 <meta content=https://aeogeosearch.com/images/og-aeogeo-1200x630.jpg property=og:image>
 <meta name=twitter:card content=summary_large_image>
-<script type=application/ld+json>{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"AI Human Evaluator","url":"https://aeogeosearch.com/ai-human-evaluator/","description":"Compare AI and human work costs with setup, platform fees and review time. Free calculator with break-even, monthly breakdown and 12-36 month totals.","applicationCategory":"BusinessApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@type":"WebSite","name":"AEOGEO Search","url":"https://aeogeosearch.com/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://aeogeosearch.com/"},{"@type":"ListItem","position":2,"name":"Free Tools","item":"https://aeogeosearch.com/free-tools/"},{"@type":"ListItem","position":3,"name":"AI Human Evaluator","item":"https://aeogeosearch.com/ai-human-evaluator/"}]}]}</script>
+<script type=application/ld+json>{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"AI Human Evaluator","url":"https://aeogeosearch.com/ai-human-evaluator/","description":"Compare AI and human work costs with setup, platform fees and review time. Free calculator with break-even, monthly breakdown and 12-36 month totals.","applicationCategory":"BusinessApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@type":"WebSite","name":"AEOGEO Search","url":"https://aeogeosearch.com/"}}]}</script>
 <link href=/assets/site.css rel=stylesheet>
-<link rel=stylesheet href="/assets/site-header.css?v=navtype6">
+<link rel=stylesheet href="/assets/site-header.css?v=navtype7">
 <link href=https://fonts.googleapis.com rel=preconnect>
 <link crossorigin="" href=https://fonts.gstatic.com rel=preconnect>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Sora:wght@400;500;600;700;800&amp;display=swap" media=print onload='this.media="all"' rel=stylesheet>
@@ -36,7 +36,7 @@
 <script defer src=/assets/site-header.js></script>
 <script defer src="/assets/ai-human-evaluator.js?v=1"></script>
 </head>
-<body>
+<body data-page="evaluator">
 <div id=root><div class="flex min-h-screen flex-col bg-navy-950 font-body">
 <!-- site-header:start --><header class="site-nav website-header" data-header-revision="site-header-v1">
   <div class="website-header-inner">
@@ -49,7 +49,7 @@
           <a href="/free-tools/">Free Tools</a><a href="/ai-human-evaluator/">AI Human Evaluator</a><a href="/ai-content-humanizer">AI Content Humanizer</a><a href="/quiz/">Content Waste Quiz</a><a href="/visibility-tool">Free AI Visibility Snapshot</a><a href="/tools/geo-content-checker/">GEO Content Checker</a><a href="/learn">Knowledge Library</a><a href="/resources">Resources Hub</a><a href="/tools#robots-txt-generator">Robots Text Generator</a>
         </div></div>
       </div>
-      <a href="/contact">Contact</a><a class="website-signin" href="/login/?next=%2Fapp%2Fdashboard%2F" aria-label="Sign in to your website dashboard">Sign in</a><a class="website-mobile-consultation" href="/contact">Request a Consultation</a>
+      <a href="/contact">Contact</a><a class="website-workspace" href="/app/dashboard/" aria-label="Website workspace" title="Website workspace" hidden>Workspace</a><a class="website-signin" href="/login/?next=%2Fapp%2Fdashboard%2F" aria-label="Sign in to your website dashboard">Sign in</a><a class="website-mobile-consultation" href="/contact">Request a Consultation</a>
     </nav>
     <div class="website-header-actions">
       <a class="website-contact-icon website-phone" href="tel:+14699052836" title="Call (469) 905-2836" aria-label="Call us at (469) 905-2836"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"></path></svg></a>
@@ -65,12 +65,6 @@
       <strong>AI Human Evaluator</strong>
       <span>Cost comparison estimate · aeogeosearch.com/ai-human-evaluator/</span>
     </div>
-    <nav class="ahe-breadcrumbs" aria-label="Breadcrumb">
-      <a href="/">Home</a><span aria-hidden="true">/</span>
-      <a href="/free-tools/">Free Tools</a><span aria-hidden="true">/</span>
-      <span aria-current="page">AI Human Evaluator</span>
-    </nav>
-
     <header class="ahe-hero">
       <p class="ahe-eyebrow">Free cost comparison tool</p>
       <h1>AI Human Evaluator</h1>
@@ -266,7 +260,7 @@
         <p class="ahe-note"><span aria-hidden="true">ⓘ</span><span>Planning estimate only. Taxes, implementation delays, tool sprawl, quality checks and change management are not measured. Your results depend on the assumptions you enter.</span></p>
 
         <div class="ahe-actions">
-          <button class="ahe-button" id="downloadBtn" type="button">Download PDF</button>
+          <button class="ahe-button" id="downloadBtn" type="button">Print / Save PDF</button>
           <button class="ahe-button secondary" id="exampleBtn" type="button">Load example</button>
         </div>
 
