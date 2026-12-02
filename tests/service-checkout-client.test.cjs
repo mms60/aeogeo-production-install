@@ -21,8 +21,12 @@ const path = require('node:path');
 const {JSDOM, VirtualConsole} = require('jsdom');
 
 const CODE = fs.readFileSync(path.join(__dirname, '..', 'site', 'assets', 'service-checkout.js'), 'utf8');
+const CSS = fs.readFileSync(path.join(__dirname, '..', 'site', 'assets', 'service-checkout.css'), 'utf8');
 
-const HTML = `<!doctype html><html><head><meta name="description" content=""></head><body>
+const HTML = `<!doctype html><html><head><meta name="description" content="">
+<style>.btn { display: inline-flex; }</style>
+<style>${CSS}</style>
+</head><body>
 <p id="service-type"></p><h1 id="service-title"></h1><p id="service-price"></p>
 <ul id="service-features"></ul><p id="service-notice"></p>
 <p id="service-message">Preparing secure guest checkout...</p>
@@ -77,6 +81,20 @@ const READY = {
   status: 200,
   body: JSON.stringify({checkoutOpen: true, planSwitchSupported: true, mode: 'live', csrf: 'csrf-1', paid: false, status: 'ready'})
 };
+
+test('the project-details link stays hidden until payment is confirmed', async () => {
+  const env = mount([READY]);
+  await waitFor(() => /No AEOGEO account needed/.test(env.message()), 'the ready state');
+  const contact = env.w.document.getElementById('service-contact');
+
+  assert.equal(contact.hidden, true, 'the link starts hidden');
+  assert.equal(env.w.getComputedStyle(contact).display, 'none',
+    'the shared .btn display rule must not reveal a hidden project-details link');
+
+  contact.hidden = false;
+  assert.notEqual(env.w.getComputedStyle(contact).display, 'none',
+    'the link can appear after the code reveals it');
+});
 
 test('a platform error page is retried once and then named with its status', async () => {
   const env = mount([PLATFORM_ERROR, PLATFORM_ERROR]);

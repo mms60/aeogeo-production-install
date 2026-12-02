@@ -542,5 +542,5 @@ test('the workspace renders the connection controls and the disclaimer from the 
   assert.match(workspace, /Pages with fewer clicks/);
   assert.match(workspace, /perf\.disclaimer/);
   const dashboard = fs.readFileSync(path.join(__dirname, '..', 'site', 'app', 'dashboard', 'index.html'), 'utf8');
-  assert.match(dashboard, /workspace\.js\?v=10/);
+  assert.match(dashboard, /workspace\.js\?v=11/);
 });

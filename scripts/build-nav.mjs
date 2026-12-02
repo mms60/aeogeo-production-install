@@ -33,7 +33,9 @@ function navigationModel(template) {
   const items = [];
   nav.children().each((_, node) => {
     const n = $(node);
-    if (n.hasClass('website-mobile-consultation')) return;
+    // Account-specific links are toggled by site-header.js, so they must not
+    // become permanent entries in the shared React/footer navigation.
+    if (n.hasClass('website-mobile-consultation') || n.hasClass('website-workspace')) return;
     if (n.hasClass('website-resources')) {
       const children = n.find('.website-resource-links a').map((__, a) => ({
         label: $(a).text().trim(),
