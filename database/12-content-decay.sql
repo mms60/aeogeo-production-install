@@ -148,7 +148,7 @@ create table if not exists public.content_decay_reports (
 );
 
 -- ---------------------------------------------------------------------------
--- 6. Purchases (one-time $19.99)
+-- 6. Purchases (one-time $49; the earlier $19.99 price is retired)
 -- ---------------------------------------------------------------------------
 create table if not exists public.content_decay_purchases (
   id uuid primary key default gen_random_uuid(),
