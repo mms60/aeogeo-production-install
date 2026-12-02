@@ -105,6 +105,21 @@ test('every public page carries the four structured-data signals', () => {
       }
     }
 
+    // isPartOf only accepts a CreativeWork: pointing it at the Organization (or a
+    // Person) is what the validator reports as INVALID_OBJECT, and pointing it at
+    // an @id no node on the page defines silently dangles.
+    const nodesById = new Map(page.nodes.filter((node) => node['@id']).map((node) => [node['@id'], node]));
+    for (const node of page.nodes) {
+      const reference = node.isPartOf;
+      if (!reference || typeof reference !== 'object' || !reference['@id']) continue;
+      const target = nodesById.get(reference['@id']);
+      if (!target) {
+        problems.push(`${page.relative}: ${node['@type']}.isPartOf points at ${reference['@id']}, which no node on the page defines`);
+      } else if (isOrg(target) || target['@type'] === 'Person') {
+        problems.push(`${page.relative}: ${node['@type']}.isPartOf points at ${target['@type']} ${reference['@id']}; isPartOf needs a CreativeWork`);
+      }
+    }
+
     const breadcrumbs = page.nodes.filter((node) => node['@type'] === 'BreadcrumbList');
     if (page.relative === 'index.html') {
       if (breadcrumbs.length) problems.push('index.html: the homepage should not carry a breadcrumb');
