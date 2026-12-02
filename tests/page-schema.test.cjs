@@ -22,23 +22,12 @@ const ROOT = path.resolve(__dirname, '..');
 const SITE = path.join(ROOT, 'site');
 const HOME = 'https://aeogeosearch.com/';
 
-const PRIVATE_PAGES = new Set([
-  '404.html',
-  'account/index.html',
-  'app/dashboard/index.html',
-  'auth/callback/index.html',
-  'login/index.html',
-  'owner-billing-check/index.html',
-  'owner-monthly-test/service-checkout/index.html',
-  'owner-monthly-test/setup/index.html',
-  'service-checkout/index.html',
-  'ai-visibility-schema-studio/app/index.html',
-  'competitor-intelligence/sample-preview.html',
-  'content-decay/report/index.html',
-  'geo-audit/run/index.html',
-]);
+// Both lists come from the generator itself, so a page added there cannot be
+// silently skipped here (or checked here and missed there).
+const { PRIVATE_PAGES: GENERATOR_PRIVATE_PAGES, TOOL_PAGES: GENERATOR_TOOL_PAGES } = require('../scripts/build-schema.mjs');
 
-const TOOL_PAGES = ['/quiz/', '/geo-audit/', '/ai-visibility-schema-studio'];
+const PRIVATE_PAGES = new Set(GENERATOR_PRIVATE_PAGES);
+const TOOL_PAGES = GENERATOR_TOOL_PAGES;
 const HOW_TO = /knowledge-library\/how-to-/;
 
 function walk(dir = SITE, acc = []) {
@@ -123,7 +112,7 @@ test('every public page carries the four structured-data signals', () => {
 
     const urlPath = page.canonical ? page.canonical.slice('https://aeogeosearch.com'.length) : '';
     const apps = page.nodes.filter((node) => node['@type'] === 'SoftwareApplication' || node['@type'] === 'WebApplication');
-    if (TOOL_PAGES.includes(urlPath) && !apps.length) problems.push(`${page.relative}: tool page has no SoftwareApplication schema`);
+    if (Object.hasOwn(TOOL_PAGES, urlPath) && !apps.length) problems.push(`${page.relative}: tool page has no SoftwareApplication schema`);
 
     const howTos = page.nodes.filter((node) => node['@type'] === 'HowTo');
     if (HOW_TO.test(page.relative)) {

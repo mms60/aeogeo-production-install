@@ -30,7 +30,8 @@ const END = '<!-- site-schema:end -->';
 const checkOnly = process.argv.includes('--check');
 
 // App shells, checkout and preview screens: no marketing schema, no index.
-const PRIVATE_PAGES = [
+// Exported so tests read the same list instead of keeping a copy that drifts.
+export const PRIVATE_PAGES = [
   '404.html',
   'account/index.html',
   'app/dashboard/index.html',
@@ -48,14 +49,16 @@ const PRIVATE_PAGES = [
 
 // Pages whose whole purpose is a tool. Pages that already ship a
 // WebApplication node (itself a SoftwareApplication subtype) are left alone.
-const TOOL_PAGES = {
+export const TOOL_PAGES = {
   '/quiz/': { free: true },
   '/geo-audit/': { free: true },
   '/ai-visibility-schema-studio': { free: false },
 };
 
+// Literal Organization, not ProfessionalService: strict validators and
+// auditors that match on the exact type only count "Organization".
 const ORGANIZATION = {
-  '@type': 'ProfessionalService',
+  '@type': 'Organization',
   '@id': `${ORIGIN}/#organization`,
   name: 'AEOGEO Search',
   url: HOME,
@@ -281,6 +284,10 @@ function patchOrganizations(html) {
     let touched = false;
     for (const node of graph) {
       if (!node || !['Organization', 'ProfessionalService', 'LocalBusiness'].includes(node['@type'])) continue;
+      if (node['@type'] !== 'Organization') {
+        node['@type'] = 'Organization';
+        touched = true;
+      }
       if (!node['@id']) {
         node['@id'] = `${ORIGIN}/#organization`;
         touched = true;
@@ -430,27 +437,33 @@ function expectedPage(file) {
   return html;
 }
 
-const files = listPages().filter((file) => !PRIVATE_PAGES.includes(path.relative(SITE, file).split(path.sep).join('/')));
-const drift = [];
-let written = 0;
-for (const file of files) {
-  const before = fs.readFileSync(file, 'utf8');
-  const after = expectedPage(file);
-  if (before === after) continue;
-  drift.push(path.relative(ROOT, file));
-  if (!checkOnly) {
-    fs.writeFileSync(file, after);
-    written += 1;
+function generate() {
+  const files = listPages().filter((file) => !PRIVATE_PAGES.includes(path.relative(SITE, file).split(path.sep).join('/')));
+  const drift = [];
+  let written = 0;
+  for (const file of files) {
+    const before = fs.readFileSync(file, 'utf8');
+    const after = expectedPage(file);
+    if (before === after) continue;
+    drift.push(path.relative(ROOT, file));
+    if (!checkOnly) {
+      fs.writeFileSync(file, after);
+      written += 1;
+    }
+  }
+
+  if (checkOnly) {
+    if (drift.length) {
+      console.error(`Structured data is out of date on ${drift.length} page(s). Run: node scripts/build-schema.mjs`);
+      drift.forEach((file) => console.error(`  ${file}`));
+      process.exit(1);
+    }
+    console.log(`schema: ${files.length} pages carry Organization, breadcrumbs, author and tool schema`);
+  } else {
+    console.log(`schema: updated ${written} of ${files.length} pages`);
   }
 }
 
-if (checkOnly) {
-  if (drift.length) {
-    console.error(`Structured data is out of date on ${drift.length} page(s). Run: node scripts/build-schema.mjs`);
-    drift.forEach((file) => console.error(`  ${file}`));
-    process.exit(1);
-  }
-  console.log(`schema: ${files.length} pages carry Organization, breadcrumbs, author and tool schema`);
-} else {
-  console.log(`schema: updated ${written} of ${files.length} pages`);
-}
+// Importing this module (the page-schema test does, for the lists above) must
+// not rewrite the site, so only generate when it runs as a script.
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) generate();
