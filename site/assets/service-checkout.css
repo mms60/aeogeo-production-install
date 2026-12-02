@@ -75,6 +75,22 @@ main > .card:has(#service-price) {
   margin: 0 0 8px;
 }
 
+/* The project-details link and the monthly billing button must stay out of
+   the card until the checkout code confirms payment or an existing billing
+   customer, so hidden has to win here.
+
+   A class-based guard is not enough. typography-consistency.css ships
+   `html body :is(a,button):is(.btn, ...):not(...) x7 { display: inline-flex
+   !important }` (specificity 0,8,3), which outranks `.btn[hidden]` (0,2,0)
+   and rendered the link as a full-width primary button before payment. An ID
+   selector outperforms any number of classes, so these three buttons are
+   named directly: (1,1,0) beats (0,8,3) even with both declarations important. */
+#service-purchase[hidden],
+#service-manage[hidden],
+#service-contact[hidden] {
+  display: none !important;
+}
+
 /* One action per row. width:100% turns the inline-flex buttons into
    full-width rows, so the labels no longer touch each other, and the
    bottom margin keeps the rows apart. */
