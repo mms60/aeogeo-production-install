@@ -1,0 +1,154 @@
+'use strict';
+
+/**
+ * The four structured-data signals an AI-visibility audit asks for, checked on
+ * every public page:
+ *   - one Organization node with name, url, logo, sameAs and contactPoint
+ *   - one BreadcrumbList that ends on the page's canonical URL (none on home)
+ *   - a Person author with a name and a url
+ *   - SoftwareApplication on tool pages, HowTo on step-by-step guides
+ *
+ * tests/standalone-structured-data.test.cjs already validates the SEO-map
+ * pages in depth; this covers the whole public site and the fields that audit
+ * names, so a page cannot ship with the schema half-filled.
+ */
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.resolve(__dirname, '..');
+const SITE = path.join(ROOT, 'site');
+const HOME = 'https://aeogeosearch.com/';
+
+const PRIVATE_PAGES = new Set([
+  '404.html',
+  'account/index.html',
+  'app/dashboard/index.html',
+  'auth/callback/index.html',
+  'login/index.html',
+  'owner-billing-check/index.html',
+  'owner-monthly-test/service-checkout/index.html',
+  'owner-monthly-test/setup/index.html',
+  'service-checkout/index.html',
+  'ai-visibility-schema-studio/app/index.html',
+  'competitor-intelligence/sample-preview.html',
+  'content-decay/report/index.html',
+  'geo-audit/run/index.html',
+]);
+
+const TOOL_PAGES = ['/quiz/', '/geo-audit/', '/ai-visibility-schema-studio'];
+const HOW_TO = /knowledge-library\/how-to-/;
+
+function walk(dir = SITE, acc = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walk(full, acc);
+    else if (entry.name.endsWith('.html')) acc.push(full);
+  }
+  return acc;
+}
+
+const pages = walk()
+  .map((file) => ({ file, relative: path.relative(SITE, file).split(path.sep).join('/') }))
+  .filter((page) => !PRIVATE_PAGES.has(page.relative))
+  .map((page) => {
+    const html = fs.readFileSync(page.file, 'utf8');
+    const nodes = [];
+    const errors = [];
+    for (const match of html.matchAll(/<script\b[^>]*type=["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi)) {
+      try {
+        const data = JSON.parse(match[1]);
+        for (const node of data['@graph'] || [data]) if (node && typeof node === 'object') nodes.push(node);
+      } catch (error) {
+        errors.push(`${page.relative}: invalid JSON-LD (${error.message})`);
+      }
+    }
+    const canonicalTag = html.match(/<link\b[^>]*\brel=["']?canonical["']?[^>]*>/i);
+    const canonical = canonicalTag ? (canonicalTag[0].match(/\bhref=["']?([^"'\s>]+)/i) || [])[1] : undefined;
+    return { ...page, html, nodes, errors, canonical };
+  });
+
+const isOrg = (node) => ['Organization', 'ProfessionalService', 'LocalBusiness'].includes(node['@type']);
+
+test('every public page carries the four structured-data signals', () => {
+  const problems = [...pages.flatMap((page) => page.errors)];
+
+  for (const page of pages) {
+    const organizations = page.nodes.filter(isOrg);
+    if (organizations.length !== 1) {
+      problems.push(`${page.relative}: expected one Organization, found ${organizations.length}`);
+    } else {
+      const org = organizations[0];
+      if (!org.name) problems.push(`${page.relative}: Organization has no name`);
+      if (!org.url) problems.push(`${page.relative}: Organization has no url`);
+      if (!org.logo) problems.push(`${page.relative}: Organization has no logo`);
+      if (!Array.isArray(org.sameAs) || !org.sameAs.length) problems.push(`${page.relative}: Organization has no sameAs profiles`);
+      const points = Array.isArray(org.contactPoint) ? org.contactPoint : org.contactPoint ? [org.contactPoint] : [];
+      if (!points.length) problems.push(`${page.relative}: Organization has no contactPoint`);
+      for (const point of points) {
+        if (!point.telephone && !point.email) problems.push(`${page.relative}: contactPoint needs a telephone or email`);
+        if (!point.contactType) problems.push(`${page.relative}: contactPoint needs a contactType`);
+      }
+    }
+
+    const breadcrumbs = page.nodes.filter((node) => node['@type'] === 'BreadcrumbList');
+    if (page.relative === 'index.html') {
+      if (breadcrumbs.length) problems.push('index.html: the homepage should not carry a breadcrumb');
+    } else if (breadcrumbs.length !== 1) {
+      problems.push(`${page.relative}: expected one BreadcrumbList, found ${breadcrumbs.length}`);
+    } else {
+      const items = breadcrumbs[0].itemListElement || [];
+      if (items.length < 2) problems.push(`${page.relative}: breadcrumb needs at least two levels`);
+      items.forEach((item, index) => {
+        if (item.position !== index + 1) problems.push(`${page.relative}: breadcrumb level ${index + 1} has position ${item.position}`);
+        if (!item.name) problems.push(`${page.relative}: breadcrumb level ${index + 1} has no name`);
+        if (!/^https:\/\/aeogeosearch\.com\//.test(item.item || '')) {
+          problems.push(`${page.relative}: breadcrumb level ${index + 1} needs an absolute site URL`);
+        }
+      });
+      const last = items[items.length - 1];
+      if (last && page.canonical && last.item !== page.canonical) {
+        problems.push(`${page.relative}: breadcrumb ends on ${last.item} instead of the canonical ${page.canonical}`);
+      }
+    }
+
+    const people = page.nodes.filter((node) => node['@type'] === 'Person');
+    if (!people.length) problems.push(`${page.relative}: no Person author`);
+    for (const person of people) {
+      if (!person.name) problems.push(`${page.relative}: Person has no name`);
+      if (!/^https:\/\/aeogeosearch\.com\//.test(person.url || '')) problems.push(`${page.relative}: Person needs an absolute site url`);
+    }
+
+    const urlPath = page.canonical ? page.canonical.slice('https://aeogeosearch.com'.length) : '';
+    const apps = page.nodes.filter((node) => node['@type'] === 'SoftwareApplication' || node['@type'] === 'WebApplication');
+    if (TOOL_PAGES.includes(urlPath) && !apps.length) problems.push(`${page.relative}: tool page has no SoftwareApplication schema`);
+
+    const howTos = page.nodes.filter((node) => node['@type'] === 'HowTo');
+    if (HOW_TO.test(page.relative)) {
+      if (howTos.length !== 1) {
+        problems.push(`${page.relative}: expected one HowTo, found ${howTos.length}`);
+      } else {
+        const steps = howTos[0].step || [];
+        if (steps.length < 2) problems.push(`${page.relative}: HowTo needs at least two steps`);
+        steps.forEach((step, index) => {
+          if (step['@type'] !== 'HowToStep') problems.push(`${page.relative}: HowTo step ${index + 1} is not a HowToStep`);
+          if (step.position !== index + 1) problems.push(`${page.relative}: HowTo step ${index + 1} has position ${step.position}`);
+          if (!step.name) problems.push(`${page.relative}: HowTo step ${index + 1} has no name`);
+        });
+      }
+    }
+  }
+
+  assert.deepEqual(problems, [], `Structured-data gaps:\n${problems.join('\n')}`);
+});
+
+test('the generated schema block matches scripts/build-schema.mjs', () => {
+  const { execFileSync } = require('node:child_process');
+  const result = execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-schema.mjs'), '--check'], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  assert.match(result, /pages carry Organization, breadcrumbs, author and tool schema/);
+});

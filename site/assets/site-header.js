@@ -1,7 +1,30 @@
-/* site-header-v2: multi-dropdown shared navigation (`AI Audit Tools` + `Free DIY Tools`). No authentication, audit or billing requests. */
+/* site-header-v3: multi-dropdown shared navigation (`AI Audit Tools` + `Free DIY Tools`).
+   The workspace/sign-in choice reads only the stored Supabase session marker. It makes
+   no authentication, audit or billing requests; every private route still verifies the
+   session server-side. */
 (()=>{'use strict';
  const header=document.querySelector('.website-header');if(!header)return;
  const toggle=document.getElementById('site-navigation-toggle'),nav=document.getElementById('site-navigation'),wide=matchMedia('(min-width:1024px)');
+ const workspaceLink=header.querySelector('.website-workspace'),signInLink=header.querySelector('.website-signin');
+ function hasStoredSession(){
+  try{
+   for(let i=0;i<localStorage.length;i++){
+    const key=localStorage.key(i)||'';
+    if(!/^sb-.*-auth-token$/.test(key))continue;
+    let value;try{value=JSON.parse(localStorage.getItem(key)||'null');}catch{continue;}
+    const session=value?.currentSession||value?.session||value;
+    if(session?.access_token||session?.refresh_token)return true;
+   }
+  }catch{/* Storage can be unavailable; keep the signed-out link. */}
+  return false;
+ }
+ function updateAccountLinks(){
+  const signedIn=hasStoredSession();
+  if(workspaceLink)workspaceLink.hidden=!signedIn;
+  if(signInLink)signInLink.hidden=signedIn;
+ }
+ updateAccountLinks();
+ addEventListener('storage',event=>{if(!event.key||event.key.startsWith('sb-'))updateAccountLinks();});
  const groups=[...header.querySelectorAll('.website-resources')].map(el=>({
   el,
   btn:el.querySelector('.website-resources-toggle'),
