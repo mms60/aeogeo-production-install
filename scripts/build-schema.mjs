@@ -184,11 +184,31 @@ function howToNode(html, canonical, name, description) {
     const text = paragraph ? decode(paragraph[1]).slice(0, 320) : '';
     sections.push({ stepName, text });
   }
-  // Prefer the numbered steps an editor actually wrote; only fall back to every
-  // section when the guide is not written that way. Intro headings like
-  // "Quick Answer" or "What is X?" are context, not steps.
+  // Prefer the numbered steps an editor actually wrote; a numbered ordered list
+  // is the next best source of real instructions. Section headings are only a
+  // fallback, because most of them are context ("Quick Answer", "What is X?")
+  // rather than steps.
   const numbered = sections.filter((section) => /^step\s*\d+\b/i.test(section.stepName));
-  const chosen = (numbered.length >= 3 ? numbered : sections.filter((section) => section.text)).slice(0, 10);
+  const lists = [...html.matchAll(/<ol\b[^>]*>([\s\S]*?)<\/ol>/gi)]
+    .map((match) =>
+      [...match[1].matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)]
+        .map((item) => decode(item[1]))
+        .filter((text) => text.length > 8)
+    )
+    .filter((items) => items.length >= 3)
+    .sort((a, b) => b.length - a.length);
+
+  let chosen;
+  if (numbered.length >= 3) {
+    chosen = numbered.slice(0, 10).map((section) => ({ stepName: section.stepName, text: section.text }));
+  } else if (lists.length) {
+    chosen = lists[0].slice(0, 10).map((text) => ({
+      stepName: text.length > 90 ? `${text.slice(0, 87).replace(/[\s,;:.]+$/, '')}...` : text,
+      text: text.slice(0, 320),
+    }));
+  } else {
+    chosen = sections.filter((section) => section.text).slice(0, 10);
+  }
   if (chosen.length < 2) return null;
   return {
     '@type': 'HowTo',
