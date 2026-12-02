@@ -44,6 +44,11 @@ test('the guard adds only the shortfall instead of a second fixed offset', () =>
   assert.match(guard, /getBoundingClientRect\(\)\.bottom/, 'the guard must measure the real header height');
   assert.match(guard, /if \(shortfall > 0\)/, 'the guard must be a no-op when the page already clears the header');
   assert.match(guard, /main\.style\.paddingTop = base \+ shortfall \+ 'px';/, 'the guard must add the shortfall to the existing padding');
+  assert.match(
+    guard,
+    /getBoundingClientRect\(\)\.top \+ scrollY/,
+    'the target must be measured in document space: viewport-relative maths padded <main> by thousands of pixels on a scrolled page (#anchor links)'
+  );
   assert.doesNotMatch(guard, /paddingTop = '72px'/, 'the guard must not hard-code the header height as padding');
 });
 

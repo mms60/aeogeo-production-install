@@ -29,7 +29,6 @@
   var frame = 0;
 
   function clearGuard() {
-    if (!applied) return;
     if (main) main.style.paddingTop = '';
     applied = 0;
   }
@@ -48,21 +47,37 @@
 
   function sync() {
     frame = 0;
-    clearGuard();
 
     header = findHeader();
     main = findMain();
     var target = main && firstContent();
     if (!header || !main || !target) {
+      clearGuard();
       document.documentElement.setAttribute('data-header-guard', 'clear');
       return;
     }
 
-    var shortfall = Math.ceil(header.getBoundingClientRect().bottom + MIN_GAP - target.getBoundingClientRect().top);
+    // Measure in document space. getBoundingClientRect() is viewport-relative
+    // and the header is fixed, so on a scrolled page (following a #anchor link,
+    // for example) the first content looked thousands of pixels below the
+    // header and the guard padded <main> by that amount, which pushed the
+    // anchor target far out of view. Subtracting what we already applied keeps
+    // the measurement on the unguarded layout.
+    var scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
+    var padding = parseFloat(getComputedStyle(main).paddingTop) || 0;
+    var base = Math.max(0, padding - applied);
+    var shortfall = Math.ceil(
+      header.getBoundingClientRect().bottom + MIN_GAP - (target.getBoundingClientRect().top + scrollY - applied)
+    );
+
     if (shortfall > 0) {
-      var base = parseFloat(getComputedStyle(main).paddingTop) || 0;
-      main.style.paddingTop = base + shortfall + 'px';
+      // Only write when the value changes, so the guard's own style edit does
+      // not bounce back through the MutationObserver forever.
+      if (base + shortfall !== padding) main.style.paddingTop = base + shortfall + 'px';
       applied = shortfall;
+    } else if (applied) {
+      main.style.paddingTop = base ? base + 'px' : '';
+      applied = 0;
     }
     document.documentElement.setAttribute('data-header-guard', applied ? 'applied:' + applied : 'clear');
   }
