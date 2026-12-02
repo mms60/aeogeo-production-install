@@ -1,115 +1,284 @@
-# AEOGEO product  -  private local review build
+# AEOGEO platform build status
 
-**Status: reviewable prototype, not a finished paid service.**
+**Last updated: 2 December 2026**, against repository HEAD `22c5246` plus the pending
+single-Organization schema change described in §6. Live deployment, environment and database
+state was read directly from Netlify, Supabase (read-only) and Stripe test mode on 2 December;
+§1.1 records the method and what it cannot prove.
+This supersedes the 28 October 2026 draft, which still described the workspace, monitoring and
+Search Console work as unbuilt; older text is in git history, not silently deleted.
 
-Built on 28 October 2026. Nothing in this package has been deployed. No payment service has been activated. The existing production website and working phase-2 test site have not been altered. No migration was executed against the customer’s Supabase database.
+**Status in one line:** the website workspace, Action Center, recurring monitoring, monthly
+summaries, Search Console/GA4 code and Stripe-bound entitlements are built and **deployed to
+production** at HEAD `22c5246`, where the workspace and monitoring run with every billing gate
+open. Actual AI answer/citation monitoring and the agency layer are not built, and Search
+Console/GA4 cannot connect because two OAuth variables are missing.
 
-## Reviewable now
+## 1. Where things stand
 
-- Existing agency-site copy retained, with a top-level **GEO Audit** main-navigation link in the local compiled bundle. A small navigation bridge loads the new standalone product route rather than falling into the existing React app’s unknown-route handling.
-- `/geo-audit/`: benefits, four-pillar methodology, pricing, annual toggle, free-to-paid explanation, FAQ and clear scope/feature-readiness disclosures.
-- `/geo-audit/run/`: navy/blue complete-audit dashboard, four weighted pillars, 22-metric framework, per-page searchable table and drawer, prioritized fixes, editable implementation templates, simulator, saved-report website comparison, print/PDF, CSV and Markdown briefs.
-- `/login/`, `/auth/callback/`, `/account/`: verified-email account flow, password recovery, saved/legacy report access, usage display, upgrade prompt, plan selection and billing-portal entry point.
-- Explicitly labeled sample reports use fictional HTML fixtures processed by the actual analyzer. They do not consume an audit or purport to measure a real competitor.
-- `aeogeo-product-review.html` is a standalone offline review. It embeds styling, scripts and sample data. Real authentication/crawling/billing do not run in that file.
+| Environment | State | Evidence / limits |
+|---|---|---|
+| Repository (this project) | Built and tested: `npm test` = 835 tests, 834 pass, 0 fail, 1 pre-existing skip. Schema, nav, sitemap, Bing, meta and function-copy gates pass. | Run 2 December 2026 at HEAD `22c5246`; see §6 |
+| Test site `aeogeosearch-test` | Older build: published deploy `6b0f0f04bef1cd58218b7f25` (2026-12-01T18:18:04Z, no commit ref, 46 functions). Workspace and monitoring flags on, sandbox billing only. Test database `wmdlsetqrxygleletygl` has migrations 22, 23, 25, 26 and 27; 28, 29, 30 and 31 are absent, and `search-performance` is not deployed (`/app/websites/` 404s). | Netlify API + PostgREST, read 2 December; §1.1 |
+| Production `aeogeosearch.com` | Live at commit `22c5246` (deploy `6b105813f48105f6c388e83f`, 2026-12-02T17:41:32Z, 50 functions, auto-published by `main`). Workspace, monitoring, Search refresh and all billing gates are `true`. Database `ftwohoenimegsmtliqgz` has migrations 19, 22, 23, 25, 26, 27, 28, 30 and 31; 32 is absent, and 24/29 could not be verified read-only. | Netlify API + PostgREST, read 2 December; §1.1 |
 
-## Backend code built; connected staging validation still required
+The test site was demonstrated with seven completed scans, five page-change issues moved to
+`completed`/`verified`, one stored monthly summary whose delivery was skipped (the test user's
+monthly-summary preference is off), signed-out `workspace-api` returning 401 `sign_in_required`,
+and the scheduled endpoints returning 403 to unauthenticated calls.
 
-- Pinned-public-IP HTTPS fetching, private-address restrictions, redirect validation, byte/time caps and robots rules inherited from the working earlier crawler.
-- New sitemap/internal-link discovery, bounded queue, three concurrent fetches, background progress and page-allowance enforcement.
-- Owner-authenticated account/report endpoints. Browser requests never receive the service-role key.
-- Draft migration `03-product-and-billing.sql`: private product tables, atomic credit reservation/finalization, free-audit preservation, domain/page quotas, monthly credit windows (including annual subscriptions), interrupted-reservation recovery and idempotent subscription-event recording.
-- Stripe Checkout, customer portal, raw-body signature verification, configured-price allowlist, recurring-price validation, server-side user metadata and payment-confirmed entitlement scaffolding. A successful browser return does **not** grant paid access.
+### 1.1 How the live state was verified
 
-**Important:** `01-accounts.sql` and `02-audit-limit.sql` are included as historical/reference migrations and for fresh isolated tests. They have already been applied to the user’s existing test setup; this build is not a request to run them again. Migration 03 remains an offline draft.
+Read-only throughout: no deploy, migration, Stripe or database write was made, and no secret
+value was printed. Sources:
 
-## Exact approved pricing
+- **Netlify API** (`/sites`, `/sites/{id}/deploys`, account env for both sites): published deploy,
+  commit, publish time, function count, and flag/variable values for non-secret configuration.
+- **Supabase PostgREST**: the production project through its publishable key, where a table that
+  exists but is not granted answers 401 `42501` and a table that does not exist answers 404
+  `PGRST205` (which distinguishes present from absent objects); the test project through its
+  stored service-role key.
+- **Stripe test mode**: active prices and webhook endpoints.
+- **Public HTTP**: homepage, `/app/*` routes, signed-out function responses, and each site's
+  JSON-LD.
 
-| Plan | Monthly | Annual, paid once/year | Monthly equivalent | Domains |
-|---|---:|---:|---:|---:|
-| Starter | $49 | $470.40 | $39.20 | 1 |
-| Professional | $149 | $1,430.40 | $119.20 | 3 |
-| Agency | $499 | $4,790.40 | $399.20 | 10 |
+Not provable this way: production column-level details (24 is a function replacement and 29 a
+constraint), RLS enforcement as a non-superuser, live-mode Stripe objects, cron expressions, or
+any signed-in UI flow. Those remain open verification items.
 
-USD. Annual savings are 20%. The free audit is one per verified account, up to 25 pages. Scans count actual successfully analyzed pages; opening an existing report is free.
+## 2. What is built
 
-### Approved entitlement matrix (28 November 2026)
+### 2.1 Website workspace (Phase 1)
 
-| | Free | Starter | Professional | Agency |
-|---|---|---|---|---|
-| Domains (website records) | 1 | 1 | 3 | 10 |
-| Pages per audit | 25 | 25 | 25 | 25 |
-| Pages per month | 25, once per account | 300 | 1,500 | 5,000 |
-| Monitoring scans per month | 0 | 2 | 6 | 20 |
-| Audit runs per month, after monitoring | 1 lifetime | 10 | 54 | 180 |
-| History retention | While the account is active | At least 24 months | At least 24 months | At least 24 months |
-| Unused allocation | n/a | Expires each month | Expires each month | Expires each month |
+- `/app/dashboard/` is the signed-in landing view: website cards with latest score, open and
+  high-priority counts, completed improvements, content-freshness, technical-health and
+  page-change chips, a cross-site "Fix these first" queue, recent activity, add-website and
+  monitoring-cadence forms, and the "what changed / improved / still open / what's next" headline
+  the brief asked for.
+- `/app/websites/:id`, `/app/websites/:id/issues/:issueId`, `/app/websites/:id/history` and
+  `/app/settings/billing` are client routes over the same private shell
+  (`site/app/dashboard/index.html`, `site/assets/workspace.js`, `site/assets/workspace.css`).
+- Existing audits are imported into the workspace automatically and by
+  `scripts/backfill-workspace.cjs` (tagged `source='import'`, migration 29); the dashboard also
+  links each saved report back to `/geo-audit/run/?report=…`.
+- The workspace is behind `APP_WORKSPACE_ENABLED`. When the flag is off, or the schema is
+  missing, customers see an explicit gate instead of a broken page.
 
-`geo_plan_catalog` is the runtime source of truth: `geo_reserve_job` reads `per_audit`, `monthly_pages`, `domains` and `approved` from it. Migration 18 applies these allowances and migration 21 approves the rows. `netlify/functions/lib/plans.js` mirrors the same numbers, the checkout readiness check derives its expectations from that file, and `tests/database.test.cjs` fails if the catalog drifts from the matrix. Approving the rows does not open checkout by itself.
+### 2.2 Action Center and verification (Phase 2)
 
-Overage is disabled: limits block new runs, there is no metered billing and no top-up purchase. The proposed $25 per 1,000 page-analyses price is not disclosed in tier copy until top-ups exist. Single domains over 5,000 pages need custom scoping; the present dashboard does not support a 5,000-page scan.
+- Issue records carry title, affected page, severity, evidence, explanation, recommended
+  correction, recommended existing tool, status, discovery/completion dates and verification
+  state (migration 19).
+- All six statuses are implemented with validated transitions:
+  `new → in_progress → completed → needs_rechecking → resolved → reopened`
+  (`netlify/functions/lib/workspace.js`, mirrored in the UI). `resolved` is only offered after a
+  verification pass.
+- Every recommendation deep-links to the tool that owns the fix (Robots Text Generator, AI
+  Visibility & Schema Studio, Content Decay, GEO Audit, GEO Content Checker). The workspace does
+  not reimplement audit or content-tool functionality.
+- A customer can paste revised content or a URL and have it compared with the evidence that
+  produced the issue (`website_revisions`, migration 28); comparison summaries are stored
+  server-side.
+- Verification runs (`verification_runs`, migration 20, `verify-issue-background.js`) re-crawl the
+  page, set `verified`/`failed`, and reopen the item when the problem is still present. There is
+  no write-back to customer websites.
 
-Resolved 28 November 2026: Professional/Agency page budgets and Agency crawl cadence are the approved matrix above. Any earlier allowance or "scan cap" description in this document is superseded by it.
+### 2.3 Recurring monitoring (Phase 3)
 
-## Still unfinished / paid-launch blockers
+- `schedule-monitor` (hourly) queues due scans inside the plan's scan allowance and respects the
+  customer's `auto` / `weekly` / `monthly` cadence ceiling (migration 28); a preference can slow
+  monitoring down but never exceed the allowance.
+- `run-scan-background` / `lib/scan-runner.js` claim one queued scan, crawl up to the page
+  allowance, write per-fingerprint `scan_results`, diff against the previous scan into
+  `scan_comparisons`, reopen recurring issues and log activity. `job_lock_key` prevents duplicate
+  background jobs.
+- Detection covers: page changes (`scan_pages` content hashes, migration 26), content decay
+  (migration 25), technical health (migration 27), schema types/properties and required-property
+  gaps, business-identity facts (name, phone, email, address), robots.txt and site-structure
+  fingerprints, and improvement progress from issue state (migration 28).
+- `monthly-summaries` (daily) stores one summary per website per month answering what changed,
+  what was found, what was fixed, what got worse and what to do next, then delivers it through
+  the existing owner-notice path for opted-in users. Delivery is retried; a month already sent is
+  skipped.
 
-1. Automatic monthly/weekly recrawl scheduling, customer schedule controls and reliable scheduler dispatch.
-2. Agency secure client sub-accounts, team invitations/roles, unlimited-seat implementation, white-label output, public API/key lifecycle and bulk multi-client exports. Single-report CSV/Markdown/print exports are implemented; bulk agency exports are not.
-3. Actual assistant-answer/citation monitoring. The implemented comparison is a same-framework website-checklist comparison, not ranking or citation tracking.
-4. A semantic/topic evaluator and repeatable cross-platform extraction tests. These two framework dimensions remain unavailable rather than receiving fabricated scores.
-5. Persistent cross-request Checkout-session locking/reuse to prevent duplicate subscriptions from concurrent sessions; subscription-switch/replacement races need multi-session staging tests.
-6. Refund/dispute revocation/holds and reconciliation, payment-failure/grace policy, invoice pagination/proration/downgrade scenarios, portal configuration and customer-support/refund procedure.
-7. End-to-end verification with real **test-mode** Stripe prices/webhooks and a connected staging Supabase project, including malicious cross-account requests, migration upgrade rehearsal and real independent concurrent transactions.
-8. Large-scan resource/time validation at the actual paid allowance. Only a three-page live smoke crawl was run in this build; do not infer production capacity from that test.
-9. Final subscription/cancellation/refund terms, privacy review, accessibility review and customer-approved launch copy. Existing agency-site terms are not assumed to cover a new SaaS subscription.
-10. Tier-specific feature gating needs a final product decision: the review currently exposes simulator/templates/saved-report comparison with the report; do not market their exclusivity as enforced paid-tier access yet.
-11. New product pages are intentionally `noindex` in this private build. Search/canonical/robots publication review is required at launch. Existing original pages are retained and not re-audited for all claims or external assets.
+### 2.4 Google Search Console and GA4 (Priority 4)
 
-Checkout is protected by independent environment gates: `BILLING_ENABLED`, `BILLING_REVIEW_COMPLETE`, `PLAN_LIMITS_APPROVED`, per-plan catalog approval, `ADVANCED_PLANS_READY` and the additional `LIVE_PAYMENTS_ENABLED` gate for live secret keys. **Do not toggle these to bypass unfinished work.** They default to false; there are no private keys in this package. The local static preview never executes private backend functions.
+- OAuth start/callback (`netlify/functions/google-oauth-callback.js`), connection and property
+  selection, per-website storage (migration 30), and a daily refresh
+  (`search-performance-refresh`, gated by `SEARCH_REFRESH_ENABLED`).
+- Refresh tokens are sealed with AES-256-GCM; the browser never sees them. The workspace shows
+  pages losing/gaining clicks and impressions (Search Console) or sessions (GA4), with the
+  comparison window and a disclaimer that a fix is not proof of causation.
+- Dormant in practice. Production has `SEARCH_REFRESH_ENABLED=true`, `SEARCH_TOKEN_SECRET`,
+  `GOOGLE_OAUTH_STATE_SECRET` and the migration-30 tables, but **`GOOGLE_OAUTH_CLIENT_ID` and
+  `GOOGLE_OAUTH_CLIENT_SECRET` are absent**, so the connector reports "not configured" and no
+  Google account has been connected. The test site has none of those variables and does not deploy
+  the function. Code-complete, unexercised in a connected environment.
 
-## What the score actually means
+### 2.5 Entitlements and billing (Phase 4)
 
-This is AEOGEO’s internal checklist, not a university-certified GEO standard, an actual AI ranking, or a validated predictor of citation lift. The 35/30/15/20 pillar weights total 100. Within-pillar weights are normalized; unavailable checks are excluded. Page pillar scores are averaged and then combined using the fixed pillar weights.
+- `geo_plan_catalog` is the runtime source of truth; `netlify/functions/lib/plans.js` mirrors it
+  and `tests/database.test.cjs` fails if the two drift. `geo_reserve_job` reads `per_audit`,
+  `monthly_pages`, `domains` and `approved`; migration 18 applies the approved allowances and 21
+  approves the rows.
+- `entitlements` and `usage_counters` compatibility views (migration 28) read the existing
+  subscription and usage tables rather than renaming them.
+- Stripe is the billing source of truth: signed webhook with replay protection
+  (`geo_stripe_events` mirrored into `processed_events`), price-ID/lookup-key resolution, and
+  server-side domain, page and scan enforcement. Overage is disabled; limits block new runs.
+- Checkout gating is configuration, and in production it is **open**: `BILLING_ENABLED`,
+  `BILLING_REVIEW_COMPLETE`, `PLAN_LIMITS_APPROVED`, `ADVANCED_PLANS_READY` and
+  `LIVE_PAYMENTS_ENABLED` are all `true`, with live price IDs configured. The test site keeps
+  them closed and allows Starter sandbox checkout only, restricted to an allowlisted email. The
+  gates therefore protect the test environment, not production; the unresolved refund/dispute
+  policy is a live-product risk, not a blocked switch.
 
-Content/tone/readability/topic-linking checks include English-language editorial proxies. Structured-data checks verify parsing/declarations, not semantic validity or truth. External links are counted, not independently vetted. Robots permission is not proof of indexing or inclusion. Initial-HTML text availability is not page speed or Core Web Vitals. No JavaScript rendering is performed. No actual assistant citations are collected.
+### 2.6 Security and reliability (Phase 5)
 
-The simulator assumes selected available checks reach 100; it does not predict revenue, traffic, citations or rankings. Templates contain explicit placeholders and require factual and technical review. No fictional customer endorsements are used.
+- Browser roles have no table privileges; every read and write goes through a Netlify function
+  that authenticates the account and scopes by owner through the service role. Signed-out
+  workspace calls return 401; foreign websites return 404, verified with a second account.
+- SSRF-hardened crawler: http/https only, private/reserved address rejection, re-validation on
+  every redirect hop, redirect/time/size caps, robots rules, no client-supplied crawler options.
+- Webhook signature verification, event idempotency, durable audit rate limits (migration 11),
+  scan reservations and refunds, stale-job recovery (migration 17), checkout-expiry
+  reconciliation (migration 24), and `scripts/secret-audit.cjs` for key hygiene.
 
-## Validation performed in this workspace
+## 3. Approved plans and allowances
 
-- **96 passing automated tests** in the `ci:site` gate, including real execution of the migrations in isolated PGlite/PostgreSQL. Coverage includes free-credit idempotency/restoration, paid quota reservation, the approved plan catalog matching the entitlement matrix and `plans.js`, scan reservation/refund, actual-page charging, domain limit, expired subscriptions, event idempotency, stale-job recovery, browser-role restrictions, original-anchor month-end/leap-year credit windows, workspace ownership scoping, finding verification, monitoring scan scheduling inside the paid allowance, scan-diff classification, and the scan runner's claim, per-fingerprint result write, comparison write, issue reopening, allowance refusal and reservation release.
-- **13 passing browser review checks**: annual amounts, 22 cards/four pillars, page drawer/search, simulator/reset, CSV/Markdown downloads, side-by-side fixture comparison, print visibility, original React navigation bridge, 390px mobile/no horizontal overflow, and no JavaScript exceptions.
-- Standalone offline review tested with external HTTPS requests blocked; product/dashboard/status views and sample comparison work without external requests.
-- Real three-page HTTPS crawl of aeogeosearch.com saved under `tests/live-crawl-result.json`. Much of that site is a JavaScript shell; the analyzer correctly leaves content checks unavailable. This is an initial-HTML smoke test, not a rendered-site quality certification.
-- Runtime-only npm audit: **zero reported vulnerabilities** at test time; full development-tool audit is separate.
-- JavaScript syntax checks performed. Netlify deployment, full Netlify build, authenticated cloud end-to-end tests and Stripe payments were **not** performed.
+| Plan | Monthly | Annual, paid once | Domains | Pages/audit | Pages/month | Monitoring scans/month |
+|---|---:|---:|---:|---:|---:|---:|
+| Free (verified account) | $0 | — | 1 | 25 | 25, once | 0 |
+| Starter | $49 | $470.40 | 1 | 25 | 300 | 2 |
+| Professional | $149 | $1,430.40 | 3 | 25 | 1,500 | 6 |
+| Agency | $499 | $4,790.40 | 10 | 25 | 5,000 | 20 |
 
-PGlite validates PostgreSQL SQL/function behavior but is not a substitute for independent multi-session Postgres locking tests or Supabase’s complete runtime. The sandbox ran Node 20.20.2 for these local tests; the target runtime and package requirement are Node >=22.13 (Netlify Node 22; user’s Windows Node 24 meets the requirement). The Netlify CLI was not used to deploy this package.
+USD; annual saves 20%. History retention is at least 24 months on paid plans. Unused paid
+allocation expires each month. Single domains over 5,000 pages need custom scoping.
 
-## Source organization
+## 4. Not built, or built but not finished
 
-- `site/`: existing agency site plus new product/account/auth UI.
-- `netlify/functions/`: customer endpoints, real analyzer/crawler and billing scaffolding.
-- `database/`: reference 01/02 migrations and new draft 03.
-- `scripts/`: local static review server, source page/sample generators and offline review builder.
-- `tests/`: automated tests, browser tests/results, screenshots, live crawl and dependency-audit results.
+1. **AI visibility monitoring** (document Priority 5). No customer-defined AI queries, no
+   brand/citation capture by platform and model, no historical answer tracking. Migration 28
+   states this explicitly; the existing AI Visibility Snapshot is a self-reported checklist and
+   the `ai-visibility-starter` monthly service is a managed service, not monitoring.
+2. **Agency expansion** (document Phase 5). No client sub-accounts, team roles or invitations,
+   white-label exports, portfolio dashboard, client task assignment or agency usage controls.
+   There is no agency-specific code in the workspace, API or schema.
+3. **Migration status differs by environment.** Production has the objects from 19, 22, 23, 25,
+   26, 27, 28, 30 and 31; 32 is absent. The test project has only 22, 23, 25, 26 and 27, so 28, 29,
+   30 and 31 are absent there (no revisions, cadence, `processed_events`, entitlement views or
+   Search Console tables; the dashboard degrades to "not scanned"). Migration 31's header now
+   records its four tables as verified in production (the functions were not checked read-only);
+   the test project remains unapplied. Migration 24
+   (function replacement) and 29 (constraint) are not verifiable through
+   PostgREST and need a SQL check.
+4. **Search Console/GA4 are unconfigured.** Schema (30), the refresh flag and the token/state
+   secrets exist in production, but `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` do
+   not, so no Google account can be connected and no reading has been taken. Add the two client
+   variables to exercise it.
+5. **Billing is open in production, with policy gaps.** The gates are all `true`, so real
+   subscriptions can be started (subject to the service-role-only catalog approval rows, which
+   were not readable with the public key; a completed purchase was not exercised).
+   Refund/dispute revocation and reconciliation, dunning and grace
+   policy, invoice proration/downgrade scenarios, portal configuration and the customer-support
+   procedure are still unresolved. Test mode verifies the six plan prices and two webhook
+   endpoints; live-mode Stripe objects were not queried (no live key here).
+6. **Production is not blocked the way the old checklist says.** `TEST-DEPLOY-CHECKLIST.md` still
+   reads "production untouched, migration 24 missing, flags already true": the code is now live at
+   HEAD, so that checklist is a historical record, not current state. Remaining production items
+   are the migration-24/29 SQL check, the untested backup/PITR claim, the refund/dispute policy,
+   a signed-in production smoke test, and the confirmed fact that every `main` merge
+   auto-publishes (three deploys landed today: `9faa4d9`, `f16d5ce`, `22c5246`).
+7. **Verification gaps recorded, not closed.** No signed-in UI run has exercised dashboard,
+   Action Center, paid PDF download or the keep-current offer; the seven-scan redeploy could not
+   verify the page-change count via PostgREST; cron expressions are inferred from the deploy plus
+   403s, not read; large scans at the paid page allowance have not been load-tested (a three-page
+   live crawl is the largest real run).
+8. **Tier-specific feature gating** is still a product decision; simulator/templates/saved-report
+   comparison ship with the report and must not be marketed as enforced paid-tier access yet.
+9. **The new product pages are `noindex`.** Publication, canonical and robots review is required
+   at launch, and privacy/accessibility/terms review for the subscription is outstanding.
 
-This is a development handoff/status record, not instructions for the user to change hosting, rerun SQL or buy a plan. Any later rollout should proceed one confirmed step at a time in chat after the deployment pause and launch blockers are resolved.
+## 5. Test-site deployment and its limits
 
-## Branding update after review
+- Site `aeogeosearch-test` (`55a3b7d0-59de-4dc8-9ec2-724310e94d6e`), test Supabase project
+  `wmdlsetqrxygleletygl`, test-mode Stripe only.
+- Published deploy `6b0f0f04bef1cd58218b7f25` (2026-12-01T18:18:04Z, no `commit_ref`, 46
+  functions), replacing `6b0efd49bb45adb7c65a8a1d` (`0232ac2`) and the verified drill
+  `6b0dcbd7b70be473744b8321` (`1d90247`). It serves older code than production: the
+  `search-performance` function returns 404 (not deployed), `/app/websites/` 404s, and the
+  homepage JSON-LD is the pre-LocalBusiness single-node shape.
+- Flags observed: `APP_WORKSPACE_ENABLED=true`, `MONITORING_ENABLED=true`, `TEST_DEPLOY=1`,
+  `BILLING_TEST_ENABLED=true`, `CONTENT_DECAY_TEST_MODE=true`; `BILLING_ENABLED`,
+  `BILLING_REVIEW_COMPLETE`, `PLAN_LIMITS_APPROVED`, `ADVANCED_PLANS_READY`,
+  `LIVE_PAYMENTS_ENABLED` and `SEARCH_REFRESH_ENABLED` are absent, and there are no Google OAuth
+  or AI-provider keys.
+- Database: migrations 22, 23, 25, 26 and 27 applied; 28, 29, 30 and 31 absent. One website row
+  ("Rollout fixture site"), existing issues/scans and one monthly summary; the plan catalog is
+  approved for Starter, Professional and Agency.
+- Observed: homepage 200, signed-out workspace 401, `schedule-monitor` 403, 46 functions.
+- **Known hygiene gap:** on the test site the four Stripe variables (`STRIPE_SECRET_KEY`,
+  `STRIPE_SECRET_KEY_TEST`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_WEBHOOK_SECRET_TEST`) and
+  `SUPABASE_SERVICE_ROLE_KEY` are stored as plain environment values (`is_secret=false`), readable
+  through the Netlify API. Production stores those as secrets; its plain
+  `STRIPE_MONTHLY_TEST_SECRET_KEY` remains the same defect class.
 
-The product and account/dashboard type now use the same Sora and Inter font families and weights as the original website. The original font files are embedded locally with OFL licenses so the offline viewer does not silently fall back to a system font. Website navy/royal/ice tokens are copied exactly. Hero sizing is 60px desktop / 36px mobile, section headings 36px / 30px, feature headings 18px, standard copy 16px, supporting copy 14px, and controls 14px. Local product/source text has been stripped of em dash characters and common entities.
+## 6. Validation performed on 2 December 2026
 
-**Original audit interface received and integrated:** the user supplied the complete HTML/CSS/JS. The previous reconstructed dashboard has been replaced by the supplied pure-tool layout in templates/audit-tool.html and assets/audit-tool.css. Its grid background, glows, scope cards, three stat tiles, progress checklist and terminal, circular gauge, four pillar tiles, four tabs, priority/section filters, visible implementation templates, simulator and drawer are preserved. Website font/size adjustments and removal of em dashes remain applied. Synthetic results and fabricated timed logs have been removed, unsupported visibility/lift/research claims corrected, and the interface wired to the existing real-report/job/account endpoints. The two unimplemented evaluators stay explicitly unavailable. The optional saved-report comparison is below, not an extra replacement tab.
+- `npm ci` then `npm test`: **835 tests, 834 pass, 0 fail, 1 skipped** (the skip is pre-existing).
+  Coverage includes the workspace API and ownership scoping, issue lifecycle and verification,
+  the approved plan catalog matching `plans.js`, migration 28–31 application in PGlite, monitoring
+  scheduling inside the allowance, scan diffing and reopening, monthly summaries, Search Console
+  refresh scheduling, page-change and technical-health monitoring, and the generated structured
+  data on every public page.
+- Repository gates: `node scripts/build-schema.mjs --check` (47 pages), plus `nav:check`,
+  `sitemap:check`, `bing:check`, `meta:check` and `copies:check` all pass.
+- Structured data is now one Organization-type node per page: the brand node is typed
+  `ProfessionalService` and carries the business address, `geo` and `priceRange` itself.
+- **Live state read on 2 December (read-only, §1.1):** production serves HEAD `22c5246` with 50
+  functions and all billing/workspace flags true; its database has migrations through 31; the test
+  site serves a 46-function build without migrations 28–31; Stripe test mode has the six correct
+  plan prices and both webhook endpoints. Production's public homepage still emits two
+  Organization-type nodes because it runs `22c5246`; the single-node change in this working tree is
+  not committed or deployed.
+- **Not run here:** Playwright browser checks, Netlify builds, authenticated signed-in UI flows,
+  live-mode Stripe objects, migrations or any write, and cron-expression inspection. PGlite
+  validates PostgreSQL SQL and function behaviour in a single-user process; it is not a
+  substitute for multi-session Postgres locking or Supabase's full runtime. The local suite ran on
+  Node 24.22.1; the project requires >= 22.13 and `netlify.toml` pins the deploy runtime to Node 22.
 
-## Production-site installation preparation
+## 7. What the score means
 
-The owner supplied the actual published index.html, assets/app.js, assets/site.css, plus the production _redirects rules. Exact original uploaded files are retained under production-reference. Existing production uses explicit prerendered-page rewrites and a final real 404 rule. The earlier draft homepage catch-all has been removed from netlify.toml. New product routes are explicit and precede the 404 fallback.
+The GEO Audit is AEOGEO's internal 22-check framework (Content, AI readiness, Technical, Trust,
+weighted 35/30/15/20), not a certified standard, an actual AI ranking or a validated predictor of
+citation lift. Unavailable checks are excluded rather than scored. Structured-data checks verify
+parsing and declarations, not truth. External links are counted, not vetted. Robots permission is
+not proof of indexing. No JavaScript rendering and no actual assistant citations are collected.
+The simulator and templates are illustrative and contain placeholders requiring factual review.
 
-A standalone Node installer, add-geo-audit-to-my-website.cjs, prepares a separate aeogeo-production-install folder from the owner’s extracted published backup. It validates the supplied production app.js hash, preserves original pages/images/assets, patches navigation, adds product/account/auth pages and server code, and leaves the original backup unchanged. It makes no network requests, installs no dependencies, changes no SQL or hosting settings, and performs no deployment. It refuses an existing output folder or an unexpected navigation/baseline. No Netlify project is auto-linked. Publishing is currently locked to the existing production deployment and should stay locked until checks are complete. Production variables, SQL 03, Supabase redirect allowlisting, connected authentication/audit checks and deployment-credit availability remain unconfirmed.
+## 8. Source organization
 
-The exact-interface layout has passed the current local browser checks, including a stubbed server job/account flow; stubbed responses are only used in tests and never modify Supabase or Stripe. The standalone offline review uses labeled HTML fixtures. A full live-production audit through this new UI is not yet verified.
+- `site/` — existing marketing site plus product, account, auth and workspace UI.
+- `netlify/functions/` — customer endpoints, crawler, scanning, monitoring, billing and Search
+  Console functions; `lib/` holds the shared logic.
+- `database/` — additive migrations 01–31; the test project is at 27 and production at 31.
+- `scripts/` — schema/nav/sitemap generators, backfill, secret audit, deploy and load checks.
+- `tests/` — 835 automated tests plus browser, smoke and runbook scripts.
+- `artifacts/evidence-2026-12-01/` and `artifacts/current-head-redeploy-2026-12-01/` — recorded
+  test-site state, rollback drill and migration verification.
+- `TEST-DEPLOY-CHECKLIST.md`, `WORKSPACE-SMOKE-RUNBOOK.md`, `AUTH-UI-CHECKS-RUNBOOK.md`,
+  `RESTORE-28-29-AND-31-REHEARSAL-RUNBOOK.md`, `ROLLBACK.md` — the open verification and release
+  procedures referenced above.
 
-## Owner-confirmed installation update
+## 9. Document history
 
-The owner has now reported SUCCESS after applying migration 03 in the existing Supabase SQL Editor. They also confirmed saving the production SUPABASE_URL and secret SUPABASE_SERVICE_ROLE_KEY, and that the production confirmation callback URL was already allowlisted. These are owner confirmations, not independently verified cloud tests. No website files have been deployed. Do not repeat the earlier account/SMTP or 01/02 migrations.
+- 28 October 2026 — first review build; workspace, monitoring and integrations listed as not
+  built.
+- 2 December 2026 — rewritten against HEAD `22c5246`: workspace/Action Center, monitoring,
+  monthly summaries, Search Console/GA4 and entitlements described as built; AI visibility and
+  agency work recorded as missing; test count refreshed after the structured-data fix.
+- 2 December 2026 (later) — corrected after reading live state. The earlier line "production does
+  not carry this work" was an assumption, not a check. Production is deployed at HEAD with the
+  workspace and monitoring on and every billing gate true; production has migrations through 31;
+  the test site serves an older 46-function build without 28–31; Search Console is unconfigured
+  for lack of the OAuth client id/secret.

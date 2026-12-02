@@ -3,21 +3,27 @@
 --
 -- RENUMBERED 2026-12-02 — this file was 30-competitor-intelligence.sql.
 -- Two migrations shared the 30 prefix: 30-search-performance.sql is the applied
--- one, so the unapplied competitor intelligence migration moves to 31. Its
+-- one, so the competitor intelligence migration moves to 31. Its
 -- objects, decisions and ordering are unchanged; only the prefix moved.
 --
--- STATUS — 2026-12-01: COMMITTED AND NOT APPLIED, TEST PROJECT ONLY.
---   Decision: keep the file in the repository rather than delete it, because the
---   tracked code in netlify/functions/ calls every object below and a rebuild
---   from this branch would otherwise be missing a tracked feature's schema. It
---   is authorised for the test project `wmdlsetqrxygleletygl` as migration 31;
---   there is no production approval, and no deploy or build step runs
---   a .sql file, so being in the tree applies nothing by itself.
+-- STATUS — verified 2026-12-02: TABLES PRESENT IN PRODUCTION.
+--   The four tables (geo_competitor_checkouts, geo_competitor_entitlements,
+--   geo_competitor_reports, geo_competitor_webhook_events) are present in the
+--   production project `ftwohoenimegsmtliqgz`; the check was read-only through
+--   PostgREST and is recorded in BUILD-STATUS.md §1.1 and §4. The functions
+--   below were not verified read-only and are not claimed as present. The file
+--   stays tracked because netlify/functions/ calls every
+--   object below and a rebuild from this branch would otherwise be missing a
+--   tracked feature's schema. No deploy or build step runs a .sql file, so the
+--   tree documents the deployed schema rather than applying it.
+--   NOT present in the test project `wmdlsetqrxygleletygl`, which has only
+--   migrations 22, 23, 25, 26 and 27; applying it there is a separate step
+--   that has not been performed.
 --   All three product decisions in the provenance block below were settled on
 --   2026-12-01: R5 spends the soonest-expiring allowance first, R6's refund is
 --   guarded so a retry cannot refund twice, and R10 keeps the account-wide hold
 --   ahead of the running-job check. Nothing in this file is still marked open;
---   it remains a definition, not a migration that has run.
+--   it defines the running production schema, which this branch has not run.
 --
 -- This migration did not exist in the repository: the feature shipped with the
 -- schema applied out-of-band, while the code has always called it. The objects
