@@ -49,6 +49,7 @@ test('the guard adds only the shortfall instead of a second fixed offset', () =>
 
 test('the guard re-measures when layout changes', () => {
   assert.match(guard, /ResizeObserver/);
+  assert.match(guard, /MutationObserver/, 'style and class edits must re-run the guard even when no box resizes');
   assert.match(guard, /addEventListener\('resize'/, 'window resizes must re-run the guard');
   assert.match(guard, /addEventListener\('load'/, 'a late layout shift must re-run the guard');
   assert.match(guard, /document\.fonts\.ready/, 'web fonts settling must re-run the guard');

@@ -10,8 +10,19 @@
   'use strict';
 
   var MIN_GAP = 8; // breathing room between the header and the first line of content
-  var header = document.querySelector('header.site-nav.website-header') || document.querySelector('header');
-  var main = document.querySelector('main');
+
+  function findHeader() {
+    return document.querySelector('header.site-nav.website-header') || document.querySelector('header');
+  }
+
+  function findMain() {
+    return document.querySelector('main');
+  }
+
+  // Re-resolved on every run: a script that swaps <main> would otherwise leave
+  // the guard measuring a detached node and quietly doing nothing.
+  var header = findHeader();
+  var main = findMain();
   if (!header || !main) return;
 
   var applied = 0;
@@ -19,11 +30,12 @@
 
   function clearGuard() {
     if (!applied) return;
-    main.style.paddingTop = '';
+    if (main) main.style.paddingTop = '';
     applied = 0;
   }
 
   function firstContent() {
+    if (!main) return null;
     var heading = main.querySelector('h1');
     if (heading && heading.getBoundingClientRect().height > 0) return heading;
     var nodes = main.querySelectorAll('h1, h2, p, section, div, a, img');
@@ -38,8 +50,13 @@
     frame = 0;
     clearGuard();
 
-    var target = firstContent();
-    if (!target) return;
+    header = findHeader();
+    main = findMain();
+    var target = main && firstContent();
+    if (!header || !main || !target) {
+      document.documentElement.setAttribute('data-header-guard', 'clear');
+      return;
+    }
 
     var shortfall = Math.ceil(header.getBoundingClientRect().bottom + MIN_GAP - target.getBoundingClientRect().top);
     if (shortfall > 0) {
@@ -53,6 +70,19 @@
   function schedule() {
     if (frame) return;
     frame = requestAnimationFrame(sync);
+  }
+
+  // A hero can lose spacing without the main column changing size (collapsed
+  // margins, a class swap, an injected rule), and then no resize fires. Style
+  // and class changes are therefore debounced instead of rAF-throttled, so a
+  // scroll-driven class toggle does not force a layout on every frame.
+  var debounce = 0;
+  function scheduleSoon() {
+    if (debounce) return;
+    debounce = setTimeout(function () {
+      debounce = 0;
+      sync();
+    }, 120);
   }
 
   schedule();
@@ -69,7 +99,17 @@
     observer.observe(main);
     observer.observe(header);
     observer.observe(document.body);
-    var target = firstContent();
+    var target = main && firstContent();
     if (target) observer.observe(target);
+  }
+  if (typeof MutationObserver !== 'undefined') {
+    var mutations = new MutationObserver(scheduleSoon);
+    mutations.observe(document.head || document.documentElement, { childList: true, subtree: true });
+    mutations.observe(document.body || document.documentElement, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class', 'style'],
+    });
   }
 })();
