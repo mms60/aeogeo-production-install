@@ -71,6 +71,14 @@
 [functions."search-performance"]
   timeout = 26
 
+# Daily refresh of every connected Search Console and Analytics window, so the
+# workspace shows the current window without the customer clicking. The loop keeps
+# one account's failure from stopping the rest of the batch.
+# Inactive unless APP_WORKSPACE_ENABLED and SEARCH_REFRESH_ENABLED are both true.
+[functions."search-performance-refresh"]
+  timeout = 900
+  schedule = "@daily"
+
 # Monitoring scan runner crawls up to 25 pages after the scheduler dispatches it.
 [functions."run-scan-background"]
   timeout = 900

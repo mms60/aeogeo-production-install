@@ -176,13 +176,13 @@ function searchConnectionCard(state,provider){
  }else if(!connection.property){
   body='<div data-search-property="'+esc(provider)+'"><p class="workspace-note">Choose the '+esc(label)+' property to read.</p><button class="workspace-button secondary" type="button" data-search-properties="'+esc(provider)+'">Load properties</button></div>';
  }else{
-  body='<p class="workspace-note">'+esc(connection.property_name||connection.property)+' · last read '+esc(connection.last_synced_at?dateText(connection.last_synced_at):'not yet')+'</p><div class="workspace-website-meta"><button class="workspace-button secondary" type="button" data-search-sync="'+esc(provider)+'">Read latest from Google</button><button class="workspace-button plain" type="button" data-search-disconnect="'+esc(provider)+'">Disconnect</button></div>'+(latest?searchTables(provider,latest):'<p class="workspace-note">Nothing saved yet. Read the latest window to store it here.</p>');
+  body='<p class="workspace-note">'+esc(connection.property_name||connection.property)+' · last read '+esc(connection.last_synced_at?dateText(connection.last_synced_at):'not yet')+'. A scheduled refresh reads the current window every day.</p><div class="workspace-website-meta"><button class="workspace-button secondary" type="button" data-search-sync="'+esc(provider)+'">Read latest from Google</button><button class="workspace-button plain" type="button" data-search-disconnect="'+esc(provider)+'">Disconnect</button></div>'+(latest?searchTables(provider,latest):'<p class="workspace-note">Nothing saved yet. Read the latest window to store it here.</p>');
  }
  return '<div class="workspace-card" data-search-card="'+esc(provider)+'"><h3>'+esc(label)+'</h3>'+body+'</div>';
 }
 function searchSection(state){
  if(!state)return '';
- const heading='<div class="workspace-section-head"><h2>Search performance</h2><p>What Google recorded</p></div>';
+ const heading='<div class="workspace-section-head"><h2>Search performance</h2><p>Refreshed daily from Google</p></div>';
  if(state.error){
   return '<section class="workspace-section">'+heading+'<div class="workspace-card"><p class="workspace-note">'+esc(state.error.message||'Search performance could not load.')+'</p></div></section>';
  }

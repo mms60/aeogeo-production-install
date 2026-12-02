@@ -258,12 +258,11 @@ async function selectProperty(database, userId, event, config) {
   return {connection: search.publicConnection(saved)};
 }
 
-async function syncPerformance(database, userId, event, config, {fetchImpl = fetch, now = () => new Date()} = {}) {
-  const body = requestBody(event);
-  const provider = providerFrom(body.provider);
-  const website = await ownedWebsite(database, userId, body.website_id);
-  const connection = await connectionRow(database, website.id, provider);
-  if (!connection) throw Object.assign(new Error('Connect ' + search.providerLabel(provider) + ' first.'), {status: 404, code: 'search_not_connected'});
+// Read one connected window and save it. Shared by the customer's manual
+// refresh and the daily scheduler, so both use the same token handling, the
+// same neutral payload and the same stored disclaimer.
+async function refreshConnection({database, connection, website, config, fetchImpl = fetch, now = () => new Date()} = {}) {
+  const provider = connection.provider;
   if (!connection.property) {
     throw Object.assign(new Error('Choose the ' + search.providerLabel(provider) + ' property to read first.'), {status: 409, code: 'property_required'});
   }
@@ -318,6 +317,15 @@ async function syncPerformance(database, userId, event, config, {fetchImpl = fet
     body: {status: 'connected', last_error: null, last_synced_at: fetchedAt, updated_at: fetchedAt}
   });
   return {connection: search.publicConnection({...connection, status: 'connected', last_synced_at: fetchedAt}), performance: snapshotFor(saved)};
+}
+
+async function syncPerformance(database, userId, event, config, {fetchImpl = fetch, now = () => new Date()} = {}) {
+  const body = requestBody(event);
+  const provider = providerFrom(body.provider);
+  const website = await ownedWebsite(database, userId, body.website_id);
+  const connection = await connectionRow(database, website.id, provider);
+  if (!connection) throw Object.assign(new Error('Connect ' + search.providerLabel(provider) + ' first.'), {status: 404, code: 'search_not_connected'});
+  return refreshConnection({database, connection, website, config, fetchImpl, now});
 }
 
 async function disconnect(database, userId, event) {
@@ -398,6 +406,7 @@ exports.startConnection = startConnection;
 exports.listProperties = listProperties;
 exports.selectProperty = selectProperty;
 exports.syncPerformance = syncPerformance;
+exports.refreshConnection = refreshConnection;
 exports.disconnect = disconnect;
 exports.accessTokenFor = accessTokenFor;
 exports.rememberProperties = rememberProperties;
