@@ -2,7 +2,8 @@
 'use strict';
 
 /*
- * Migration 30 — parse, apply twice, revert, re-apply. Throwaway database only.
+ * Migration 31 — parse, apply twice, revert, re-apply. Throwaway database only.
+ * Renumbered from 30-competitor-intelligence.sql on 2026-12-02.
  *
  * There is no Postgres server in the agent workspace and no way to install one
  * (no root, no apt index), so this uses PGlite: real PostgreSQL compiled to
@@ -12,20 +13,20 @@
  * concurrency or extension behaviour.
  *
  * WHAT IT PROVES
- *   1. database/30-competitor-intelligence.sql parses and applies to an empty
+ *   1. database/31-competitor-intelligence.sql parses and applies to an empty
  *      database.
  *   2. all four plpgsql functions compile AND execute (each is called once with
  *      real arguments — CREATE FUNCTION only syntax-checks the body; the plan is
  *      built at first execution).
  *   3. a second apply is a no-op: identical object inventory, data preserved.
- *   4. the §6a / Phase M drop block in RESTORE-28-30-REHEARSAL-RUNBOOK.md,
+ *   4. the §6a / Phase M drop block in RESTORE-28-29-AND-31-REHEARSAL-RUNBOOK.md,
  *      extracted from the runbook itself rather than retyped, executes against a
  *      populated database and leaves no objects behind.
  *   5. re-applying after the revert restores everything (the revert is not a
  *      one-way door).
  *
  * USAGE
- *   node scripts/verify-migration-30.cjs [--json PATH]
+ *   node scripts/verify-migration-31.cjs [--json PATH]
  *
  * EXIT CODES
  *   0  every stage passed
@@ -42,8 +43,8 @@ let PGlite;
 try { ({ PGlite } = require('@electric-sql/pglite')); } catch {}
 
 const ROOT = path.join(__dirname, '..');
-const MIGRATION = path.join(ROOT, 'database/30-competitor-intelligence.sql');
-const RUNBOOK = path.join(ROOT, 'RESTORE-28-30-REHEARSAL-RUNBOOK.md');
+const MIGRATION = path.join(ROOT, 'database/31-competitor-intelligence.sql');
+const RUNBOOK = path.join(ROOT, 'RESTORE-28-29-AND-31-REHEARSAL-RUNBOOK.md');
 
 const TABLES = [
   'geo_competitor_checkouts',
@@ -143,7 +144,12 @@ async function main() {
   const sql = fs.readFileSync(MIGRATION, 'utf8');
   const revert = revertBlockFromRunbook();
   const db = new PGlite();
-  const evidence = { startedAt: new Date().toISOString(), stages: {} };
+  const evidence = {
+    migration: path.relative(ROOT, MIGRATION),
+    harness: path.relative(ROOT, __filename),
+    startedAt: new Date().toISOString(),
+    stages: {}
+  };
 
   await bootstrap(db);
   say(`postgres: ${(await db.query('select version() as v')).rows[0].v}`);

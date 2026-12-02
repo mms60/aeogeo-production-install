@@ -1,4 +1,4 @@
-# Rehearsal runbook — 28–30 restore path (test project only)
+# Rehearsal runbook — 28–29 restore path with optional 31 (test project only)
 
 **Status: draft. Nothing in this runbook has been run.** No production object, flag, deploy or
 database is touched by any step here. Written 2026-12-01 against test project
@@ -6,7 +6,7 @@ database is touched by any step here. Written 2026-12-01 against test project
 
 This is the step-level procedure for the restore path summarised in §6a of the rollout
 checklist. It exists because a rehearsal is what converts that draft into closing evidence for
-the Phase 5 gate "28–29 restore path unproven". It covers 28 and 29 throughout, and Phase M optionally reverts 30 (drop-only) when 30 was applied first — so the runbook tracks the full 28–30 set even though the gate that needs it is still named for 28 and 29.
+the Phase 5 gate "28–29 restore path unproven". It covers 28 and 29 throughout, and Phase M optionally reverts 31 (drop-only) when 31 was applied first — so the runbook tracks 28, 29 and the optional 31 even though the gate that needs it is still named for 28 and 29.
 
 ## Why this cannot run from the agent workspace
 
@@ -260,13 +260,13 @@ Save under `artifacts/rehearsal-28-29/` and link from §6a:
 - `final-state.json` (deploy, flags, inventory, row counts)
 - one line per phase: who ran it, when, and the exact statement/command used
 
-## Phase M — optional: revert 30 as well (drop-only)
+## Phase M — optional: revert 31 as well (drop-only)
 
-Only if 30 was applied before this rehearsal. 30 altered nothing, so this phase has no
+Only if 31 was applied before this rehearsal. 31 altered nothing, so this phase has no
 constraint decision and no backup restore in play — it is the drop block in the checklist's
-§6a "Reverting migration 30". Run it **before Phase I**: the checklist order is 30 → 29 → 28,
-and although nothing in 28 or 29 depends on 30's objects, keeping the order identical to §6a is
-what makes the rehearsal evidence match the documented sequence. Skip it entirely if 30 is absent.
+§6a "Reverting migration 31". Run it **before Phase I**: the checklist order is 31 → 29 → 28,
+and although nothing in 28 or 29 depends on 31's objects, keeping the order identical to §6a is
+what makes the rehearsal evidence match the documented sequence. Skip it entirely if 31 is absent.
 
 ```sql
 -- 0. Export first: these rows are not re-derivable from geo_stripe_events.
@@ -303,7 +303,7 @@ select count(*) from pg_proc where proname like 'geo_competitor_%';  -- 0
 ```
 
 Record: the two CSVs, the dependency query output (empty table list), and the verification
-rows plus timestamps. If step 1 returns any table outside 30, stop — that dependency is a
+rows plus timestamps. If step 1 returns any table outside 31, stop — that dependency is a
 finding, not something to drop with `cascade`.
 
 ## Stop conditions
@@ -324,9 +324,9 @@ Stop and record, do not work around:
 - Nothing about production: no backup, PITR, approval or customer traffic is exercised.
 - Nothing about 24–27, which are already applied elsewhere and are only referenced by the
   ordering rule.
-- Nothing about the *content* of migration 30: Phase M exercises only its drop and the absence
+- Nothing about the *content* of migration 31: Phase M exercises only its drop and the absence
   checks, never its entitlement rules, its RPC behaviour or the competitor checkout path — those
-  keep their own review in checklist §6a. If 30 is absent, Phase M is skipped and this bullet
+  keep their own review in checklist §6a. If 31 is absent, Phase M is skipped and this bullet
   stands as written.
 - That a *code* rollback is sufficient on its own: Phase G is deliberately followed by the DDL
   steps, because the new code and the new columns fail together.

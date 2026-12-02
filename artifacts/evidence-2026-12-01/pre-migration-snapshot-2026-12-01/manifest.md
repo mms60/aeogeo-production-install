@@ -18,7 +18,7 @@ Each digest matched its source table at capture time. `scans` and
 ## Object state before DDL
 
 - Present: `scans`, `issues`, `notification_prefs`, `websites`, `audit_runs`,
-  and all of migration 30 (`geo_competitor_checkouts`, `_entitlements`,
+  and all of migration 31 (renumbered from 30; `geo_competitor_checkouts`, `_entitlements`,
   `_reports`, `_webhook_events`; four `geo_competitor_*` functions).
 - Absent: `scan_health`, `scan_decay`, `scan_pages`, `website_revisions`,
   `processed_events`, the `entitlements`/`usage_counters` views, and every

@@ -1,12 +1,17 @@
 -- Competitor Intelligence schema, additive only.
--- Run after 29-import-source.sql.
+-- Run after 30-search-performance.sql. Migration 30 is applied; this is 31.
+--
+-- RENUMBERED 2026-12-02 — this file was 30-competitor-intelligence.sql.
+-- Two migrations shared the 30 prefix: 30-search-performance.sql is the applied
+-- one, so the unapplied competitor intelligence migration moves to 31. Its
+-- objects, decisions and ordering are unchanged; only the prefix moved.
 --
 -- STATUS — 2026-12-01: COMMITTED AND NOT APPLIED, TEST PROJECT ONLY.
 --   Decision: keep the file in the repository rather than delete it, because the
 --   tracked code in netlify/functions/ calls every object below and a rebuild
 --   from this branch would otherwise be missing a tracked feature's schema. It
---   is authorised for the test project `wmdlsetqrxygleletygl` as part of the
---   24–30 set; there is no production approval, and no deploy or build step runs
+--   is authorised for the test project `wmdlsetqrxygleletygl` as migration 31;
+--   there is no production approval, and no deploy or build step runs
 --   a .sql file, so being in the tree applies nothing by itself.
 --   All three product decisions in the provenance block below were settled on
 --   2026-12-01: R5 spends the soonest-expiring allowance first, R6's refund is

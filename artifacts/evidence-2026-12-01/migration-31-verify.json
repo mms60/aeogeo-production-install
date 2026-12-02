@@ -1,4 +1,6 @@
 {
+  "migration": "database/31-competitor-intelligence.sql",
+  "harness": "scripts/verify-migration-31.cjs",
   "startedAt": "2026-12-01T16:35:09.091Z",
   "stages": {
     "firstApply": {

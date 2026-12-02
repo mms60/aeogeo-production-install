@@ -6,7 +6,7 @@ try { ({PGlite} = require('@electric-sql/pglite')); } catch {}
 async function freshDb() {
   const db = new PGlite();
   await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key);`);
-  await db.exec(fs.readFileSync(path.join(__dirname, '../database/30-competitor-intelligence.sql'), 'utf8'));
+  await db.exec(fs.readFileSync(path.join(__dirname, '../database/31-competitor-intelligence.sql'), 'utf8'));
   return db;
 }
 

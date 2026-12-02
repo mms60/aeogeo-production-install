@@ -1,21 +1,25 @@
-# Migration 30 — parsed, applied twice, reverted, re-applied (throwaway database)
+# Migration 31 — parsed, applied twice, reverted, re-applied (throwaway database)
 
 **Run 2026-12-01, agent workspace. Throwaway instance only. No test or production Supabase
 project was contacted, and nothing was applied anywhere that survives this run.**
 
-Harness: [`scripts/verify-migration-30.cjs`](../../scripts/verify-migration-30.cjs)
+**Renumbered 2026-12-02:** two migrations shared the 30 prefix. The applied one is
+`30-search-performance.sql`; this is the unapplied competitor migration, now 31.
+The run date and results below are unchanged.
+
+Harness: [`scripts/verify-migration-31.cjs`](../../scripts/verify-migration-31.cjs)
 (committed alongside this record; re-runnable)
-Machine-readable output: [`migration-30-verify.json`](migration-30-verify.json)
+Machine-readable output: [`migration-31-verify.json`](migration-31-verify.json)
 
 ## What was executed
 
 ```
-node scripts/verify-migration-30.cjs --json artifacts/evidence-2026-12-01/migration-30-verify.json
+node scripts/verify-migration-31.cjs --json artifacts/evidence-2026-12-01/migration-31-verify.json
 ```
 
 ```
 postgres: PostgreSQL 17.5 on aarch64-unknown-linux-gnu, compiled by emcc ... 32-bit
-migration: database/30-competitor-intelligence.sql (571 lines)
+migration: database/31-competitor-intelligence.sql (renumbered from 30; 610 lines at verification)
 
  1. first apply .............. OK (31 ms)
  2. inventory ................ 4 tables, 4 functions, RLS on, browser roles denied
@@ -46,7 +50,7 @@ fails and exits 1.
 | Does R8 hold? | Yes | Second `reserve_report` returned `report_running` |
 | Does R6 refund exactly once? | Yes | `finish_report(p_error)` → `used_runs` 1→0; repeat call → still 0, original `error_message` kept |
 | Is a second apply safe? | Yes | Inventory deep-equal to the first apply; seeded rows (1 entitlement, 1 report, 1 event) unchanged |
-| Does the §6a revert execute? | Yes | The **runbook's own** Phase M SQL block, extracted from `RESTORE-28-30-REHEARSAL-RUNBOOK.md` at runtime — not retyped — ran against a populated schema |
+| Does the §6a revert execute? | Yes | The **runbook's own** Phase M SQL block, extracted from `RESTORE-28-29-AND-31-REHEARSAL-RUNBOOK.md` at runtime — not retyped — ran against a populated schema |
 | Does the revert actually remove everything? | Yes | `to_regclass` null for all four tables, 0 `geo_competitor_%` functions, `auth.users` untouched |
 | Is the revert reversible? | Yes | Re-applying restored an inventory identical to the first apply |
 
