@@ -43,7 +43,7 @@ const token = process.env.NETLIFY_AUTH_TOKEN || (process.env.CI ? null : localCl
 
 function usage() {
   console.error('Usage: node scripts/check-published-deploy.cjs [--expected <commit>]');
-  console.error('Expected defaults to origin/main. Uses public Netlify site metadata; NETLIFY_AUTH_TOKEN is optional.');
+  console.error('Expected defaults to the commit git ls-remote reports for origin main. Uses public Netlify site metadata; NETLIFY_AUTH_TOKEN is optional.');
 }
 
 function readOption(name) {
@@ -56,6 +56,28 @@ function readOption(name) {
 
 function git(...args) {
   return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
+}
+
+// Ask the remote for main rather than trusting refs/remotes/origin/main. A
+// checkout that has not fetched for a while (or one where someone moved the
+// tracking ref by hand) would otherwise make this check compare production
+// against a commit that never existed upstream, and pass while production is
+// genuinely behind. Failing to reach the remote is an error, not a fallback:
+// the answer only means something if it came from the remote.
+function remoteMain() {
+  let output;
+  try {
+    output = git('ls-remote', '--heads', 'origin', 'main');
+  } catch (error) {
+    const reason = String(error?.stderr || error?.message || error).trim().split('\n')[0];
+    throw new Error(`Could not read origin main from the remote, so production cannot be compared to it: ${reason}`);
+  }
+  const line = output.split('\n').map(row => row.trim()).find(row => row.endsWith('refs/heads/main'));
+  const sha = line ? line.split(/\s+/)[0] : '';
+  if (!/^[0-9a-f]{40}$/i.test(sha)) {
+    throw new Error('git ls-remote returned no commit for refs/heads/main on origin.');
+  }
+  return sha;
 }
 
 function short(value) {
@@ -86,7 +108,7 @@ async function getSite() {
     return;
   }
 
-  const expected = readOption('--expected') || git('rev-parse', 'origin/main');
+  const expected = readOption('--expected') || remoteMain();
   if (!/^[0-9a-f]{7,40}$/i.test(expected)) {
     throw new Error(`Expected commit is not a Git SHA: ${expected}`);
   }
