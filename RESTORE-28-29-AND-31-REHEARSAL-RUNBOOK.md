@@ -8,6 +8,9 @@ This is the step-level procedure for the restore path summarised in §6a of the 
 checklist. It exists because a rehearsal is what converts that draft into closing evidence for
 the Phase 5 gate "28–29 restore path unproven". It covers 28 and 29 throughout, and Phase M optionally reverts 31 (drop-only) when 31 was applied first — so the runbook tracks 28, 29 and the optional 31 even though the gate that needs it is still named for 28 and 29.
 
+`database/30-search-performance.sql` is already applied and is **not** part of this restore path:
+no phase below re-applies, reverts or otherwise touches it.
+
 ## Why this cannot run from the agent workspace
 
 The workspace holds only `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_URL`. PostgREST cannot run
@@ -322,8 +325,8 @@ Stop and record, do not work around:
 ## What this rehearsal does not prove
 
 - Nothing about production: no backup, PITR, approval or customer traffic is exercised.
-- Nothing about 24–27, which are already applied elsewhere and are only referenced by the
-  ordering rule.
+- Nothing about 24–27 and 30 (`database/30-search-performance.sql`), which are already applied
+  elsewhere and are out of scope; only 24–27 are referenced by the ordering rule.
 - Nothing about the *content* of migration 31: Phase M exercises only its drop and the absence
   checks, never its entitlement rules, its RPC behaviour or the competitor checkout path — those
   keep their own review in checklist §6a. If 31 is absent, Phase M is skipped and this bullet
