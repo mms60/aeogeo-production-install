@@ -6,19 +6,22 @@
 -- one, so the competitor intelligence migration moves to 31. Its
 -- objects, decisions and ordering are unchanged; only the prefix moved.
 --
--- STATUS — verified 2026-12-02: TABLES PRESENT IN PRODUCTION.
---   The four tables (geo_competitor_checkouts, geo_competitor_entitlements,
---   geo_competitor_reports, geo_competitor_webhook_events) are present in the
---   production project `ftwohoenimegsmtliqgz`; the check was read-only through
---   PostgREST and is recorded in BUILD-STATUS.md §1.1 and §4. The functions
---   below were not verified read-only and are not claimed as present. The file
---   stays tracked because netlify/functions/ calls every
+-- STATUS — verified 2026-12-02: PRESENT IN PRODUCTION; APPLIED IN TEST.
+--   Production `ftwohoenimegsmtliqgz`: the four tables
+--   (geo_competitor_checkouts, geo_competitor_entitlements,
+--   geo_competitor_reports, geo_competitor_webhook_events) were verified
+--   read-only through PostgREST; the functions there were not independently
+--   verified and are not claimed as present. Recorded in BUILD-STATUS.md §1.1
+--   and §4.
+--   Test `wmdlsetqrxygleletygl`: applied 2026-12-02. All four tables (RLS on,
+--   service-role-only grants) and all four functions (security definer,
+--   service-role-only execute) were verified by catalog query. The test project
+--   now has migrations 22, 23, 25, 26, 27 and 31; 28, 29 and 30 remain
+--   unapplied.
+--   The file stays tracked because netlify/functions/ calls every
 --   object below and a rebuild from this branch would otherwise be missing a
 --   tracked feature's schema. No deploy or build step runs a .sql file, so the
 --   tree documents the deployed schema rather than applying it.
---   NOT present in the test project `wmdlsetqrxygleletygl`, which has only
---   migrations 22, 23, 25, 26 and 27; applying it there is a separate step
---   that has not been performed.
 --   All three product decisions in the provenance block below were settled on
 --   2026-12-01: R5 spends the soonest-expiring allowance first, R6's refund is
 --   guarded so a retry cannot refund twice, and R10 keeps the account-wide hold

@@ -1,15 +1,15 @@
 # AEOGEO platform build status
 
-**Last updated: 2 December 2026**, against repository HEAD `22c5246` plus the pending
-single-Organization schema change described in §6. Live deployment, environment and database
-state was read directly from Netlify, Supabase (read-only) and Stripe test mode on 2 December;
+**Last updated: 2 December 2026**, against repository HEAD `f7bbaa0`, whose
+single-Organization schema change is deployed. Live deployment, environment and database
+state was read directly from Netlify, Supabase and Stripe test mode on 2 December;
 §1.1 records the method and what it cannot prove.
 This supersedes the 28 October 2026 draft, which still described the workspace, monitoring and
 Search Console work as unbuilt; older text is in git history, not silently deleted.
 
 **Status in one line:** the website workspace, Action Center, recurring monitoring, monthly
 summaries, Search Console/GA4 code and Stripe-bound entitlements are built and **deployed to
-production** at HEAD `22c5246`, where the workspace and monitoring run with every billing gate
+production** at HEAD `f7bbaa0`, where the workspace and monitoring run with every billing gate
 open. Actual AI answer/citation monitoring and the agency layer are not built, and Search
 Console/GA4 cannot connect because two OAuth variables are missing.
 
@@ -17,9 +17,9 @@ Console/GA4 cannot connect because two OAuth variables are missing.
 
 | Environment | State | Evidence / limits |
 |---|---|---|
-| Repository (this project) | Built and tested: `npm test` = 835 tests, 834 pass, 0 fail, 1 pre-existing skip. Schema, nav, sitemap, Bing, meta and function-copy gates pass. | Run 2 December 2026 at HEAD `22c5246`; see §6 |
-| Test site `aeogeosearch-test` | Older build: published deploy `6b0f0f04bef1cd58218b7f25` (2026-12-01T18:18:04Z, no commit ref, 46 functions). Workspace and monitoring flags on, sandbox billing only. Test database `wmdlsetqrxygleletygl` has migrations 22, 23, 25, 26 and 27; 28, 29, 30 and 31 are absent, and `search-performance` is not deployed (`/app/websites/` 404s). | Netlify API + PostgREST, read 2 December; §1.1 |
-| Production `aeogeosearch.com` | Live at commit `22c5246` (deploy `6b105813f48105f6c388e83f`, 2026-12-02T17:41:32Z, 50 functions, auto-published by `main`). Workspace, monitoring, Search refresh and all billing gates are `true`. Database `ftwohoenimegsmtliqgz` has migrations 19, 22, 23, 25, 26, 27, 28, 30 and 31; 32 is absent, and 24/29 could not be verified read-only. | Netlify API + PostgREST, read 2 December; §1.1 |
+| Repository (this project) | Built and tested: `npm test` = 835 tests, 834 pass, 0 fail, 1 pre-existing skip. Schema, nav, sitemap, Bing, meta and function-copy gates pass. | Run 2 December 2026; see §6 |
+| Test site `aeogeosearch-test` | Older build: published deploy `6b0f0f04bef1cd58218b7f25` (2026-12-01T18:18:04Z, no commit ref, 46 functions). Workspace and monitoring flags on, sandbox billing only. Test database `wmdlsetqrxygleletygl` has migrations 22, 23, 25, 26, 27 and 31; 28, 29 and 30 are absent, and `search-performance` is not deployed (`/app/websites/` 404s). | Netlify API + PostgREST, read 2 December; §1.1 |
+| Production `aeogeosearch.com` | Live at commit `f7bbaa0` (deploy `6b107a3592073ac5d07602be`, 2026-12-02T20:07:29Z, 50 functions, auto-published by `main`). Workspace, monitoring, Search refresh and all billing gates are `true`. Database `ftwohoenimegsmtliqgz` has migrations 19, 22, 23, 25, 26, 27, 28, 30 and 31; 32 is absent, and 24/29 could not be verified read-only. | Netlify API + PostgREST, read 2 December; §1.1 |
 
 The test site was demonstrated with seven completed scans, five page-change issues moved to
 `completed`/`verified`, one stored monthly summary whose delivery was skipped (the test user's
@@ -28,8 +28,9 @@ and the scheduled endpoints returning 403 to unauthenticated calls.
 
 ### 1.1 How the live state was verified
 
-Read-only throughout: no deploy, migration, Stripe or database write was made, and no secret
-value was printed. Sources:
+Read-only for production throughout: no deploy, Stripe change or production database write was
+made, and no secret value was printed. The only database write was migration 31 on the test
+project on 2 December, recorded in §6. Sources:
 
 - **Netlify API** (`/sites`, `/sites/{id}/deploys`, account env for both sites): published deploy,
   commit, publish time, function count, and flag/variable values for non-secret configuration.
@@ -165,11 +166,12 @@ allocation expires each month. Single domains over 5,000 pages need custom scopi
    white-label exports, portfolio dashboard, client task assignment or agency usage controls.
    There is no agency-specific code in the workspace, API or schema.
 3. **Migration status differs by environment.** Production has the objects from 19, 22, 23, 25,
-   26, 27, 28, 30 and 31; 32 is absent. The test project has only 22, 23, 25, 26 and 27, so 28, 29,
-   30 and 31 are absent there (no revisions, cadence, `processed_events`, entitlement views or
-   Search Console tables; the dashboard degrades to "not scanned"). Migration 31's header now
-   records its four tables as verified in production (the functions were not checked read-only);
-   the test project remains unapplied. Migration 24
+   26, 27, 28, 30 and 31; 32 is absent. The test project has 22, 23, 25, 26, 27 and 31, so 28, 29
+   and 30 are absent there (no revisions, cadence, `processed_events`, entitlement views or
+   Search Console tables; the dashboard degrades to "not scanned"). Migration 31 was applied to
+   the test project on 2026-12-02 and its four tables, four functions, RLS and grants were verified;
+   on production its four tables were verified read-only and its functions were not independently
+   checked. Migration 24
    (function replacement) and 29 (constraint) are not verifiable through
    PostgREST and need a SQL check.
 4. **Search Console/GA4 are unconfigured.** Schema (30), the refresh flag and the token/state
@@ -213,7 +215,7 @@ allocation expires each month. Single domains over 5,000 pages need custom scopi
   `BILLING_REVIEW_COMPLETE`, `PLAN_LIMITS_APPROVED`, `ADVANCED_PLANS_READY`,
   `LIVE_PAYMENTS_ENABLED` and `SEARCH_REFRESH_ENABLED` are absent, and there are no Google OAuth
   or AI-provider keys.
-- Database: migrations 22, 23, 25, 26 and 27 applied; 28, 29, 30 and 31 absent. One website row
+- Database: migrations 22, 23, 25, 26, 27 and 31 applied; 28, 29 and 30 absent. One website row
   ("Rollout fixture site"), existing issues/scans and one monthly summary; the plan catalog is
   approved for Starter, Professional and Agency.
 - Observed: homepage 200, signed-out workspace 401, `schedule-monitor` 403, 46 functions.
@@ -233,19 +235,23 @@ allocation expires each month. Single domains over 5,000 pages need custom scopi
   data on every public page.
 - Repository gates: `node scripts/build-schema.mjs --check` (47 pages), plus `nav:check`,
   `sitemap:check`, `bing:check`, `meta:check` and `copies:check` all pass.
-- Structured data is now one Organization-type node per page: the brand node is typed
-  `ProfessionalService` and carries the business address, `geo` and `priceRange` itself.
-- **Live state read on 2 December (read-only, §1.1):** production serves HEAD `22c5246` with 50
-  functions and all billing/workspace flags true; its database has migrations through 31; the test
-  site serves a 46-function build without migrations 28–31; Stripe test mode has the six correct
-  plan prices and both webhook endpoints. Production's public homepage still emits two
-  Organization-type nodes because it runs `22c5246`; the single-node change in this working tree is
-  not committed or deployed.
+- Structured data now emits one brand node per page, typed `ProfessionalService` and carrying the
+  business address, `geo` and `priceRange` itself; no page emits `LocalBusiness`. Six pages reference
+  the same `#organization` `@id` from `publisher`/`seller`/`provider` as `@id`-only references,
+  not second nodes.
+- **Live state read on 2 December (read-only, §1.1):** production serves HEAD `f7bbaa0` through
+  deploy `6b107a3592073ac5d07602be` (published 2026-12-02T20:07:29Z) with all billing/workspace
+  flags true; its database has migrations through 31. The homepage, `/pricing` and `/geo-audit/`
+  each emit one `ProfessionalService` brand node and no `LocalBusiness`. The test site still serves
+  the 2026-12-01 build `6b0f0f04`; its database has migrations 22, 23, 25, 26, 27 and 31, with 28–30
+  absent. Stripe test mode has the six correct plan prices and both webhook endpoints.
 - **Not run here:** Playwright browser checks, Netlify builds, authenticated signed-in UI flows,
-  live-mode Stripe objects, migrations or any write, and cron-expression inspection. PGlite
-  validates PostgreSQL SQL and function behaviour in a single-user process; it is not a
-  substitute for multi-session Postgres locking or Supabase's full runtime. The local suite ran on
-  Node 24.22.1; the project requires >= 22.13 and `netlify.toml` pins the deploy runtime to Node 22.
+  live-mode Stripe objects, cron-expression inspection, and any production write. Migration 31 was
+  applied to the test project through the Supabase connection on 2 December and verified by catalog
+  query and PostgREST; no production schema was changed. PGlite validates PostgreSQL SQL and
+  function behaviour in a single-user process; it is not a substitute for multi-session Postgres
+  locking or Supabase's full runtime. The local suite ran on Node 24.22.1; the project requires
+  >= 22.13 and `netlify.toml` pins the deploy runtime to Node 22.
 
 ## 7. What the score means
 
@@ -261,7 +267,7 @@ The simulator and templates are illustrative and contain placeholders requiring 
 - `site/` — existing marketing site plus product, account, auth and workspace UI.
 - `netlify/functions/` — customer endpoints, crawler, scanning, monitoring, billing and Search
   Console functions; `lib/` holds the shared logic.
-- `database/` — additive migrations 01–31; the test project is at 27 and production at 31.
+- `database/` — additive migrations 01–31; the test project is at 27 plus 31 and production at 31.
 - `scripts/` — schema/nav/sitemap generators, backfill, secret audit, deploy and load checks.
 - `tests/` — 835 automated tests plus browser, smoke and runbook scripts.
 - `artifacts/evidence-2026-12-01/` and `artifacts/current-head-redeploy-2026-12-01/` — recorded
@@ -280,5 +286,10 @@ The simulator and templates are illustrative and contain placeholders requiring 
 - 2 December 2026 (later) — corrected after reading live state. The earlier line "production does
   not carry this work" was an assumption, not a check. Production is deployed at HEAD with the
   workspace and monitoring on and every billing gate true; production has migrations through 31;
-  the test site serves an older 46-function build without 28–31; Search Console is unconfigured
-  for lack of the OAuth client id/secret.
+  the test site served an older 46-function build and its database then lacked 28–31; Search
+  Console is unconfigured for lack of the OAuth client id/secret.
+- 2 December 2026 (final) — refreshed to production HEAD `f7bbaa0` (deploy
+  `6b107a3592073ac5d07602be`), whose homepage, `/pricing` and `/geo-audit/` emit one
+  `ProfessionalService` brand node and no `LocalBusiness`. Recorded migration 31 applied and
+  verified on the test project (tables, functions, RLS and grants), whose database now has 22–27
+  and 31 with 28–30 absent.
