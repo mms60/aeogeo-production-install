@@ -60,12 +60,16 @@ const pages = walk()
   });
 
 const isOrg = (node) => ['Organization', 'ProfessionalService', 'LocalBusiness'].includes(node['@type']);
+// The business location node is a LocalBusiness on purpose: priceRange and geo
+// are Place/LocalBusiness properties, so the Organization must not carry them.
+const LOCAL_BUSINESS_ID = 'https://aeogeosearch.com/#localbusiness';
+const isBrandOrg = (node) => isOrg(node) && node['@id'] !== LOCAL_BUSINESS_ID;
 
 test('every public page carries the four structured-data signals', () => {
   const problems = [...pages.flatMap((page) => page.errors)];
 
   for (const page of pages) {
-    const organizations = page.nodes.filter(isOrg);
+    const organizations = page.nodes.filter(isBrandOrg);
     if (organizations.length !== 1) {
       problems.push(`${page.relative}: expected one Organization, found ${organizations.length}`);
     } else {
@@ -79,6 +83,25 @@ test('every public page carries the four structured-data signals', () => {
       for (const point of points) {
         if (!point.telephone && !point.email) problems.push(`${page.relative}: contactPoint needs a telephone or email`);
         if (!point.contactType) problems.push(`${page.relative}: contactPoint needs a contactType`);
+      }
+      // schema.org defines priceRange on LocalBusiness and geo on Place; a node
+      // typed Organization may not carry them (the validator reports
+      // UNKNOWN_FIELD), so they belong on the linked LocalBusiness node.
+      // A LocalBusiness subtype (the studio page is a ProfessionalService) is
+      // allowed to carry both; only a plain Organization is not.
+      const misplaced = org['@type'] === 'Organization' ? ['priceRange', 'geo'].filter((key) => org[key]) : [];
+      if (misplaced.length) problems.push(`${page.relative}: Organization must not carry ${misplaced.join('/')}; move it to ${LOCAL_BUSINESS_ID}`);
+      if (org['@type'] === 'Organization') {
+        const place = page.nodes.find((node) => node['@id'] === LOCAL_BUSINESS_ID);
+        if (!place) {
+          problems.push(`${page.relative}: Organization does not link a LocalBusiness location node`);
+        } else {
+          if (place['@type'] !== 'LocalBusiness') problems.push(`${page.relative}: the location node must be a LocalBusiness, found ${place['@type']}`);
+          if (!place.geo) problems.push(`${page.relative}: the location node has no geo`);
+          if (!place.priceRange) problems.push(`${page.relative}: the location node has no priceRange`);
+          if (!place.address) problems.push(`${page.relative}: the location node has no address`);
+          if (!org.location || org.location['@id'] !== LOCAL_BUSINESS_ID) problems.push(`${page.relative}: Organization.location must point at the location node`);
+        }
       }
     }
 
