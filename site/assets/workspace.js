@@ -1,6 +1,7 @@
 /* Private website workspace. Authentication and ownership stay server-side. */
 (()=>{'use strict';
 const API='/.netlify/functions/workspace-api';
+const SEARCH_API='/.netlify/functions/search-performance';
 const supabaseURL='https://ftwohoenimegsmtliqgz.supabase.co';
 const publicKey='sb_publishable_0T08Pe4A0ZvoHD5CXrd1iA_BvUyVxAO';
 const $=id=>document.getElementById(id);
@@ -34,17 +35,19 @@ function routeLink(path,label,className=''){
  return '<a'+(className?' class="'+esc(className)+'"':'')+' data-route href="'+esc(path)+'">'+label+'</a>';
 }
 
-async function api(action,{query='',body}={}){
+async function request(endpoint,action,{query='',body}={}){
  const result=await getClient().auth.getSession();
  if(result.error||!result.data?.session){signIn();throw Object.assign(Error('Please sign in to continue.'),{status:401});}
  const headers={Authorization:'Bearer '+result.data.session.access_token};
  if(body)headers['Content-Type']='application/json';
- const response=await fetch(API+'?action='+encodeURIComponent(action)+query,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,cache:'no-store'});
+ const response=await fetch(endpoint+'?action='+encodeURIComponent(action)+query,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,cache:'no-store'});
  let payload;try{payload=await response.json();}catch{throw Error('The workspace response could not be read. Please retry.');}
  if(response.status===401){signIn();throw Object.assign(Error('Your session has ended. Sign in again.'),{status:401});}
  if(!response.ok)throw Object.assign(Error(payload.error||'Workspace request failed.'),{code:payload.code,status:response.status});
  return payload;
 }
+function api(action,options){return request(API,action,options);}
+function searchApi(action,options){return request(SEARCH_API,action,options);}
 
 function showGate(title,copy){
  setVisible('workspace-loading',false);setVisible('workspace-app',false);setVisible('workspace-gate',true);
@@ -131,8 +134,120 @@ async function renderDashboard(){
  });
 }
 
+const SEARCH_PROVIDER_LABELS={gsc:'Google Search Console',ga4:'Google Analytics 4'};
+async function searchState(id){
+ try{return await searchApi('connections',{query:'&website_id='+encodeURIComponent(id)});}
+ catch(error){return {error};}
+}
+function searchRow(row){
+ const tone=row.delta<0?'warn':row.delta>0?'good':'';
+ const sign=row.delta>0?'+':'';
+ return '<tr><td>'+esc(pageText(row.page))+'</td><td>'+esc(row.current)+'</td><td>'+esc(row.previous)+'</td><td><span class="workspace-chip '+tone+'">'+sign+esc(row.delta)+'</span></td></tr>';
+}
+function searchTable(title,rows,empty){
+ return '<div class="workspace-card"><h3>'+esc(title)+'</h3>'+(rows&&rows.length?'<table class="workspace-performance"><thead><tr><th scope="col">Page</th><th scope="col">This window</th><th scope="col">Previous</th><th scope="col">Change</th></tr></thead><tbody>'+rows.map(searchRow).join('')+'</tbody></table>':'<p class="workspace-note">'+esc(empty)+'</p>')+'</div>';
+}
+function searchTables(provider,perf){
+ if(!perf||!perf.metrics)return '';
+ const metrics=perf.metrics;
+ const parts=[];
+ if(provider==='gsc'){
+  parts.push(searchTable('Pages with fewer clicks',metrics.clicks?.losing,'No page lost clicks between these two windows.'));
+  parts.push(searchTable('Pages with more clicks',metrics.clicks?.gaining,'No page gained clicks between these two windows.'));
+  parts.push(searchTable('Pages with fewer impressions',metrics.impressions?.losing,'No page lost impressions between these two windows.'));
+ }else{
+  parts.push(searchTable('Pages with fewer sessions',metrics.sessions?.losing,'No page lost sessions between these two windows.'));
+  parts.push(searchTable('Pages with more sessions',metrics.sessions?.gaining,'No page gained sessions between these two windows.'));
+ }
+ const w=perf.window||{};
+ const range=w.currentStart?'<p class="workspace-note">'+esc(w.currentStart)+' to '+esc(w.currentEnd)+' compared with '+esc(w.previousStart)+' to '+esc(w.previousEnd)+'. Fetched '+esc(dateText(perf.fetchedAt))+' from '+esc(SEARCH_PROVIDER_LABELS[provider]||provider)+'.</p>':'';
+ const disclaimer=perf.disclaimer?'<p class="workspace-note">'+esc(perf.disclaimer)+'</p>':'';
+ return range+parts.join('')+disclaimer;
+}
+function searchConnectionCard(state,provider){
+ const connection=(state.connections||[]).find(item=>item.provider===provider);
+ const latest=(state.latest||{})[provider];
+ const label=SEARCH_PROVIDER_LABELS[provider]||provider;
+ let body;
+ if(!connection||connection.status==='revoked'){
+  body='<p class="workspace-note">Connect '+esc(label)+' to see which pages are losing clicks or impressions. Access is read-only.</p><button class="workspace-button secondary" type="button" data-search-connect="'+esc(provider)+'">Connect '+esc(label)+'</button>';
+ }else if(connection.status==='needs_reauth'){
+  body='<p class="workspace-message error">'+esc(connection.last_error||'This connection needs to be renewed.')+'</p><button class="workspace-button secondary" type="button" data-search-connect="'+esc(provider)+'">Reconnect '+esc(label)+'</button>';
+ }else if(!connection.property){
+  body='<div data-search-property="'+esc(provider)+'"><p class="workspace-note">Choose the '+esc(label)+' property to read.</p><button class="workspace-button secondary" type="button" data-search-properties="'+esc(provider)+'">Load properties</button></div>';
+ }else{
+  body='<p class="workspace-note">'+esc(connection.property_name||connection.property)+' · last read '+esc(connection.last_synced_at?dateText(connection.last_synced_at):'not yet')+'</p><div class="workspace-website-meta"><button class="workspace-button secondary" type="button" data-search-sync="'+esc(provider)+'">Read latest from Google</button><button class="workspace-button plain" type="button" data-search-disconnect="'+esc(provider)+'">Disconnect</button></div>'+(latest?searchTables(provider,latest):'<p class="workspace-note">Nothing saved yet. Read the latest window to store it here.</p>');
+ }
+ return '<div class="workspace-card" data-search-card="'+esc(provider)+'"><h3>'+esc(label)+'</h3>'+body+'</div>';
+}
+function searchSection(state){
+ if(!state)return '';
+ const heading='<div class="workspace-section-head"><h2>Search performance</h2><p>What Google recorded</p></div>';
+ if(state.error){
+  return '<section class="workspace-section">'+heading+'<div class="workspace-card"><p class="workspace-note">'+esc(state.error.message||'Search performance could not load.')+'</p></div></section>';
+ }
+ if(!state.configured){
+  return '<section class="workspace-section">'+heading+'<div class="workspace-card"><p class="workspace-note">Google connections are not configured on this deployment yet. The website owner needs to set '+esc((state.missing||[]).join(', '))+' before Search Console or Analytics can be connected.</p></div></section>';
+ }
+ const notice=new URLSearchParams(location.search).get('search_error');
+ const noticeText=notice?'<p class="workspace-message error">The Google connection was not saved ('+esc(notice)+'). Try again.</p>':'';
+ return '<section class="workspace-section">'+heading+noticeText+'<p class="workspace-message" data-search-message role="status" hidden></p><div class="workspace-grid">'+searchConnectionCard(state,'gsc')+searchConnectionCard(state,'ga4')+'</div></section>';
+}
+function searchMessage(text,tone){
+ const el=document.querySelector('[data-search-message]');
+ if(!el)return;
+ el.hidden=false;el.className='workspace-message'+(tone?' '+tone:'');el.textContent=text;
+}
+async function selectSearchProperty(id,provider,property){
+ await searchApi('select-property',{body:{website_id:id,provider,property}});
+ await renderWebsite(id);
+}
+function wireSearch(id){
+ document.querySelectorAll('[data-search-connect]').forEach(button=>button.addEventListener('click',async()=>{
+  const provider=button.getAttribute('data-search-connect');
+  button.disabled=true;
+  try{
+   const start=await searchApi('start',{body:{website_id:id,provider}});
+   if(!start?.url)throw Error('Google sign-in could not be started.');
+   location.assign(start.url);
+  }catch(error){searchMessage(error.message,'error');button.disabled=false;}
+ }));
+ document.querySelectorAll('[data-search-properties]').forEach(button=>button.addEventListener('click',async()=>{
+  const provider=button.getAttribute('data-search-properties');
+  const host=document.querySelector('[data-search-property="'+provider+'"]');
+  button.disabled=true;
+  try{
+   const data=await searchApi('properties',{query:'&website_id='+encodeURIComponent(id)+'&provider='+encodeURIComponent(provider)});
+   const options=(data.properties||[]).map(option=>'<option value="'+esc(option.property)+'">'+esc(option.label||option.property)+'</option>').join('');
+   if(!options){searchMessage('Google returned no properties for this account.','error');button.disabled=false;return;}
+   if(!host){button.disabled=false;return;}
+   host.innerHTML='<p class="workspace-note">Choose the '+esc(SEARCH_PROVIDER_LABELS[provider]||provider)+' property to read.</p><form class="workspace-form"><label for="search-property-'+esc(provider)+'">Property<select id="search-property-'+esc(provider)+'" name="property">'+options+'</select></label><button class="workspace-button secondary" type="submit">Use this property</button></form>';
+   host.querySelector('form')?.addEventListener('submit',async event=>{
+    event.preventDefault();
+    const submit=event.currentTarget.querySelector('button');
+    submit.disabled=true;
+    try{await selectSearchProperty(id,provider,event.currentTarget.querySelector('select').value);}
+    catch(error){searchMessage(error.message,'error');submit.disabled=false;}
+   });
+  }catch(error){searchMessage(error.message,'error');button.disabled=false;}
+ }));
+ document.querySelectorAll('[data-search-sync]').forEach(button=>button.addEventListener('click',async()=>{
+  const provider=button.getAttribute('data-search-sync');
+  button.disabled=true;
+  try{await searchApi('sync',{body:{website_id:id,provider}});await renderWebsite(id);}
+  catch(error){searchMessage(error.message,'error');button.disabled=false;}
+ }));
+ document.querySelectorAll('[data-search-disconnect]').forEach(button=>button.addEventListener('click',async()=>{
+  const provider=button.getAttribute('data-search-disconnect');
+  if(!window.confirm('Disconnect '+SEARCH_PROVIDER_LABELS[provider]+'? The saved readings stay in the workspace; new ones stop until you reconnect.'))return;
+  button.disabled=true;
+  try{await searchApi('disconnect',{body:{website_id:id,provider}});await renderWebsite(id);}
+  catch(error){searchMessage(error.message,'error');button.disabled=false;}
+ }));
+}
+
 async function renderWebsite(id){
- const data=await api('website',{query:'&id='+encodeURIComponent(id)});
+ const [data,search]=await Promise.all([api('website',{query:'&id='+encodeURIComponent(id)}),searchState(id)]);
  const w=data.website;
  const open=data.issues.filter(i=>OPEN_STATUSES.has(i.status));
  const completed=data.issues.filter(i=>COMPLETED_STATUSES.has(i.status));
@@ -141,8 +256,9 @@ async function renderWebsite(id){
  const deltaText=delta===null?'':'<span class="workspace-chip '+(delta>=0?'good':'warn')+'">'+(delta>=0?'+':'')+delta+' vs previous</span>';
  const hero='<div class="workspace-hero"><div><p class="eyebrow">Website workspace</p><h1>'+esc(w.name)+'</h1>'+(w.url_host&&w.url_host!==w.name?'<p>'+esc(w.url_host)+'</p>':'')+'<div class="workspace-website-meta"><a class="workspace-url" href="'+esc(safeHTTP(w.url))+'" target="_blank" rel="noopener noreferrer">Visit website ↗</a>'+routeLink(historyPath(w.id),'Scan history →','workspace-link-button secondary')+'</div></div><div class="workspace-score"><strong>'+esc(scoreText(latest?.overall_score))+'</strong><span>Latest score</span>'+deltaText+'</div></div>';
  const stats='<div class="workspace-stats">'+statCard(data.stats.open,'Open items')+statCard(data.stats.high,'High priority')+statCard(data.stats.completed,'Completed')+statCard(data.audits.length,'Saved audits')+'</div>';
- const content=hero+stats+'<div class="workspace-detail-grid"><div>'+issueBlock('Action Center',open,'No open Action Center items. Re-run an audit to look for new recommendations.')+(completed.length?issueBlock('Completed improvements',completed,''):'')+'<section class="workspace-section"><div class="workspace-section-head"><h2>Saved audits</h2><p>Historical comparison</p></div>'+auditRows(data.audits)+'</section></div><aside><section class="workspace-section"><div class="workspace-section-head"><h2>Recent activity</h2></div><div class="workspace-card">'+activityList((data.activity||[]).map(a=>({...a,website_name:w.name})))+'</div><div class="workspace-card" style="margin-top:14px"><h3>Need another view?</h3><p class="workspace-note">Open the full audit tool for page-level evidence, score breakdowns and the downloadable report.</p><a class="workspace-button secondary" href="/geo-audit/run/">Open audit tool →</a></div></section></aside></div>';
+ const content=hero+stats+searchSection(search)+'<div class="workspace-detail-grid"><div>'+issueBlock('Action Center',open,'No open Action Center items. Re-run an audit to look for new recommendations.')+(completed.length?issueBlock('Completed improvements',completed,''):'')+'<section class="workspace-section"><div class="workspace-section-head"><h2>Saved audits</h2><p>Historical comparison</p></div>'+auditRows(data.audits)+'</section></div><aside><section class="workspace-section"><div class="workspace-section-head"><h2>Recent activity</h2></div><div class="workspace-card">'+activityList((data.activity||[]).map(a=>({...a,website_name:w.name})))+'</div><div class="workspace-card" style="margin-top:14px"><h3>Need another view?</h3><p class="workspace-note">Open the full audit tool for page-level evidence, score breakdowns and the downloadable report.</p><a class="workspace-button secondary" href="/geo-audit/run/">Open audit tool →</a></div></section></aside></div>';
  showApp(content,routeLink('/app/dashboard/','Workspace'));
+ wireSearch(id);
 }
 
 function evidencePages(issue, manual){

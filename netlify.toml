@@ -63,6 +63,14 @@
 [functions."verify-issue-background"]
   timeout = 900
 
+# Google OAuth callback exchanges the code and lists properties before redirecting.
+[functions."google-oauth-callback"]
+  timeout = 26
+
+# Search performance reads the current and previous window from Google per sync.
+[functions."search-performance"]
+  timeout = 26
+
 # Monitoring scan runner crawls up to 25 pages after the scheduler dispatches it.
 [functions."run-scan-background"]
   timeout = 900

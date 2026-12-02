@@ -62,6 +62,12 @@ body.workspace-body{margin:0;background:var(--ws-soft);color:var(--ws-ink);font-
 .workspace-card p{margin:0 0 10px}
 .workspace-card p:last-child{margin-bottom:0}
 .workspace-note{color:var(--ws-muted);font-size:13px}
+/* Search performance: page-level windows read from Search Console and Analytics. */
+.workspace-performance{width:100%;margin:10px 0 6px;border-collapse:collapse;font-size:13px}
+.workspace-performance th,.workspace-performance td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--ws-line);white-space:nowrap}
+.workspace-performance th:first-child,.workspace-performance td:first-child{text-align:left;white-space:normal;overflow-wrap:anywhere}
+.workspace-performance thead th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ws-muted)}
+.workspace-performance tbody tr:last-child td{border-bottom:0}
 .workspace-activity{list-style:none;margin:0;padding:0}
 .workspace-activity li{display:flex;gap:10px;padding:12px 0;border-bottom:1px solid #edf2f8}
 .workspace-activity li:first-child{padding-top:0}
