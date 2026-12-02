@@ -181,6 +181,13 @@
 
 # Canonical host: single hop from http(s)://www to the apex domain
 https://www.aeogeosearch.com/*  https://aeogeosearch.com/:splat  301!
+# Browser icon requests. No page declares an icon, so browsers ask for
+# /favicon.ico (and iOS asks for the touch icons) on every load, and they were
+# falling through to the catch-all 404 below. Serve the brand logo instead.
+/favicon.ico                       /images/aeogeo-header-logo.png  200
+/apple-touch-icon.png              /images/aeogeo-header-logo.png  200
+/apple-touch-icon-precomposed.png  /images/aeogeo-header-logo.png  200
+
 # Retired paths that were returning 404
 /blog              /learn    301!
 /blog/*            /learn    301!
