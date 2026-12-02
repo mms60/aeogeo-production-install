@@ -1,7 +1,7 @@
 # AEOGEO platform build status
 
-**Last updated: 2 December 2026**, against repository HEAD `f7bbaa0`, whose
-single-Organization schema change is deployed. Live deployment, environment and database
+**Last updated: 2 December 2026**, against the deployed site commit `c4f1d45`, whose
+single-Organization schema change and corrected pricing copy are live. Live deployment, environment and database
 state was read directly from Netlify, Supabase and Stripe test mode on 2 December;
 §1.1 records the method and what it cannot prove.
 This supersedes the 28 October 2026 draft, which still described the workspace, monitoring and
@@ -9,7 +9,7 @@ Search Console work as unbuilt; older text is in git history, not silently delet
 
 **Status in one line:** the website workspace, Action Center, recurring monitoring, monthly
 summaries, Search Console/GA4 code and Stripe-bound entitlements are built and **deployed to
-production** at HEAD `f7bbaa0`, where the workspace and monitoring run with every billing gate
+production** from site commit `c4f1d45`, where the workspace and monitoring run with every billing gate
 open. Actual AI answer/citation monitoring and the agency layer are not built, and Search
 Console/GA4 cannot connect because two OAuth variables are missing.
 
@@ -19,7 +19,7 @@ Console/GA4 cannot connect because two OAuth variables are missing.
 |---|---|---|
 | Repository (this project) | Built and tested: `npm test` = 835 tests, 834 pass, 0 fail, 1 pre-existing skip. Schema, nav, sitemap, Bing, meta and function-copy gates pass. | Run 2 December 2026; see §6 |
 | Test site `aeogeosearch-test` | Older build: published deploy `6b0f0f04bef1cd58218b7f25` (2026-12-01T18:18:04Z, no commit ref, 46 functions). Workspace and monitoring flags on, sandbox billing only. Test database `wmdlsetqrxygleletygl` has migrations 22, 23, 25, 26, 27 and 31; 28, 29 and 30 are absent, and `search-performance` is not deployed (`/app/websites/` 404s). | Netlify API + PostgREST, read 2 December; §1.1 |
-| Production `aeogeosearch.com` | Live at commit `f7bbaa0` (deploy `6b107a3592073ac5d07602be`, 2026-12-02T20:07:29Z, 50 functions, auto-published by `main`). Workspace, monitoring, Search refresh and all billing gates are `true`. Database `ftwohoenimegsmtliqgz` has migrations 19, 22, 23, 25, 26, 27, 28, 30 and 31; 32 is absent, and 24/29 could not be verified read-only. | Netlify API + PostgREST, read 2 December; §1.1 |
+| Production `aeogeosearch.com` | Live from site commit `c4f1d45` (deploy `6b109ac9b0d7c1657f799e5d`, 2026-12-02T22:26:13Z, 50 functions, auto-published by `main`). Workspace, monitoring, Search refresh and all billing gates are `true`. Database `ftwohoenimegsmtliqgz` has migrations 19, 22, 23, 25, 26, 27, 28, 30 and 31; 32 is absent, and 24/29 could not be verified read-only. | Netlify API + PostgREST, read 2 December; §1.1 |
 
 The test site was demonstrated with seven completed scans, five page-change issues moved to
 `completed`/`verified`, one stored monthly summary whose delivery was skipped (the test user's
@@ -239,10 +239,11 @@ allocation expires each month. Single domains over 5,000 pages need custom scopi
   business address, `geo` and `priceRange` itself; no page emits `LocalBusiness`. Six pages reference
   the same `#organization` `@id` from `publisher`/`seller`/`provider` as `@id`-only references,
   not second nodes.
-- **Live state read on 2 December (read-only, §1.1):** production serves HEAD `f7bbaa0` through
-  deploy `6b107a3592073ac5d07602be` (published 2026-12-02T20:07:29Z) with all billing/workspace
-  flags true; its database has migrations through 31. The homepage, `/pricing` and `/geo-audit/`
-  each emit one `ProfessionalService` brand node and no `LocalBusiness`. The test site still serves
+- **Live state read on 2 December (read-only, §1.1):** production published site commit `c4f1d45`
+  through deploy `6b109ac9b0d7c1657f799e5d` (2026-12-02T22:26:13Z) with 50 functions and all
+  billing/workspace flags true; its database has migrations through 31. The homepage, `/pricing`
+  and `/geo-audit/` each emit one `ProfessionalService` brand node and no `LocalBusiness`; the six
+  pages that used to embed a second Organization now use `@id`-only references. The test site still serves
   the 2026-12-01 build `6b0f0f04`; its database has migrations 22, 23, 25, 26, 27 and 31, with 28–30
   absent. Stripe test mode has the six correct plan prices and both webhook endpoints.
 - **Not run here:** Playwright browser checks, Netlify builds, authenticated signed-in UI flows,
@@ -293,3 +294,6 @@ The simulator and templates are illustrative and contain placeholders requiring 
   `ProfessionalService` brand node and no `LocalBusiness`. Recorded migration 31 applied and
   verified on the test project (tables, functions, RLS and grants), whose database now has 22–27
   and 31 with 28–30 absent.
+- 2 December 2026 (promotion) — verified production deploy `6b109ac9b0d7c1657f799e5d` from site
+  commit `c4f1d45`: pricing, tools and GEO copy match the corrected catalog, the six pages use
+  `@id`-only organization references, and no checked page shows `$19.99`.
