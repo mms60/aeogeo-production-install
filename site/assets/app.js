@@ -98,7 +98,7 @@ function pT(){
   {name:"Free GEO Website Audit",price:"$0",note:"One free audit per verified account",features:["One website.","Up to 25 pages per audit.","20-point GEO readiness scorecard.","Page-level findings.","Prioritized improvement recommendations."]},
   {name:"GEO Audit Starter",price:"$49 per month",note:"For businesses managing one website",features:["One website.","Up to 25 pages per audit.","GEO readiness scorecard.","Page-level findings.","Improvement roadmap.","AI-ready implementation templates.","Saved reports and exports.","Comparison with previous audits."]},
   {name:"GEO Audit Professional",price:"$149 per month",note:"For businesses managing multiple websites",features:["Up to 3 active websites.","Up to 25 pages per website per audit.","Page-level recommendations.","Saved reports.","Downloadable implementation guidance."]},
-  {name:"GEO Audit Agency",price:"$499 per month",note:"For agencies and organizations managing larger website portfolios",features:["Up to 10 active websites.","Up to 25 pages per website per audit.","Website-level findings.","Prioritized improvement recommendations.","Saved reports across managed websites.","PDF, CSV, and Markdown exports."]}
+  {name:"GEO Audit Agency",price:"$499 per month",note:"For agencies and organizations managing up to 10 websites in one shared workspace; separate client accounts and branded reports are not included.",features:["Up to 10 active websites.","Up to 25 pages per website per audit.","Website-level findings.","Prioritized improvement recommendations.","Saved reports across managed websites.","PDF, CSV, and Markdown exports."]}
  ];
  const chooserRows=[
   ["Have someone manage your ongoing AI search optimization","Monthly managed plans"],

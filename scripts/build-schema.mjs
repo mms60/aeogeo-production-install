@@ -14,6 +14,11 @@
 // "exactly one Organization / one BreadcrumbList" rule in
 // tests/standalone-structured-data.test.cjs keeps holding.
 //
+// Each page carries ONE brand node, typed ProfessionalService. That is a
+// LocalBusiness subtype (and therefore an Organization), so the business
+// location properties (`address`, `geo`, `priceRange`) are valid on it without
+// a second LocalBusiness node that the one-Organization rule would count.
+//
 // Usage: node scripts/build-schema.mjs          (write)
 //        node scripts/build-schema.mjs --check  (verify, used in CI)
 
@@ -55,18 +60,14 @@ export const TOOL_PAGES = {
   '/ai-visibility-schema-studio': { free: false },
 };
 
-// Pages whose brand node is a local service business, so it carries `geo` (and
-// `priceRange`). Those are Place/LocalBusiness properties: a plain Organization
-// cannot claim them and validator.schema.org reports them as UNKNOWN_FIELD, so
-// these pages keep the LocalBusiness subtype ProfessionalService instead. `geo`
-// never appears on the Organization nodes of every other page.
-export const LOCAL_BUSINESS_PAGES = new Set(['ai-visibility-schema-studio.html']);
-
-// Literal Organization, not ProfessionalService: strict validators and
-// auditors that match on the exact type only count "Organization". Pages in
-// LOCAL_BUSINESS_PAGES override the type for their own brand node.
+// The brand node is a ProfessionalService on every page: a LocalBusiness
+// subtype, so `geo` and `priceRange` are valid on it, and still an Organization
+// for consumers that resolve subtypes. Only one Organization-type node is
+// emitted, which is what tests/standalone-structured-data.test.cjs checks.
+const BRAND_TYPE = 'ProfessionalService';
+const LOCAL_BUSINESS_ID = `${ORIGIN}/#localbusiness`;
 const ORGANIZATION = {
-  '@type': 'Organization',
+  '@type': BRAND_TYPE,
   '@id': `${ORIGIN}/#organization`,
   name: 'AEOGEO Search',
   url: HOME,
@@ -74,9 +75,8 @@ const ORGANIZATION = {
   image: `${ORIGIN}/images/bg-ai-circles.webp`,
   email: 'aeogeosearch@atomicmail.io',
   telephone: '+1-469-905-2836',
-  // The business location (address, geo, priceRange) lives on the LocalBusiness
-  // node; a plain Organization may not carry priceRange or geo itself.
-  location: { '@id': `${ORIGIN}/#localbusiness` },
+  priceRange: '$49-$1500',
+  geo: { '@type': 'GeoCoordinates', latitude: 33.1675, longitude: -96.7266 },
   address: {
     '@type': 'PostalAddress',
     addressLocality: 'McKinney',
@@ -99,28 +99,6 @@ const ORGANIZATION = {
     'https://www.instagram.com/aeogeo2027/',
     'https://share.google/C7xntNcfotkegVb3H',
   ],
-};
-
-// `priceRange` and `geo` are LocalBusiness/Place properties. A plain Organization
-// cannot carry them, and validator.schema.org reports UNKNOWN_FIELD when it does,
-// so the business location lives on its own LocalBusiness node and the brand node
-// points at it with `location`. Pages typed as a LocalBusiness subtype already
-// accept both and keep them in place.
-const LOCAL_BUSINESS = {
-  '@type': 'LocalBusiness',
-  '@id': `${ORIGIN}/#localbusiness`,
-  name: 'AEOGEO Search',
-  url: HOME,
-  telephone: '+1-469-905-2836',
-  priceRange: '$49-$1500',
-  address: {
-    '@type': 'PostalAddress',
-    addressLocality: 'McKinney',
-    addressRegion: 'TX',
-    postalCode: '75072',
-    addressCountry: 'US',
-  },
-  geo: { '@type': 'GeoCoordinates', latitude: 33.1675, longitude: -96.7266 },
 };
 
 const PERSON = {
@@ -300,33 +278,23 @@ function nodesOf(blocks) {
   return nodes;
 }
 
-// Adds the fields the audit asks for to an Organization node that already
-// exists, and leaves everything else in the block untouched.
-// Move the location properties off an Organization brand node and onto the
-// LocalBusiness node, adding or merging that node and linking it with `location`.
-// Each pass re-reads the document, because rewriting one block shifts the offsets
-// of the ones after it.
-function relocatePlaceFields(html) {
+// Older output put the location on a second LocalBusiness node and linked it
+// from the brand node's `location`. Keep exactly one Organization-type node:
+// fold the location properties onto the brand node and drop the extra node, so
+// the page no longer declares the same business twice.
+function mergeLocationNode(html) {
   let changed = false;
-  const LB_ID = LOCAL_BUSINESS['@id'];
   for (;;) {
     const block = parseBlocks(html).find((candidate) => {
       try {
         const data = JSON.parse(candidate.body);
         const graph = data['@graph'] || [data];
-        const brand = graph.find((node) => node && node['@type'] === 'Organization');
-        if (!brand) return false;
-        const place = graph.find((node) => node && node['@id'] === LB_ID);
-        // Every Organization page gets the location node, whether or not this
-        // particular page still carries the properties to move onto it.
-        return Boolean(
-          !place ||
-          place['@type'] !== 'LocalBusiness' ||
-          !brand.location ||
-          brand.location['@id'] !== LB_ID ||
-          brand.geo ||
-          brand.priceRange
-        );
+        const place = graph.find((node) => node && node['@id'] === LOCAL_BUSINESS_ID);
+        const brand = graph.find((node) => node && ['Organization', 'ProfessionalService', 'LocalBusiness'].includes(node['@type']) && node['@id'] !== LOCAL_BUSINESS_ID);
+        // Only the leftover node, or a brand node that still links it, needs a
+        // rewrite. A brand node that already owns its geo/priceRange is done,
+        // so the pass terminates.
+        return Boolean(place || (brand && brand.location));
       } catch {
         return false;
       }
@@ -335,31 +303,24 @@ function relocatePlaceFields(html) {
 
     let data = JSON.parse(block.body);
     // A block can be a bare node rather than a @graph; adding to the temporary
-    // [data] array would silently drop the new node, so wrap the document first.
+    // [data] array would silently drop changes, so wrap the document first.
     if (!Array.isArray(data['@graph'])) {
       data = { '@context': data['@context'] || 'https://schema.org', '@graph': [data] };
     }
     const graph = data['@graph'];
-    const brand = graph.find((node) => node && node['@type'] === 'Organization');
-    let place = graph.find((node) => node && node['@id'] === LB_ID);
-    if (!place) {
-      place = JSON.parse(JSON.stringify(LOCAL_BUSINESS));
-      graph.push(place);
-    } else {
-      place['@type'] = 'LocalBusiness';
-      for (const key of ['name', 'url', 'telephone', 'address', 'geo', 'priceRange']) {
-        if (!place[key]) place[key] = JSON.parse(JSON.stringify(LOCAL_BUSINESS[key]));
+    const brand = graph.find((node) => node && ['Organization', 'ProfessionalService', 'LocalBusiness'].includes(node['@type']) && node['@id'] !== LOCAL_BUSINESS_ID);
+    const placeIndex = graph.findIndex((node) => node && node['@id'] === LOCAL_BUSINESS_ID);
+    const place = placeIndex === -1 ? null : graph[placeIndex];
+    if (brand) {
+      for (const key of ['priceRange', 'geo', 'address']) {
+        if (!brand[key] && place && place[key]) brand[key] = place[key];
+        if (!brand[key] && ORGANIZATION[key]) brand[key] = JSON.parse(JSON.stringify(ORGANIZATION[key]));
       }
+      // `location` is a Place reference; the brand node now owns the location
+      // itself, so a self-reference (or one to the removed node) must go.
+      if (brand.location) delete brand.location;
     }
-    if (brand.priceRange) {
-      place.priceRange = brand.priceRange;
-      delete brand.priceRange;
-    }
-    if (brand.geo) {
-      place.geo = brand.geo;
-      delete brand.geo;
-    }
-    if (!brand.location) brand.location = { '@id': LOCAL_BUSINESS['@id'] };
+    if (placeIndex !== -1) graph.splice(placeIndex, 1);
 
     const pretty = block.body.includes('\n');
     const body = pretty ? JSON.stringify(data, null, 2) : JSON.stringify(data);
@@ -369,7 +330,7 @@ function relocatePlaceFields(html) {
   return { html, changed };
 }
 
-function patchOrganizations(html, brandType = 'Organization') {
+function patchOrganizations(html, brandType = BRAND_TYPE) {
   let changed = false;
   const blocks = parseBlocks(html);
   for (const block of blocks) {
@@ -385,7 +346,7 @@ function patchOrganizations(html, brandType = 'Organization') {
       if (!node || !['Organization', 'ProfessionalService', 'LocalBusiness'].includes(node['@type'])) continue;
       // The location node is a LocalBusiness on purpose; retyping it here is what
       // turned it into a second Organization and left `location` dangling.
-      if (node['@id'] === LOCAL_BUSINESS['@id']) continue;
+      if (node['@id'] === LOCAL_BUSINESS_ID) continue;
       if (node['@type'] !== brandType) {
         node['@type'] = brandType;
         touched = true;
@@ -500,21 +461,14 @@ function expectedPage(file) {
   const canonical = canonicalOf(html, url);
   const name = pageName(html, url);
   const description = metaDescription(html);
-  const brandType = LOCAL_BUSINESS_PAGES.has(path.relative(SITE, file).split(path.sep).join('/'))
-    ? 'ProfessionalService'
-    : 'Organization';
-
-  html = patchOrganizations(html, brandType).html;
-  html = relocatePlaceFields(html).html;
+  html = mergeLocationNode(html).html;
+  html = patchOrganizations(html, BRAND_TYPE).html;
   html = patchBreadcrumbs(html, canonical, name).html;
   const nodes = nodesOf(parseBlocks(html));
   const add = [];
 
   if (!nodes.some((node) => ['Organization', 'ProfessionalService', 'LocalBusiness'].includes(node['@type']))) {
-    add.push({ ...JSON.parse(JSON.stringify(ORGANIZATION)), '@type': brandType });
-    // Marker-managed pages have their block stripped and rebuilt from these
-    // constants, so the location node has to be emitted here as well.
-    if (brandType === 'Organization') add.push(JSON.parse(JSON.stringify(LOCAL_BUSINESS)));
+    add.push(JSON.parse(JSON.stringify(ORGANIZATION)));
   }
   if (url !== HOME && !nodes.some((node) => node['@type'] === 'BreadcrumbList')) {
     add.push(breadcrumbNode(url, canonical, name));

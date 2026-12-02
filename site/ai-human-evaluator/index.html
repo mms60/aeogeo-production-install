@@ -42,7 +42,7 @@
   "@context": "https://schema.org",
   "@graph": [
     {
-      "@type": "Organization",
+      "@type": "ProfessionalService",
       "@id": "https://aeogeosearch.com/#organization",
       "name": "AEOGEO Search",
       "url": "https://aeogeosearch.com/",
@@ -50,8 +50,11 @@
       "image": "https://aeogeosearch.com/images/bg-ai-circles.webp",
       "email": "aeogeosearch@atomicmail.io",
       "telephone": "+1-469-905-2836",
-      "location": {
-        "@id": "https://aeogeosearch.com/#localbusiness"
+      "priceRange": "$49-$1500",
+      "geo": {
+        "@type": "GeoCoordinates",
+        "latitude": 33.1675,
+        "longitude": -96.7266
       },
       "address": {
         "@type": "PostalAddress",
@@ -77,26 +80,6 @@
         "https://www.instagram.com/aeogeo2027/",
         "https://share.google/C7xntNcfotkegVb3H"
       ]
-    },
-    {
-      "@type": "LocalBusiness",
-      "@id": "https://aeogeosearch.com/#localbusiness",
-      "name": "AEOGEO Search",
-      "url": "https://aeogeosearch.com/",
-      "telephone": "+1-469-905-2836",
-      "priceRange": "$49-$1500",
-      "address": {
-        "@type": "PostalAddress",
-        "addressLocality": "McKinney",
-        "addressRegion": "TX",
-        "postalCode": "75072",
-        "addressCountry": "US"
-      },
-      "geo": {
-        "@type": "GeoCoordinates",
-        "latitude": 33.1675,
-        "longitude": -96.7266
-      }
     },
     {
       "@type": "BreadcrumbList",
