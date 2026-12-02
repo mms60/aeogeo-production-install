@@ -810,6 +810,60 @@ test('records the real finish time when a scan completes',async()=>{
     'the finish time is later than the claim time, not a copy of it');
 });
 
+test('records a real finish time when a scan fails',async()=>{
+  const base=Date.parse('2026-11-28T12:00:00Z');
+  let clockCalls=0;
+  const now=()=>new Date(base+clockCalls++*30000);
+
+  const refused=baseState();
+  refused.reserveResponse={allowed:false,reason:'scan_limit_reached'};
+  const refusedHandler=createScanHandler({
+    db:fakeDb(refused),now,verifySignature:()=>true,
+    crawl:async()=>{throw new Error('The refused scan must not crawl.');}
+  });
+  const refusedBody=JSON.parse((await refusedHandler(event())).body);
+  assert.equal(refusedBody.status,'allowance');
+  const refusedScan=refused.tables.scans[0];
+  assert.ok(refusedScan.started_at,'the refused scan records the claim time');
+  assert.ok(refusedScan.finished_at,'the refused scan records a finish time');
+  assert.ok(Date.parse(refusedScan.finished_at)>Date.parse(refusedScan.started_at),
+    'the refusal finish time is later than the claim time, not a copy of it');
+
+  const failed=baseState();
+  const failedHandler=createScanHandler({
+    db:fakeDb(failed),now,verifySignature:()=>true,
+    crawl:async()=>{throw new Error('Website unreachable');}
+  });
+  const failedBody=JSON.parse((await failedHandler(event())).body);
+  assert.equal(failedBody.status,'failed');
+  const failedScan=failed.tables.scans[0];
+  assert.ok(failedScan.started_at,'the failed scan records the claim time');
+  assert.ok(failedScan.finished_at,'the failed scan records a finish time');
+  assert.ok(Date.parse(failedScan.finished_at)>Date.parse(failedScan.started_at),
+    'the failure finish time is later than the claim time, not a copy of it');
+
+  const reverted=baseState();
+  const revertedInner=fakeDb(reverted);
+  const revertedDb=async(path,opts={})=>{
+    if(path==='rpc/geo_finish_job'&&opts.body&&!opts.body.p_error){
+      throw Object.assign(new Error('The audit database could not complete this request.'),{status:503,code:'backend_database'});
+    }
+    return revertedInner(path,opts);
+  };
+  const revertedHandler=createScanHandler({
+    db:revertedDb,now,verifySignature:()=>true,
+    crawl:async url=>({score:80,pageCount:2,target:url,fixes:[fixA]})
+  });
+  const revertedBody=JSON.parse((await revertedHandler(event())).body);
+  assert.equal(revertedBody.status,'failed');
+  const revertedScan=reverted.tables.scans[0];
+  assert.equal(revertedScan.status,'failed');
+  assert.ok(revertedScan.started_at,'the reverted scan records the claim time');
+  assert.ok(revertedScan.finished_at,'the reverted scan records a finish time');
+  assert.ok(Date.parse(revertedScan.finished_at)>Date.parse(revertedScan.started_at),
+    'the revert finish time is later than the claim time, not a copy of it');
+});
+
 test('a refused charge does not leave a done scan',async()=>{
   const state=baseState();
   const inner=fakeDb(state);

@@ -343,7 +343,10 @@ function createScanHandler({
       });
       if(!reserved?.allowed){
         const reason=reserved?.reason||'scan_limit_reached';
-        await db('scans?id=eq.'+scan.id+'&status=eq.running',{method:'PATCH',body:failedPatch(allowanceText(reason),nowIso)});
+        // The claim time is not the finish time. Record when the refusal was
+        // written so a failed scan does not show a zero-length duration.
+        const failedIso=now().toISOString();
+        await db('scans?id=eq.'+scan.id+'&status=eq.running',{method:'PATCH',body:failedPatch(allowanceText(reason),failedIso)});
         await recordActivity(scan.website_id,'scan_skipped_allowance',{scanId:scan.id,reason});
         console.log('Monitoring scan not allowed',JSON.stringify({scanId:scan.id,reason}));
         return reply(200,{ok:true,status:'allowance',reason});
@@ -461,7 +464,10 @@ function createScanHandler({
         });
       }catch(error){
         try{
-          await db('scans?id=eq.'+scan.id+'&status=eq.done',{method:'PATCH',body:failedPatch('The monitoring scan could not complete.',nowIso)});
+          // A refused charge reverts the completed scan at the time the revert is
+          // written, which is later than both the claim and the completion.
+          const revertedIso=now().toISOString();
+          await db('scans?id=eq.'+scan.id+'&status=eq.done',{method:'PATCH',body:failedPatch('The monitoring scan could not complete.',revertedIso)});
         }catch(revertError){
           console.error('Monitoring scan completion revert failed',scanId,revertError.message);
         }
@@ -494,11 +500,14 @@ function createScanHandler({
       });
     }catch(error){
       console.error('Monitoring scan failed',scanId,error.message);
+      // A failed scan finishes when the failure is recorded, not when the scan
+      // was claimed. Reusing nowIso gave every failed scan a zero duration.
+      const failedIso=now().toISOString();
       if(claimed&&scan){
         try{
           await db('scans?id=eq.'+scan.id+'&status=in.(queued,running)',{
             method:'PATCH',
-            body:failedPatch('The monitoring scan could not complete.',nowIso)
+            body:failedPatch('The monitoring scan could not complete.',failedIso)
           });
           await recordActivity(scan.website_id,'scan_failed',{scanId:scan.id,reason:'scan_error'});
         }catch(cleanupError){
