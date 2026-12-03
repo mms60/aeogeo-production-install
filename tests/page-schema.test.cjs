@@ -171,6 +171,41 @@ test('every public page carries the four structured-data signals', () => {
   assert.deepEqual(problems, [], `Structured-data gaps:\n${problems.join('\n')}`);
 });
 
+// Google's Merchant listings report rejects a Product that has no image or
+// whose Offer omits shippingDetails/hasMerchantReturnPolicy; the Directory
+// Listing Kit was flagged for exactly those fields. npm run build:site runs
+// this file through ci:site, so a Product cannot ship without them.
+test('every Product node carries the Merchant listing fields', () => {
+  const problems = [];
+  const imageUrl = (image) => (typeof image === 'string' ? image : image && image.url);
+  const isSiteImage = (image) => /^https:\/\/aeogeosearch\.com\//.test(imageUrl(image) || '');
+
+  for (const page of pages) {
+    for (const product of page.nodes.filter((node) => node['@type'] === 'Product')) {
+      const label = `${page.relative}: Product ${product.name || product['@id'] || '(unnamed)'}`;
+      const images = Array.isArray(product.image) ? product.image : product.image ? [product.image] : [];
+      if (!images.length) problems.push(`${label} has no image`);
+      else if (!images.some(isSiteImage)) problems.push(`${label} image needs an absolute site URL`);
+
+      const offers = Array.isArray(product.offers) ? product.offers : product.offers ? [product.offers] : [];
+      if (!offers.length) {
+        problems.push(`${label} has no offers`);
+        continue;
+      }
+      for (const offer of offers) {
+        if (!offer.shippingDetails || typeof offer.shippingDetails !== 'object') {
+          problems.push(`${label} Offer has no shippingDetails`);
+        }
+        if (!offer.hasMerchantReturnPolicy || typeof offer.hasMerchantReturnPolicy !== 'object') {
+          problems.push(`${label} Offer has no hasMerchantReturnPolicy`);
+        }
+      }
+    }
+  }
+
+  assert.deepEqual(problems, [], `Merchant listing gaps:\n${problems.join('\n')}`);
+});
+
 test('the generated schema block matches scripts/build-schema.mjs', () => {
   const { execFileSync } = require('node:child_process');
   const result = execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-schema.mjs'), '--check'], {
