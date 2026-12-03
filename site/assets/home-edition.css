@@ -3279,3 +3279,177 @@
     font-weight: 500 !important;
   }
 }
+
+/* Case study, laid out as two columns */
+@layer theme {
+  html body #home .ed-case {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr) !important;
+    gap: 24px !important;
+    align-items: stretch !important;
+  }
+  html body #home .ed-case-main,
+  html body #home .ed-case-outcomes {
+    border: 1px solid #2b4368 !important;
+    border-radius: 20px !important;
+    padding: 40px !important;
+  }
+  html body #home .ed-case-main {
+    background: linear-gradient(160deg, #10203c 0%, #0b1730 100%) !important;
+  }
+  html body #home .ed-case-outcomes {
+    background: #0b1730 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px !important;
+  }
+  html body #home .ed-case-main .ed-kicker {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    font-size: 12px !important;
+    letter-spacing: 0.1em !important;
+    text-transform: uppercase !important;
+  }
+  html body #home .ed-case-main .ed-kicker svg,
+  html body #home .ed-case-quote > svg {
+    --ed-icon: #34d399;
+    width: 16px !important;
+    height: 16px !important;
+  }
+  html body #home .ed-case-main h2 {
+    font-size: 36px !important;
+    line-height: 1.12 !important;
+    margin: 0 0 16px !important;
+  }
+  html body #home .ed-case-client {
+    font-size: 15px !important;
+    line-height: 1.65 !important;
+    color: #c0d1ed !important;
+    margin: 0 0 28px !important;
+  }
+  html body #home .ed-case-client strong {
+    color: #ffffff !important;
+    font-weight: 600 !important;
+  }
+  html body #home .ed-case-steps {
+    display: grid !important;
+    gap: 18px !important;
+    margin: 0 0 28px !important;
+    padding: 0 !important;
+    list-style: none !important;
+  }
+  html body #home .ed-case-steps li {
+    display: flex !important;
+    gap: 12px !important;
+    align-items: flex-start !important;
+  }
+  html body #home .ed-case-steps li > svg {
+    width: 18px !important;
+    height: 18px !important;
+    flex: 0 0 auto !important;
+    margin-top: 2px !important;
+    --ed-icon: #34d399;
+  }
+  html body #home .ed-case-steps p {
+    margin: 0 !important;
+    font-size: 15px !important;
+    line-height: 1.6 !important;
+    color: #d3e0ff !important;
+  }
+  html body #home .ed-case-steps strong {
+    color: #ffffff !important;
+    font-weight: 600 !important;
+  }
+  html body #home .ed-case-quote {
+    display: flex !important;
+    gap: 14px !important;
+    align-items: flex-start !important;
+    margin: 0 !important;
+    border: 1px solid #2b4368 !important;
+    border-radius: 12px !important;
+    background: #08122a !important;
+    padding: 18px 20px !important;
+  }
+  html body #home .ed-case-quote blockquote {
+    margin: 0 !important;
+    font-size: 15px !important;
+    font-style: italic !important;
+    color: #ffffff !important;
+  }
+  html body #home .ed-case-quote figcaption {
+    margin-top: 8px !important;
+    font-size: 12px !important;
+    color: #c0d1ed !important;
+  }
+  html body #home .ed-case-outcomes-title {
+    margin: 0 !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.12em !important;
+    text-transform: uppercase !important;
+    color: #c0d1ed !important;
+  }
+  html body #home .ed-outcome-row {
+    border: 1px solid #2b4368 !important;
+    border-radius: 12px !important;
+    padding: 14px 16px !important;
+  }
+  html body #home .ed-outcome-head {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    font-size: 13px !important;
+    color: #d3e0ff !important;
+  }
+  html body #home .ed-outcome-head .ed-pill {
+    font-size: 11px !important;
+    padding: 3px 8px !important;
+    border-radius: 999px !important;
+  }
+  html body #home .ed-outcome-values {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    margin: 10px 0 0 !important;
+  }
+  html body #home .ed-outcome-values svg {
+    width: 16px !important;
+    height: 16px !important;
+    --ed-icon: #7f9ec4;
+  }
+  html body #home .ed-outcome-before {
+    font-size: 15px !important;
+    color: #8fa9cc !important;
+    text-decoration: line-through !important;
+    text-decoration-color: rgba(143, 169, 204, 0.7) !important;
+  }
+  html body #home .ed-outcome-values strong {
+    font-size: 20px !important;
+    font-weight: 800 !important;
+    color: #ffffff !important;
+  }
+  html body #home .ed-case-note {
+    margin: 0 !important;
+    font-size: 12px !important;
+    line-height: 1.6 !important;
+    color: #8fa9cc !important;
+  }
+  html body #home .ed-case-outcomes .ed-btn {
+    margin-top: auto !important;
+    justify-content: center !important;
+  }
+  @media (max-width: 1023px) {
+    html body #home .ed-case {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+    html body #home .ed-case-main,
+    html body #home .ed-case-outcomes {
+      padding: 24px !important;
+    }
+    html body #home .ed-case-main h2 {
+      font-size: 28px !important;
+    }
+  }
+}
