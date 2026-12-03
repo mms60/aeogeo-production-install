@@ -38,8 +38,8 @@ const TYPOGRAPHY_CSS = path.join(SITE, 'assets', 'typography-consistency.css');
 const CTA_CLASSES = [
   { cls: 'btn-primary', pages: ['site/index.html', 'site/pricing.html'] },
   { cls: 'btn-secondary', pages: ['site/index.html'] },
-  { cls: 'hr-button', pages: ['site/index.html', 'site/free-tools/index.html'] },
-  { cls: 'hr-button-secondary', pages: ['site/index.html', 'site/free-tools/index.html'] },
+  { cls: 'hr-button', pages: ['site/free-tools/index.html'] },
+  { cls: 'hr-button-secondary', pages: ['site/free-tools/index.html'] },
   { cls: 'cd-cta', pages: ['site/content-decay/index.html'] },
   { cls: 'st-button', pages: ['site/ai-visibility-schema-studio.html'] }
 ];
@@ -51,6 +51,10 @@ const CTA_CLASSES = [
 const INTENTIONAL_PILL_CLASSES = new Map([
   ['dialog-close', 'icon-only close control in the audit dialog'],
   ['tab', 'schema studio tab pill'],
+  ['ed-tab', 'homepage diagnostic tool tab pill (navigation, not a CTA)'],
+  ['ed-faq-tab', 'homepage FAQ category pill (tab control, not a CTA)'],
+  ['ed-btn', 'homepage CTA shape: the approved reference design is fully rounded'],
+  ['ed-track', 'homepage pricing track switch (segmented control, not a CTA)'],
   ['website-contact-icon', 'round phone and email icon link in the header'],
   ['website-resources-toggle', 'navigation dropdown toggle pill']
 ]);

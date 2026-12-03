@@ -8,50 +8,50 @@
   --type-body:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   /* The two sizes the whole site reads at. Body copy and buttons each have one
      value, so a page cannot drift to 15px or 17px on its own. */
-  --type-body-size:1rem;
-  --type-button-size:1rem;
+  --type-body-size:clamp(1rem,0.93rem + 0.3vw,1.0625rem);
+  --type-button-size:0.875rem;
 }
 
 /* H1: one size, one family, every page */
-:is(main,.card,.wrap,.page-wrap) h1,
-:is(main,.card,.wrap,.page-wrap) h1 *{
+:is(main:not(#home),.card,.wrap,.page-wrap) h1,
+:is(main:not(#home),.card,.wrap,.page-wrap) h1 *{
   font-family:var(--type-display)!important;
-  font-size:clamp(2rem,4vw,2.75rem)!important;
+  font-size:clamp(2.25rem,4.4vw,3.375rem)!important;
   line-height:1.12!important;
-  font-weight:700!important;
+  font-weight:600!important;
   letter-spacing:-0.01em!important;
 }
 
 /* H2 */
-:is(main,.card,.wrap,.page-wrap) h2,
-:is(main,.card,.wrap,.page-wrap) h2 *{
+:is(main:not(#home),.card,.wrap,.page-wrap) h2,
+:is(main:not(#home),.card,.wrap,.page-wrap) h2 *{
   font-family:var(--type-display)!important;
-  font-size:clamp(1.625rem,2.8vw,2rem)!important;
-  line-height:1.2!important;
-  font-weight:700!important;
-  letter-spacing:-0.005em!important;
+  font-size:clamp(1.875rem,3vw,2.25rem)!important;
+  line-height:1.11!important;
+  font-weight:600!important;
+  letter-spacing:-0.025em!important;
 }
 
 /* H3 */
-:is(main,.card,.wrap,.page-wrap) h3,
-:is(main,.card,.wrap,.page-wrap) h3 *{
+:is(main:not(#home),.card,.wrap,.page-wrap) h3,
+:is(main:not(#home),.card,.wrap,.page-wrap) h3 *{
   font-family:var(--type-display)!important;
-  font-size:1.375rem!important;
-  line-height:1.3!important;
-  font-weight:700!important;
+  font-size:1.25rem!important;
+  line-height:1.33!important;
+  font-weight:600!important;
   letter-spacing:normal!important;
 }
 
 /* H4-H6: the same 700 weight as the other titles, so a card or pricing
    sub-heading cannot come out heavier or lighter than an H1. */
-:is(main,.card,.wrap,.page-wrap) h4,
-:is(main,.card,.wrap,.page-wrap) h5,
-:is(main,.card,.wrap,.page-wrap) h6,
-:is(main,.card,.wrap,.page-wrap) h4 *,
-:is(main,.card,.wrap,.page-wrap) h5 *,
-:is(main,.card,.wrap,.page-wrap) h6 *{
+:is(main:not(#home),.card,.wrap,.page-wrap) h4,
+:is(main:not(#home),.card,.wrap,.page-wrap) h5,
+:is(main:not(#home),.card,.wrap,.page-wrap) h6,
+:is(main:not(#home),.card,.wrap,.page-wrap) h4 *,
+:is(main:not(#home),.card,.wrap,.page-wrap) h5 *,
+:is(main:not(#home),.card,.wrap,.page-wrap) h6 *{
   font-family:var(--type-display)!important;
-  font-weight:700!important;
+  font-weight:600!important;
 }
 
 /* Content that sits outside <main>: the Competitor Intelligence landing page
@@ -60,7 +60,7 @@
    while every title still carries the site's 700. */
 :is(#top,.hero,.content) :is(h1,h2,h3,h4,h5,h6),
 :is(#top,.hero,.content) :is(h1,h2,h3,h4,h5,h6) *{
-  font-weight:700!important;
+  font-weight:600!important;
 }
 
 /* Body copy: one size everywhere, including inside article bodies.
@@ -70,14 +70,14 @@
    labels: display type (font-display, text-lg…text-5xl), small print (text-xs and
    text-[…px]), and eyebrow or uppercase labels. One :not() with a list keeps the
    specificity at a single class so it cannot out-rank the eyebrow rule below. */
-:is(main,article,.card,.wrap,.page-wrap) :is(p,li,dt,dd,blockquote,figcaption,td,th,summary,legend):not(
+:is(main:not(#home),article,.card,.wrap,.page-wrap) :is(p,li,dt,dd,blockquote,figcaption,td,th,summary,legend):not(
   [class*="font-display"],[class*="eyebrow"],[class*="kicker"],[class*="text-xs"],
   [class*="text-["],[class*="text-lg"],[class*="text-xl"],[class*="text-2xl"],
   [class*="text-3xl"],[class*="text-4xl"],[class*="text-5xl"],[class~="uppercase"],.tag
 ){
   font-family:var(--type-body)!important;
   font-size:var(--type-body-size)!important;
-  line-height:1.7!important;
+  line-height:1.625!important;
   letter-spacing:normal!important;
 }
 
@@ -124,10 +124,10 @@ html body .aeogeo-cookie-close{
 /* Opt-in: render a paragraph at the standard h2 size and weight. */
 p.type-h2,h2.type-h2{
   font-family:var(--type-display)!important;
-  font-size:clamp(1.625rem,2.8vw,2rem)!important;
-  line-height:1.2!important;
-  font-weight:700!important;
-  letter-spacing:-0.005em!important;
+  font-size:clamp(1.875rem,3vw,2.25rem)!important;
+  line-height:1.11!important;
+  font-weight:600!important;
+  letter-spacing:-0.025em!important;
 }
 
 /* Mobile tap targets: FAQ rows and service-category jump pills. */
@@ -170,7 +170,7 @@ html body :is(
   -webkit-text-fill-color:#50c878!important;
   font-size:12px!important;
   line-height:16px!important;
-  font-weight:700!important;
+  font-weight:600!important;
   letter-spacing:.12em!important;
   margin:0 0 12px!important;
 }
@@ -186,8 +186,8 @@ html body :is(
 #geo-pricing-rewrite article.glass h2,
 body.services-page .route-details section.glass h2,
 #kg-title{
-  font-size:1.375rem!important;
-  line-height:1.3!important;
+  font-size:1.25rem!important;
+  line-height:1.33!important;
   letter-spacing:normal!important;
 }
 #plans .price-card .price,
@@ -407,14 +407,14 @@ html body a.website-mobile-consultation[class]{
    SITE-WIDE TYPE LOCK
    This file is the last stylesheet on every page, so these four roles are
    the same size everywhere, on static pages, on #home and inside #root
-   apps: H1 44 (32 on small screens), H2 32 (26 small), H3 22, body 16,
-   small print 14, micro 12, eyebrow 12. Prices, pull quotes and other
-   display numbers keep their own sizes.
+   apps: H1 54 (36 on small screens), H2 36 (30 small), H3 24, body 17
+   (16 small), small print 14, micro 12, eyebrow 12. Prices, pull quotes and
+   other display numbers keep their own sizes.
    ===================================================================== */
 :root{
-  --type-h1:clamp(2rem,4vw,2.75rem);
-  --type-h2:clamp(1.625rem,2.8vw,2rem);
-  --type-h3:1.375rem;
+  --type-h1:clamp(2.25rem,4.4vw,3.375rem);
+  --type-h2:clamp(1.875rem,3vw,2.25rem);
+  --type-h3:1.5rem;
   --type-small:.875rem;
   --type-micro:.75rem;
 }
@@ -423,21 +423,21 @@ html body :is(main,#root,#home) :is(h1):not(header *,footer *){
   font-family:var(--type-display)!important;
   font-size:var(--type-h1)!important;
   line-height:1.12!important;
-  font-weight:700!important;
+  font-weight:600!important;
   letter-spacing:-0.01em!important;
 }
 html body :is(main,#root,#home) :is(h2):not(header *,footer *){
   font-family:var(--type-display)!important;
   font-size:var(--type-h2)!important;
-  line-height:1.2!important;
-  font-weight:700!important;
-  letter-spacing:-0.005em!important;
+  line-height:1.11!important;
+  font-weight:600!important;
+  letter-spacing:-0.025em!important;
 }
 html body :is(main,#root,#home) :is(h3):not(header *,footer *){
   font-family:var(--type-display)!important;
   font-size:var(--type-h3)!important;
-  line-height:1.3!important;
-  font-weight:700!important;
+  line-height:1.35!important;
+  font-weight:600!important;
   letter-spacing:normal!important;
 }
 
@@ -450,7 +450,7 @@ html body :is(main,#root,#home) :is(p,li,td,dd,dt,blockquote,figcaption,summary,
 ){
   font-family:var(--type-body)!important;
   font-size:var(--type-body-size)!important;
-  line-height:1.7!important;
+  line-height:1.625!important;
   letter-spacing:normal!important;
 }
 
