@@ -2963,6 +2963,12 @@
     gap: 14px !important;
     padding: 18px 20px !important;
   }
+  html body #home .ed-plan .ed-plan-cta {
+    padding-top: 1.75rem !important;
+  }
+  html body #home .ed-plan .ed-plan-note {
+    margin-top: 0.9rem !important;
+  }
   html body #home .ed-table tbody tr {
     background: rgb(110 168 255 / 0.24) !important;
   }
