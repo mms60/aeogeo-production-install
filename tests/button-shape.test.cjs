@@ -211,22 +211,19 @@ test('the canonical rule covers every real CTA class', () => {
   }
 });
 
-test('the homepage plan table CTAs are covered by the structural rule', () => {
+test('the homepage plan CTAs are covered by the structural rule', () => {
   const home = fs.readFileSync(path.join(ROOT, 'site/index.html'), 'utf8');
-  assert.ok(classTokens(home).has('hr-plan-table'), 'homepage no longer ships .hr-plan-table');
+  const tokens = classTokens(home);
 
-  const planTableIndex = home.indexOf('hr-plan-table');
-  const afterTable = home.slice(planTableIndex, planTableIndex + 4000);
-  assert.match(afterTable, /<td[^>]*>\s*<a\s+(?![^>]*\bclass=)/i,
-    'expected a classless <a> inside a plan-table cell; if these links gained a class, add it to CTA_CLASSES');
+  // The homepage pricing cards replaced the old plan table; their CTAs still
+  // need the canonical 12px treatment instead of becoming pills.
+  const planCtas = ['btn-primary', 'btn-secondary'].filter(cls => tokens.has(cls));
+  assert.ok(planCtas.length > 0, 'homepage plan CTAs lost their canonical button classes');
 
-  const structuralRule = rules(typographyCss).find(
-    rule => mentionsClass(rule.selector, 'hr-plan-table') && /(?:^|[\s>])a\[href\]/.test(rule.selector)
-  );
-  assert.ok(structuralRule, 'expected a .hr-plan-table ... td>a[href] rule for the classless plan links');
-  assert.match(structuralRule.body, /border-radius\s*:\s*12px\s*!important/i,
-    'the plan-table rule must force 12px as well');
-  assert.match(structuralRule.selector, /html body/, 'the plan-table rule needs the same specificity as the button rule');
+  for (const cls of planCtas) {
+    assert.ok(mentionsClass(canonicalRule.selector, cls),
+      `.${cls} is used by a homepage plan CTA but the canonical 12px rule does not cover it`);
+  }
 });
 
 test('every pill-styled class on a link or button is covered by the 12px rule or listed as deliberate', () => {
