@@ -59,7 +59,7 @@
       unifiedJson: {
         "@type": "ProfessionalService",
         "@id": "https://examplebrand.com/locations/dallas/#localbusiness",
-        "name": "Example Client Brand — Dallas",
+        "name": "Example Client Brand, Dallas",
         "parentOrganization": { "@id": "https://examplebrand.com/#organization" },
         "telephone": "+1-214-555-0199",
         "address": {

@@ -1,4 +1,4 @@
-/* AEOGEO AI Content Humanizer — server-side rewrite.
+/* AEOGEO AI Content Humanizer: server-side rewrite.
    Sends the passage to the site's serverless endpoint (/.netlify/functions/humanize),
    which holds the AI provider key. No model is downloaded; no text leaves except to that endpoint. */
 (function(){
@@ -41,7 +41,7 @@ function setBusy(next) {
 async function humanize() {
   if (busy) return;
   const text = input.value.trim();
-  if (!text) { setStatus('Paste your text first — then select Humanize text.', true); input.focus(); return; }
+  if (!text) { setStatus('Paste your text first, then select Humanize text.', true); input.focus(); return; }
   if (text.length > MAX) { setStatus('That is ' + text.length.toLocaleString('en-US') + ' characters. Shorten it to ' + MAX.toLocaleString('en-US') + ' or fewer, then try again.', true); input.focus(); return; }
   startTime = Date.now();
   controller = new AbortController();
@@ -51,7 +51,7 @@ async function humanize() {
   if (outCount) outCount.textContent = '0 words';
   setStatus('Working on your server… 0s');
   clearInterval(timer);
-  timer = setInterval(() => setStatus('Working on your server… ' + clock() + 's — usually a few seconds. Stop anytime.'), 500);
+  timer = setInterval(() => setStatus('Working on your server… ' + clock() + 's, usually a few seconds. Stop anytime.'), 500);
   try {
     const response = await fetch(ENDPOINT, {
       method: 'POST',
@@ -75,7 +75,7 @@ async function humanize() {
     setStatus('Draft ready in ' + clock() + 's. Check names, numbers, claims and tone against your original before publishing.');
   } catch (error) {
     if (error.name === 'AbortError') setStatus('Stopped. Your original is unchanged.');
-    else if (error instanceof TypeError) setStatus('You appear to be offline. Reconnect and try again — your original is unchanged.', true);
+    else if (error instanceof TypeError) setStatus('You appear to be offline. Reconnect and try again. Your original is unchanged.', true);
     else setStatus(error.message || 'The rewrite could not be completed. Please try again.', true);
   } finally {
     clearTimeout(timeout);
@@ -103,7 +103,7 @@ copyBtn && copyBtn.addEventListener('click', async () => {
   catch (_) {
     output.select();
     const ok = document.execCommand && document.execCommand('copy');
-    setStatus(ok ? 'Draft copied to your clipboard.' : 'Copy is unavailable. Your draft is selected — use your browser copy command.');
+    setStatus(ok ? 'Draft copied to your clipboard.' : 'Copy is unavailable. Your draft is selected, so use your browser copy command.');
   }
 });
 updateCount();

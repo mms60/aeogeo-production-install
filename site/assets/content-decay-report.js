@@ -286,14 +286,14 @@
 
       const words = document.createElement('td');
       words.className = 'cd-num';
-      words.textContent = Number.isFinite(Number(page.wordCount)) ? String(page.wordCount) : '—';
+      words.textContent = Number.isFinite(Number(page.wordCount)) ? String(page.wordCount) : 'n/a';
 
       const declared = document.createElement('td');
       declared.textContent = dateText(page.declaredModifiedAt) || 'None declared';
 
       const score = document.createElement('td');
       score.className = 'cd-num';
-      score.textContent = Number.isFinite(Number(page.pageScore)) ? String(page.pageScore) : '—';
+      score.textContent = Number.isFinite(Number(page.pageScore)) ? String(page.pageScore) : 'n/a';
 
       const severity = document.createElement('td');
       severity.append(badge(page.severity));
@@ -441,7 +441,7 @@
       + (email ? ' · ' + email : '');
 
     const score = Number(scan.overallScore);
-    overall.textContent = Number.isFinite(score) ? String(Math.round(score)) : '—';
+    overall.textContent = Number.isFinite(score) ? String(Math.round(score)) : 'n/a';
 
     const facts = Array.isArray(data.facts) ? data.facts : [];
     const factConflicts = Array.isArray(data.factConflicts) ? data.factConflicts : [];

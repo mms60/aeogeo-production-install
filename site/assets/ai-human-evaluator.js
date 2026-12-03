@@ -244,7 +244,7 @@
       var task = $('taskName').value.trim() || 'Task';
       var subject = 'AI Human Evaluator estimate: ' + task;
       var body = [
-        'AI Human Evaluator — cost comparison',
+        'AI Human Evaluator: cost comparison',
         '',
         'Task: ' + task,
         'Monthly task volume: ' + int0.format(Math.round(result.tasks)),

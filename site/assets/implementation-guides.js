@@ -39,12 +39,12 @@
     return list.filter(v=>v!==null && v!==undefined && String(v).trim()).map(v=>`<p class="pdf-evidence">${esc(v)}</p>`).join('') || '<p class="pdf-evidence">No additional evidence was captured.</p>';
   }
   function renderPlaybook(){
-    const sections=PLAYBOOK.map(s=>`<section class="pdf-tutorial"><h3>${esc(s.title)}</h3><p><b>Who:</b> ${esc(s.owner)}</p><p><b>Where:</b> ${esc(s.where)}</p><p><b>When:</b> ${esc(s.when)}</p><ol>${s.steps.map(step=>`<li>${esc(step)}</li>`).join('')}</ol>${s.example?`<div class="pdf-example"><h4>Illustrative example — replace every placeholder</h4><pre>${esc(s.example)}</pre></div>`:''}<p><b>How to check your work:</b> ${esc(s.verify)}</p><p><b>Important:</b> ${esc(s.caution)}</p></section>`).join('');
+    const sections=PLAYBOOK.map(s=>`<section class="pdf-tutorial"><h3>${esc(s.title)}</h3><p><b>Who:</b> ${esc(s.owner)}</p><p><b>Where:</b> ${esc(s.where)}</p><p><b>When:</b> ${esc(s.when)}</p><ol>${s.steps.map(step=>`<li>${esc(step)}</li>`).join('')}</ol>${s.example?`<div class="pdf-example"><h4>Illustrative example: replace every placeholder</h4><pre>${esc(s.example)}</pre></div>`:''}<p><b>How to check your work:</b> ${esc(s.verify)}</p><p><b>Important:</b> ${esc(s.caution)}</p></section>`).join('');
     return `<section id="pdf-playbook"><h2>Practical implementation tutorials</h2><p>Use these general tutorials with the page-specific evidence above. They do not assert that an unavailable issue exists.</p><p><a href="#pdf-page-index">Back to the page list</a></p>${sections}</section>`;
   }
   function renderAppendix(report, templateFn){
     const pages=Array.isArray(report && report.pages)?report.pages:[];
-    const index=pages.map((p,i)=>`<li><a href="#pdf-site-page-${i+1}">${esc(p.title || p.path || p.url || 'Untitled page')} — ${esc(p.url || p.path || 'address not recorded')}</a></li>`).join('');
+    const index=pages.map((p,i)=>`<li><a href="#pdf-site-page-${i+1}">${esc(p.title || p.path || p.url || 'Untitled page')} · ${esc(p.url || p.path || 'address not recorded')}</a></li>`).join('');
     const header=`<h1>Complete page-by-page analysis and implementation guide</h1><p>This section contains every page and every metric included in the saved report. The PDF can be longer than the number of website pages analyzed.</p><p>Measured checks are observations; heuristics are review cues. Not evaluated does not mean a page failed. Instructions are general guidance, not proof that a change is needed. Do not assume rankings or AI citations were measured.</p><nav id="pdf-page-index" aria-label="List of analyzed pages"><h2>Find an analyzed page</h2><p>Select a page to go directly to its full findings and instructions.</p><ol>${index}</ol><p><a href="#pdf-playbook">Go to the practical implementation tutorials</a></p></nav>`;
     const body=pages.map((p,i)=>{
       const metrics=Array.isArray(p.metrics)?p.metrics:[];

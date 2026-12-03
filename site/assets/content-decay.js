@@ -97,7 +97,7 @@
     pendingConfirm = null;
     offer.hidden = false;
     if (offerHost) offerHost.textContent = scan.hostname || 'this site';
-    setBuyButton('Buy the report — $49');
+    setBuyButton('Buy the report · $49');
     setBuyStatus('');
     rememberScan(scan);
     applyCreditToScan(scan.id);
@@ -122,7 +122,7 @@
       if (!active) {
         checkoutBusy = false;
         track('content_decay_checkout_signin', factParams());
-        setBuyButton('Sign in to buy — $49', {
+        setBuyButton('Sign in to buy · $49', {
           href: ContentDecaySession.signInUrl('/content-decay/?scan=' + encodeURIComponent(scanId) + '&buy=1')
         });
         setBuyStatus('The report is tied to your account. Sign in and you will come straight back to this scan.', 'error');
@@ -146,7 +146,7 @@
       }
       if (result.pending) {
         checkoutBusy = false;
-        setBuyButton('Buy the report — $49');
+        setBuyButton('Buy the report · $49');
         setBuyStatus('A payment for this report is already open. Reload this page in a moment to continue it.');
         return;
       }
@@ -156,14 +156,14 @@
     } catch (error) {
       checkoutBusy = false;
       if (error.status === 401) {
-        setBuyButton('Sign in to buy — $49', {
+        setBuyButton('Sign in to buy · $49', {
           href: ContentDecaySession.signInUrl('/content-decay/?scan=' + encodeURIComponent(scanId) + '&buy=1')
         });
         setBuyStatus('Your session has ended. Sign in again to continue.', 'error');
         return;
       }
       track('content_decay_checkout_failed', {...factParams(), mode: 'scan'});
-      setBuyButton('Try checkout again — $49');
+      setBuyButton('Try checkout again · $49');
       setBuyStatus(error.message || 'Checkout could not open. No payment was taken.', 'error');
     }
   }
@@ -195,7 +195,7 @@
       });
       if (result.paid === false) {
         pendingConfirm = null;
-        setBuyButton('Buy the report — $49');
+        setBuyButton('Buy the report · $49');
         setBuyStatus(result.refunded
           ? 'This purchase was refunded, so the report is no longer available. You can buy it again if you want access.'
           : 'This purchase is no longer active, so the report is not available.', 'error');
@@ -246,7 +246,7 @@
   function creditMessage(remembered) {
     return 'Your $49 report is already paid for'
       + (remembered && remembered.hostname ? ' and is waiting for your ' + remembered.hostname + ' scan' : '')
-      + '. Scan the site and the report opens automatically — there is nothing more to pay.';
+      + '. Scan the site and the report opens automatically. There is nothing more to pay.';
   }
 
   // Shows the credit that is already paid for, so the page never invites a
@@ -258,7 +258,7 @@
       track('content_decay_credit_offered', factParams());
     }
     const remembered = lastScan();
-    setBuyButton('Credit ready — scan your site');
+    setBuyButton('Credit ready · scan your site');
     setBuyStatus(creditMessage(remembered), 'busy');
     // The scan the credit is meant for is one click away instead of retyping the
     // address, which is also what keeps it off a different site by accident.
@@ -320,7 +320,7 @@
     // Measured from now, not from the server's clock, so an unsynced device
     // cannot offer a session that has already expired.
     pendingUntil = Number.isFinite(seconds) && seconds > 0 ? Date.now() + seconds * 1000 : Date.now();
-    setBuyButton('Continue checkout — $49', {href: state.checkoutUrl});
+    setBuyButton('Continue checkout · $49', {href: state.checkoutUrl});
     setBuyStatus('You started this payment earlier. Continue where you left off.');
   }
 
@@ -340,7 +340,7 @@
       if (!active) {
         checkoutBusy = false;
         track('content_decay_checkout_signin', factParams());
-        setBuyButton('Sign in to buy — $49', {
+        setBuyButton('Sign in to buy · $49', {
           href: ContentDecaySession.signInUrl('/content-decay/?buy=1')
         });
         setBuyStatus('Sign in and you will come straight back here to pay for the report.', 'error');
@@ -363,7 +363,7 @@
           return;
         }
         if (result.pending) {
-          setBuyButton('Buy the report — $49');
+          setBuyButton('Buy the report · $49');
           setBuyStatus('A payment for this report is already open. Reload this page in a moment to continue it.');
           return;
         }
@@ -379,14 +379,14 @@
     } catch (error) {
       checkoutBusy = false;
       if (error.status === 401) {
-        setBuyButton('Sign in to buy — $49', {
+        setBuyButton('Sign in to buy · $49', {
           href: ContentDecaySession.signInUrl('/content-decay/?buy=1')
         });
         setBuyStatus('Your session has ended. Sign in again to continue.', 'error');
         return;
       }
       track('content_decay_checkout_failed', {...factParams(), mode: 'credit'});
-      setBuyButton('Try checkout again — $49');
+      setBuyButton('Try checkout again · $49');
       setBuyStatus(error.message || 'Checkout could not open. No payment was taken.', 'error');
     }
   }
@@ -417,7 +417,7 @@
         body: {sessionId, credit: true}
       });
       if (result.paid === false) {
-        setBuyButton('Buy the report — $49');
+        setBuyButton('Buy the report · $49');
         setBuyStatus(result.refunded
           ? 'This purchase was refunded, so there is no credit to use.'
           : 'This purchase is no longer active, so there is no credit to use.', 'error');
@@ -429,7 +429,7 @@
       // buyer wants, spend it here instead of asking them to scan again.
       const paidFor = currentScanId || (lastScan() && lastScan().id) || null;
       if (paidFor && await applyCreditToScan(paidFor)) return;
-      setBuyButton('Buy the report — $49');
+      setBuyButton('Buy the report · $49');
       setBuyStatus('Payment received. Scan your site in step 1 and the report will open automatically.');
       setStatus('Payment received. Scan your site in step 1 and the report will open automatically.');
     } catch (error) {

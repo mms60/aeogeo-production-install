@@ -8,7 +8,7 @@
   --type-body:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   /* The two sizes the whole site reads at. Body copy and buttons each have one
      value, so a page cannot drift to 15px or 17px on its own. */
-  --type-body-size:1.0625rem;
+  --type-body-size:1rem;
   --type-button-size:1rem;
 }
 
@@ -381,3 +381,93 @@ html body a.website-consultation[class],
 html body a.website-mobile-consultation[class]{
   border-radius:12px!important;
 }
+
+/* =====================================================================
+   SITE-WIDE TYPE LOCK
+   This file is the last stylesheet on every page, so these four roles are
+   the same size everywhere, on static pages, on #home and inside #root
+   apps: H1 44 (32 on small screens), H2 32 (26 small), H3 22, body 16,
+   small print 14, micro 12, eyebrow 12. Prices, pull quotes and other
+   display numbers keep their own sizes.
+   ===================================================================== */
+:root{
+  --type-h1:clamp(2rem,4vw,2.75rem);
+  --type-h2:clamp(1.625rem,2.8vw,2rem);
+  --type-h3:1.375rem;
+  --type-small:.875rem;
+  --type-micro:.75rem;
+}
+
+html body :is(main,#root,#home) :is(h1):not(header *,footer *){
+  font-family:var(--type-display)!important;
+  font-size:var(--type-h1)!important;
+  line-height:1.12!important;
+  font-weight:800!important;
+  letter-spacing:-0.01em!important;
+}
+html body :is(main,#root,#home) :is(h2):not(header *,footer *){
+  font-family:var(--type-display)!important;
+  font-size:var(--type-h2)!important;
+  line-height:1.2!important;
+  font-weight:700!important;
+  letter-spacing:-0.005em!important;
+}
+html body :is(main,#root,#home) :is(h3):not(header *,footer *){
+  font-family:var(--type-display)!important;
+  font-size:var(--type-h3)!important;
+  line-height:1.3!important;
+  font-weight:700!important;
+  letter-spacing:normal!important;
+}
+
+html body :is(main,#root,#home) :is(p,li,td,dd,dt,blockquote,figcaption,summary,legend):not(
+  [class*="font-display"],[class*="eyebrow"],[class*="kicker"],[class*="tag"],
+  [class*="text-["],[class*="text-xs"],[class*="text-sm"],[class*="text-lg"],
+  [class*="text-xl"],[class*="text-2xl"],[class*="text-3xl"],[class*="text-4xl"],
+  [class*="text-5xl"],[class*="text-6xl"],[class~="uppercase"],
+  header *,footer *
+){
+  font-family:var(--type-body)!important;
+  font-size:var(--type-body-size)!important;
+  line-height:1.7!important;
+  letter-spacing:normal!important;
+}
+
+html body :is(main,#root,#home) [class*="text-sm"]{font-size:var(--type-small)!important;line-height:1.6!important}
+html body :is(main,#root,#home) [class*="text-xs"]{font-size:var(--type-micro)!important;line-height:1.55!important}
+/* ARBITRARY SIZE NORMALISATION
+   Pages had drifted to 8px-15.5px arbitrary sizes. They now land on the three
+   canonical steps: 16 body, 14 small, 12 micro. Each rule is emitted twice:
+   once plainly, once with an ID+class prefix that outranks #home's own
+   per-utility !important sizes. */
+:is(.text-\[11px\],.text-\[0\.78rem\],.text-\[0\.68rem\],.text-\[0\.62rem\],.text-\[0\.7rem\],.text-\[0\.72rem\],.text-\[9px\],.text-\[10px\],.text-\[8px\],.text-\[10\.5px\],.text-\[0\.74rem\]){font-size:var(--type-micro)!important;line-height:1.5!important}
+html body main#home.home :is(.text-\[11px\],.text-\[0\.78rem\],.text-\[0\.68rem\],.text-\[0\.62rem\],.text-\[0\.7rem\],.text-\[0\.72rem\],.text-\[9px\],.text-\[10px\],.text-\[8px\],.text-\[10\.5px\],.text-\[0\.74rem\]){font-size:var(--type-micro)!important;line-height:1.5!important}
+:is(.text-\[13px\],.text-\[15px\],.text-\[0\.95rem\],.text-\[0\.92rem\]){font-size:var(--type-small)!important;line-height:1.6!important}
+html body main#home.home :is(.text-\[13px\],.text-\[15px\],.text-\[0\.95rem\],.text-\[0\.92rem\]){font-size:var(--type-small)!important;line-height:1.6!important}
+:is(.text-\[0\.97rem\]){font-size:var(--type-body-size)!important;line-height:1.7!important}
+html body main#home.home :is(.text-\[0\.97rem\]){font-size:var(--type-body-size)!important;line-height:1.7!important}
+
+/* Headings outrank the small-print utilities: an h3 that carries .text-sm is
+   still a heading. */
+html body :is(main,#root,#home) :is(h1,h2,h3):not([class*="text-"]){font-size:inherit}
+html body :is(main,#root,#home) :is(h1):is(h1),html body :is(main,#root,#home) :is(h1){font-size:var(--type-h1)!important}
+html body :is(main,#root,#home) :is(h2):is(h2){font-size:var(--type-h2)!important}
+html body :is(main,#root,#home) :is(h3):is(h3){font-size:var(--type-h3)!important}
+
+/* Lead paragraphs read at body size, like every other paragraph. */
+html body :is(main,#root,#home) p[class*="text-lg"]:not([class*="font-display"]){font-size:var(--type-body-size)!important;line-height:1.7!important}
+
+/* ---------------------------------------------------------------------------
+   FINAL TYPE AUTHORITY
+   Last word on heading sizes. Doubling the scope gives these rules two IDs,
+   which outranks every page stylesheet that pins a heading with its own ID
+   (e.g. the GEO audit pricing cards) and every per-utility !important size
+   the homepage design ships. Nothing with a price, pull-quote or display
+   number is touched: those are p/div with the display role, not h1-h3.
+   --------------------------------------------------------------------------- */
+html body :is(main,#root,#home):is(main,#root,#home) :is(h1):not(header *,footer *){font-size:var(--type-h1)!important;line-height:1.12!important}
+html body :is(main,#root,#home):is(main,#root,#home) :is(h2):not(header *,footer *){font-size:var(--type-h2)!important;line-height:1.2!important}
+html body :is(main,#root,#home):is(main,#root,#home) :is(h3):not(header *,footer *){font-size:var(--type-h3)!important;line-height:1.3!important}
+html body main#home.home:is(main) :is(h1):not(header *,footer *){font-size:var(--type-h1)!important;line-height:1.12!important}
+html body main#home.home:is(main) :is(h2):not(header *,footer *){font-size:var(--type-h2)!important;line-height:1.2!important}
+html body main#home.home:is(main) :is(h3):not(header *,footer *){font-size:var(--type-h3)!important;line-height:1.3!important}

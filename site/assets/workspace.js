@@ -16,7 +16,7 @@ let client;
 const getClient=()=>client||(client=window.supabase.createClient(supabaseURL,publicKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}));
 const statusLabel=v=>STATUS_LABELS[v]||v||'Unknown';
 const verificationLabel=v=>VERIFICATION_LABELS[v]||v||'Unknown';
-const scoreText=v=>v===null||v===undefined||v===''?'—':(Number.isFinite(Number(v))?Math.round(Number(v)):'—');
+const scoreText=v=>v===null||v===undefined||v===''?'n/a':(Number.isFinite(Number(v))?Math.round(Number(v)):'n/a');
 const dateText=v=>{if(!v)return 'Not yet';const d=new Date(v);return Number.isNaN(d.getTime())?'Not recorded':d.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});};
 const dateTimeText=v=>{if(!v)return 'Not yet';const d=new Date(v);return Number.isNaN(d.getTime())?'Not recorded':d.toLocaleString();};
 function safeHTTP(v){try{const u=new URL(v);return u.protocol==='https:'?u.href:'#';}catch{return '#';}}
@@ -396,7 +396,7 @@ async function renderHistory(id){
  showApp(content,routeLink('/app/dashboard/','Workspace')+'<span aria-hidden="true">/</span>'+routeLink(websitePath(w.id),esc(w.name))+'<span aria-hidden="true">/</span><span>History</span>');
 }
 
-function money(cents){return Number.isFinite(Number(cents))?'$'+(Number(cents)/100).toFixed(0):'—';}
+function money(cents){return Number.isFinite(Number(cents))?'$'+(Number(cents)/100).toFixed(0):'n/a';}
 
 async function renderBilling(){
  const data=await api('billing');
