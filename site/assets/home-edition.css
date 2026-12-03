@@ -3208,3 +3208,37 @@
     margin-top: 16px !important;
   }
 }
+
+/* Buyer cards: smaller than the reference, as requested */
+@layer theme {
+  html body #home .ed-buyer {
+    padding: 12px 14px !important;
+  }
+  html body #home .ed-buyer h3 {
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    line-height: 1.4 !important;
+    letter-spacing: 0.01em !important;
+  }
+  html body #home .ed-buyer h3 svg {
+    width: 12px !important;
+    height: 12px !important;
+  }
+  html body #home .ed-buyer p {
+    font-size: 11px !important;
+    line-height: 1.55 !important;
+  }
+}
+
+/* More air under every eyebrow */
+@layer theme {
+  html body #home .ed-kicker,
+  html body #home .ed-kicker--pill,
+  html body #home .ed-kicker--mint {
+    margin-block: 0 24px !important;
+  }
+  html body #home .ed-head h2 + .ed-lede,
+  html body #home .ed-audit h2 + .ed-lede {
+    margin-top: 20px !important;
+  }
+}
