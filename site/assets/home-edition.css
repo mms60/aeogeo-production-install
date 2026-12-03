@@ -3167,3 +3167,30 @@
     font-size: 13px !important;
   }
 }
+
+/* One accent for every section eyebrow */
+@layer theme {
+  html body #home .ed-kicker,
+  html body #home .ed-kicker--pill,
+  html body #home .ed-kicker--mint,
+  html body #home .ed-preview-label,
+  html body #home .ed-signals-title {
+    color: #34d399 !important;
+    -webkit-text-fill-color: currentColor !important;
+  }
+  html body #home .ed-kicker svg,
+  html body #home .ed-kicker--pill svg,
+  html body #home .ed-preview-label svg {
+    --ed-icon: #34d399;
+    color: #34d399 !important;
+  }
+}
+
+@layer theme {
+  html body #home .ed-compare .ed-kicker,
+  html body #home #pricing .ed-kicker,
+  html body #home #pricing .ed-head .ed-kicker {
+    color: #34d399 !important;
+    -webkit-text-fill-color: currentColor !important;
+  }
+}
