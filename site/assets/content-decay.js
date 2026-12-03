@@ -756,6 +756,21 @@
     startCreditPurchase();
   }
 
+  // The diagnostic hub submits this page as ?url=..., so the visitor's domain
+  // must not be dropped at the door: prefill the form and run the same scan the
+  // page's own button runs. The parameter is then stripped so a reload cannot
+  // start a second scan, and purchase returns above win because those URLs
+  // carry their own state.
+  const sharedUrl = (params.get('url') || '').trim();
+  if (sharedUrl && !linkedScan && !returnedSession && params.get('buy') !== '1') {
+    input.value = sharedUrl;
+    const cleanUrl = new URL(location.href);
+    cleanUrl.searchParams.delete('url');
+    history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+    if (typeof form.requestSubmit === 'function') form.requestSubmit();
+    else form.dispatchEvent(new Event('submit', {cancelable: true}));
+  }
+
   // A returning buyer may already hold an unspent credit. Showing it here is
   // what stops the page from selling the same report twice. The buy=1 branch
   // above already asked, so it is not asked twice.
