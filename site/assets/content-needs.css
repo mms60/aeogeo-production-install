@@ -59,3 +59,16 @@
   line-height:1.15!important;
   letter-spacing:-.02em;
 }
+
+/* Alignment pass for the GEO content checker: one left edge per column and one
+   measure per text block. The hero used to keep the centered-hero 46rem cap on a
+   left-aligned page, and the step lists were indented with their markers reset
+   away, so headings, paragraphs and lists each started at a different x. */
+.cc-hero.cc-checker-hero{max-width:none;margin:0;text-align:left}
+.cc-hero.cc-checker-hero h1{max-width:58rem;text-wrap:balance}
+.cc-hero.cc-checker-hero > p:not(.cc-eyebrow){max-width:46rem}
+.cc-hero.cc-checker-hero .cc-steps{max-width:46rem;padding-left:0;list-style:none;margin:20px 0 0}
+.cc-hero.cc-checker-hero .cc-steps li{padding-left:0;margin:12px 0}
+.cc-page .cc-box .cc-steps{list-style:disc;padding-left:1.15em;margin:16px 0}
+.cc-page .cc-box .cc-steps li{padding-left:.3em}
+.cc-page .cc-box > p{max-width:74ch}
