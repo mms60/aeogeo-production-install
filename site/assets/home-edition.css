@@ -3242,3 +3242,17 @@
     margin-top: 20px !important;
   }
 }
+
+/* Suite card pills read green */
+@layer theme {
+  html body #home .ed-suite-card .ed-pill,
+  html body #home .ed-suite-card .ed-suite-top .ed-pill {
+    color: #34d399 !important;
+    -webkit-text-fill-color: currentColor !important;
+    border-color: rgba(52, 211, 153, 0.45) !important;
+    background: rgba(16, 185, 129, 0.14) !important;
+  }
+  html body #home .ed-suite-card .ed-pill svg {
+    --ed-icon: #34d399;
+  }
+}
