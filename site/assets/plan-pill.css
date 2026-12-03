@@ -23,3 +23,49 @@
   text-transform: uppercase;
   color: #b9ccff;
 }
+
+/* Pricing card CTAs: every card is a flex column (see the markup), so the CTA
+   wrapper takes the leftover space and each button sits on the card's bottom
+   edge. That keeps the buttons on one line across a row even when the card
+   copy above them is a different length. */
+.pricing-cta {
+  margin-top: auto;
+  padding-top: 24px;
+  /* The wrapper is exactly as wide as the space the card gives its button, so
+     its own width, not the viewport, decides whether a label has to wrap. */
+  container-type: inline-size;
+  container-name: pricing-cta;
+}
+
+/* Buttons in a row must share a top edge. With the CTA pinned to the card
+   bottom, that only holds if every button is the same height, so a wrapped
+   label cannot be allowed to grow just one of them. A wide card keeps the
+   label on one line and reserves nothing extra; a card narrower than the
+   longest label reserves the lines the label actually needs. The steps below
+   are the widths at which the labels measured on this page wrap, so the
+   reservation follows the card instead of a viewport range. */
+.pricing-cta .btn-primary {
+  white-space: nowrap;
+}
+
+@container pricing-cta (max-width: 280px) {
+  /* The longest label is about 224px of text plus the button's 48px of side
+     padding, so below roughly 272px of wrapper width labels start to wrap and
+     every button reserves the second line (shorter labels centre in the same
+     height, which keeps the row's top edges together). The site-wide CTA rule
+     pins min-height:48px!important and its long :not() chain outranks a plain
+     min-height here, so set the height instead: 72px clears that 48px floor. */
+  .pricing-cta > a.btn-primary {
+    white-space: normal;
+    height: 72px;
+  }
+}
+
+@container pricing-cta (max-width: 180px) {
+  /* Two cards per row at tablet width leave about 170px for the button, where
+     the longest labels need a third line; 96px holds three lines, so the row
+     stays level instead of one button clipping its label. */
+  .pricing-cta > a.btn-primary {
+    height: 96px;
+  }
+}

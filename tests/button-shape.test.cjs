@@ -31,7 +31,13 @@ const SITE = path.join(ROOT, 'site');
 const TYPOGRAPHY_CSS = path.join(SITE, 'assets', 'typography-consistency.css');
 
 // Real CTA classes, each with the page that ships it today.
+// .btn-primary and .btn-secondary are the site-wide buttons. They were added
+// after the homepage plan cards were re-pilled by a scoped `#home .btn-primary`
+// rule with !important: listing them here means the escalation test below fails
+// on any later scoped rule that gives them a pill radius, wherever it lives.
 const CTA_CLASSES = [
+  { cls: 'btn-primary', pages: ['site/index.html', 'site/pricing.html'] },
+  { cls: 'btn-secondary', pages: ['site/index.html'] },
   { cls: 'hr-button', pages: ['site/index.html', 'site/free-tools/index.html'] },
   { cls: 'hr-button-secondary', pages: ['site/index.html', 'site/free-tools/index.html'] },
   { cls: 'cd-cta', pages: ['site/content-decay/index.html'] },
