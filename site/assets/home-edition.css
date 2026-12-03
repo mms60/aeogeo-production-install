@@ -2963,6 +2963,13 @@
     gap: 14px !important;
     padding: 18px 20px !important;
   }
+  html body #home .ed-close p {
+    margin-top: 1.15rem !important;
+  }
+  html body #home .ed-close-actions {
+    margin-top: 1.75rem !important;
+    gap: 1rem !important;
+  }
   html body #home .ed-plan .ed-plan-cta {
     padding-top: 1.75rem !important;
   }
