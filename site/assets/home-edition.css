@@ -2963,6 +2963,15 @@
     gap: 14px !important;
     padding: 18px 20px !important;
   }
+  html body #home .ed-table tbody tr {
+    background: rgb(110 168 255 / 0.24) !important;
+  }
+  html body #home .ed-table tbody tr:nth-child(even) {
+    background: rgb(110 168 255 / 0.14) !important;
+  }
+  html body #home .ed-table thead th {
+    background: rgb(110 168 255 / 0.34) !important;
+  }
   html body #home .ed-suite-kicker {
     margin: clamp(2.5rem, 4vw, 3rem) 0 1.5rem !important;
   }
