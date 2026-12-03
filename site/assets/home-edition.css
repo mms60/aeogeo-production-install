@@ -3101,3 +3101,21 @@
     -webkit-text-fill-color: transparent !important;
   }
 }
+
+/* Buyer cards inside the audit section, back to reference sizes */
+@layer theme {
+  html body #home .ed-buyer h3 {
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    line-height: 1.4 !important;
+  }
+  html body #home .ed-buyer h3 svg {
+    width: 14px !important;
+    height: 14px !important;
+  }
+  html body #home .ed-buyer p {
+    font-size: 12px !important;
+    line-height: 1.6 !important;
+    color: #c0d1ed !important;
+  }
+}
