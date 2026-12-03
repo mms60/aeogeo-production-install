@@ -3147,3 +3147,23 @@
     --ed-icon: currentColor;
   }
 }
+
+/* Two-paths cards: reference body sizes, identical in both cards */
+@layer theme {
+  html body #home .ed-path .ed-path-best,
+  html body #home .ed-path .ed-checks li,
+  html body #home .ed-path .ed-checks li span {
+    font-size: 14px !important;
+    line-height: 1.6 !important;
+  }
+  html body #home .ed-path .ed-pill {
+    font-size: 12px !important;
+  }
+  html body #home .ed-path .ed-small {
+    font-size: 12px !important;
+  }
+  html body #home .ed-path .ed-path-more,
+  html body #home .ed-path .ed-path-more a {
+    font-size: 13px !important;
+  }
+}
