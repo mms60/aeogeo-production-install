@@ -218,3 +218,15 @@ html body footer details.footer-accordion summary:focus-visible{outline:2px soli
 [data-aeogeo-standalone-article] [data-aeogeo-sources] h2{margin:0 0 1.25rem}
 [data-aeogeo-standalone-article] [data-aeogeo-sources] p{margin-bottom:1.25rem}
 [data-aeogeo-standalone-article] [data-aeogeo-sources] ul{margin-top:0}
+
+/* Competitor sample table: keep the compact report scale. The site body-type
+   rule was forcing every cell to 17px, which overflowed the six-column layout
+   and left the teaser row unreadable. */
+html body #sampleMatrix table.compare { font-size: 13px !important; }
+html body #sampleMatrix table.compare td { font-size: 13px !important; line-height: 1.45; }
+html body #sampleMatrix table.compare tbody th { font-size: 13px !important; line-height: 1.45; }
+html body #sampleMatrix table.compare thead th { font-size: 11px !important; line-height: 1.4; letter-spacing: .09em; }
+html body #sampleMatrix table.compare .group-row th { font-size: 11px !important; letter-spacing: .1em; }
+html body #sampleMatrix table.compare .blurred-row,
+html body #sampleMatrix table.compare .blurred-row td,
+html body #sampleMatrix table.compare .blurred-row th { filter: none !important; user-select: auto !important; }
