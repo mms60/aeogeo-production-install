@@ -3194,3 +3194,17 @@
     -webkit-text-fill-color: currentColor !important;
   }
 }
+
+/* Eyebrow and heading spacing, missing in every section */
+@layer theme {
+  html body #home .ed-kicker,
+  html body #home .ed-kicker--pill,
+  html body #home .ed-kicker--mint {
+    margin-block: 0 16px !important;
+    line-height: 1.5 !important;
+  }
+  html body #home .ed-head h2 + .ed-lede,
+  html body #home .ed-audit h2 + .ed-lede {
+    margin-top: 16px !important;
+  }
+}
