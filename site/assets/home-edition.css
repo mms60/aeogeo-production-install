@@ -2963,6 +2963,16 @@
     gap: 14px !important;
     padding: 18px 20px !important;
   }
+  html body #home .ed-scorecard {
+    padding: clamp(1.25rem, 2vw, 1.75rem) !important;
+    border-radius: 16px !important;
+    gap: 1.15rem !important;
+  }
+  @media (max-width: 640px) {
+    html body #home .ed-scorecard {
+      padding: 18px !important;
+    }
+  }
   html body #home .ed-case-quote blockquote {
     font-size: 15px !important;
     font-style: italic !important;
