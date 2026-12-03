@@ -1973,131 +1973,12 @@
    Wrapped in a cascade layer on purpose: the compiled site sheet ships layered
    !important headings, and for important declarations the earlier layer wins,
    which is why unlayered overrides (even with !important) did nothing here. */
-@layer theme {
-  html body #home h1 {
-    font-size: clamp(2.25rem, 3.75vw, 3.375rem) !important;
-    line-height: 1.12 !important;
-    letter-spacing: -0.03em !important;
-    font-weight: 600 !important;
-  }
 
-  html body #home h2 {
-    font-size: clamp(1.75rem, 2.5vw, 2.25rem) !important;
-    line-height: 1.11 !important;
-    letter-spacing: -0.025em !important;
-    font-weight: 600 !important;
-  }
-
-  html body #home h3 {
-    font-size: 1.125rem !important;
-    line-height: 1.33 !important;
-    font-weight: 600 !important;
-  }
-
-  html body #home .ed-path h3,
-  html body #home .ed-plan h3,
-  html body #home .ed-runner-title,
-  html body #home .ed-form h3 {
-    font-size: 1.5rem !important;
-    line-height: 1.33 !important;
-  }
-
-  html body #home .ed-suite-title {
-    font-size: 1.25rem !important;
-    line-height: 1.3 !important;
-  }
-
-  html body #home .ed-addon h3,
-  html body #home .ed-compare h3 {
-    font-size: 1.25rem !important;
-    line-height: 1.3 !important;
-  }
-
-  html body #home .ed-suite-card h3 {
-    font-size: 1.125rem !important;
-    line-height: 1.35 !important;
-  }
-
-  html body #home .ed-scorecard h3,
-  html body #home .ed-buyers h3,
-  html body #home .ed-step h3,
-  html body #home .ed-minis h3 {
-    font-size: 1rem !important;
-    line-height: 1.4 !important;
-  }
-
-  html body #home .ed-hero-lede {
-    font-size: 1.125rem !important;
-    line-height: 1.625 !important;
-  }
-
-  html body #home p,
-  html body #home li,
-  html body #home summary {
-    line-height: 1.625 !important;
-  }
-
-  html body #home .ed-checks,
-  html body #home .ed-plan .ed-checks,
-  html body #home .ed-path-best,
-  html body #home .ed-addon p,
-  html body #home .ed-suite-card p {
-    line-height: 1.55 !important;
-  }
-}
 
 /* Pricing block, values taken from the reference SplitPricingSection:
    price 36px extrabold, card copy 12px, CTA 14px, struck anchor in ice with a
    rose rule (not red text), 16px between feature rows. */
-@layer theme {
-  html body #home .ed-plan-price strong {
-    font-size: 2.25rem !important;
-    font-weight: 800 !important;
-    line-height: 1.1 !important;
-    letter-spacing: -0.02em !important;
-  }
 
-  html body #home .ed-plan-price span {
-    font-size: 0.875rem !important;
-    font-weight: 500 !important;
-    color: #b9ccff !important;
-  }
-
-  html body #home .ed-plan .ed-plan-desc,
-  html body #home .ed-plan .ed-outcome p,
-  html body #home .ed-plan .ed-checks .ed-plan-feature,
-  html body #home .ed-plan .ed-checks li {
-    font-size: 0.75rem !important;
-    line-height: 1.6 !important;
-  }
-
-  html body #home .ed-plan .ed-outcome span {
-    font-size: 0.625rem !important;
-    letter-spacing: 0.06em !important;
-  }
-
-  html body #home .ed-plan .ed-checks {
-    gap: 1rem !important;
-  }
-
-  html body #home .ed-plan-cta .ed-btn {
-    font-size: 0.875rem !important;
-  }
-
-  html body #home .ed-strike {
-    color: #c0d1ed !important;
-    text-decoration-color: rgb(251 113 133 / 0.8) !important;
-    text-decoration-thickness: 1px !important;
-    font-size: 1.125rem !important;
-    font-weight: 700 !important;
-  }
-
-  html body #home .ed-price-box em {
-    font-size: 0.75rem !important;
-    font-weight: 700 !important;
-    color: #34d399 !important;
-  }
-}
 
 /* Card and button surfaces, taken verbatim from the reference index.css
    (aeo-card / aeo-card-featured / aeo-btn-primary / aeo-btn-secondary). */
@@ -2176,11 +2057,6 @@
   letter-spacing: -0.01em;
 }
 
-@layer theme {
-  html body #home .ed-metric:nth-child(3) strong {
-    color: #abc7ff !important;
-  }
-}
 
 /* Two-paths section, per TwoPathsSection: second card is the featured surface,
    inner padding 28/32px, list 14px with 12px gaps, "best for" 14px. */
@@ -2383,14 +2259,6 @@
   color: #b9ccff !important;
 }
 
-@layer theme {
-  html body #home .ed-form-note,
-  html body #home .ed-form .ed-form-note {
-    font-size: 0.6875rem !important;
-    text-align: center !important;
-    color: #b9ccff !important;
-  }
-}
 
 /* Section rhythm from the reference components: TwoPathsSection is py-20 (80px),
    the pricing section is py-24 (96px). */
@@ -2402,12 +2270,6 @@
   padding-block: 6rem;
 }
 
-@layer theme {
-  html body #home section#pricing,
-  html body #home #pricing {
-    padding-block: 6rem !important;
-  }
-}
 
 /* CTA rows stay on one line so the two path cards' buttons align on the same
    baseline; the audit link shrinks rather than wrapping. */
@@ -2429,82 +2291,6 @@
   font-weight: 600;
 }
 
-@layer theme {
-  html body #home .ed-path .ed-path-actions {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    align-items: center !important;
-    gap: 0.75rem !important;
-  }
-  html body #home .ed-path .ed-path-actions .ed-audit-link {
-    white-space: nowrap !important;
-    flex: 0 1 auto !important;
-    min-width: 0 !important;
-    font-size: 0.8125rem !important;
-  }
-  html body #home .ed-answer-top .ed-verified {
-    color: #6ee7b7 !important;
-    font-weight: 600 !important;
-  }
-}
-
-@layer theme {
-  html body #home .ed-path .ed-path-actions .ed-audit-link {
-    line-height: 1.5 !important;
-    padding: 0 !important;
-    height: auto !important;
-    max-height: 1.5rem !important;
-    display: inline-flex !important;
-    align-items: center !important;
-  }
-}
-
-@layer theme {
-  html body #home .ed-path .ed-path-actions > * {
-    align-self: center !important;
-    height: auto !important;
-  }
-  html body #home .ed-path .ed-path-actions .ed-btn {
-    height: 3rem !important;
-    min-height: 3rem !important;
-    padding-block: 0 !important;
-    align-items: center !important;
-  }
-}
-
-@layer theme {
-  html body #home .ed-paths .ed-path {
-    display: flex !important;
-    flex-direction: column !important;
-  }
-  html body #home .ed-paths .ed-path .ed-path-actions {
-    margin-top: auto !important;
-  }
-}
-
-@layer theme {
-  html body #home .ed-price-box .ed-strike,
-  html body #home .ed-price-box s {
-    color: #c0d1ed !important;
-    text-decoration-line: line-through !important;
-    text-decoration-style: solid !important;
-    text-decoration-color: rgba(251, 113, 133, 0.85) !important;
-    text-decoration-thickness: 2px !important;
-    font-size: 1.125rem !important;
-    font-weight: 700 !important;
-  }
-  html body #home .ed-price-box em {
-    color: #34d399 !important;
-    font-weight: 700 !important;
-  }
-  html body #home .ed-price-box > span {
-    color: #9abbff !important;
-    font-size: 0.6875rem !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.08em !important;
-    text-transform: uppercase !important;
-  }
-}
 
 /* The pricing note bar's audit prompt is a primary CTA, not a text link. */
 #home .ed-note-bar {
@@ -2520,137 +2306,6 @@
   white-space: nowrap;
 }
 
-@layer theme {
-  html body #home .ed-note-bar .ed-btn {
-    border-radius: 999px !important;
-    padding: 0.75rem 1.25rem !important;
-    font-size: 0.75rem !important;
-    font-weight: 700 !important;
-    line-height: 1.5 !important;
-    height: auto !important;
-  }
-}
-
-@layer theme {
-  html body #home .ed-audit .ed-scorecard h4 {
-    font-size: 0.875rem !important;
-    font-weight: 700 !important;
-    line-height: 1.4 !important;
-    color: #fff !important;
-    margin-top: 0.125rem !important;
-  }
-  html body #home .ed-audit .ed-scorecard p {
-    font-size: 0.75rem !important;
-    line-height: 1.6 !important;
-    color: #c0d1ed !important;
-    margin-top: 0.125rem !important;
-  }
-  html body #home .ed-audit .ed-scorecard-num {
-    font-size: 0.75rem !important;
-    font-weight: 700 !important;
-  }
-  html body #home .ed-audit > div > .ed-suite-title,
-  html body #home .ed-audit h3 {
-    font-size: 1.125rem !important;
-    line-height: 1.4 !important;
-    font-weight: 700 !important;
-  }
-  html body #home .ed-form h3 {
-    font-size: 1.5rem !important;
-    line-height: 1.25 !important;
-    font-weight: 700 !important;
-  }
-  html body #home .ed-form .text-xs,
-  html body #home .ed-form-mini {
-    font-size: 0.75rem !important;
-    line-height: 1.6 !important;
-  }
-}
-
-@layer theme {
-  html body #home .ed-scorecard h3,
-  html body #home .ed-scorecard h4 {
-    font-size: 0.875rem !important;
-    line-height: 1.4 !important;
-    font-weight: 700 !important;
-    color: #fff !important;
-  }
-  html body #home .ed-scorecard p {
-    font-size: 0.75rem !important;
-    line-height: 1.6 !important;
-    color: #c0d1ed !important;
-  }
-}
-
-@layer theme {
-  html body #home .ed-form .ed-form-minis summary,
-  html body #home .ed-form details summary {
-    font-size: 0.875rem !important;
-    line-height: 1.45 !important;
-    font-weight: 600 !important;
-  }
-  html body #home .ed-form details p {
-    font-size: 0.75rem !important;
-    line-height: 1.6 !important;
-    color: #c0d1ed !important;
-  }
-}
-
-@layer theme {
-  html body #home .ed-form-mini h3,
-  html body #home .ed-form-mini h4 {
-    font-size: 0.875rem !important;
-    line-height: 1.4 !important;
-    font-weight: 700 !important;
-  }
-  html body #home .ed-form-mini p {
-    font-size: 0.75rem !important;
-    line-height: 1.6 !important;
-    color: #c0d1ed !important;
-  }
-}
-
-@layer theme {
-  html body #home .ed-form-mini > strong,
-  html body #home .ed-form-mini > b,
-  html body #home .ed-form-mini > *:first-child {
-    font-size: 0.875rem !important;
-    font-weight: 700 !important;
-    line-height: 1.4 !important;
-    color: #fff !important;
-  }
-  html body #home .ed-form-mini p {
-    font-size: 0.75rem !important;
-    line-height: 1.6 !important;
-  }
-}
-
-@layer theme {
-  html body #home .ed-note-bar p {
-    font-size: 0.875rem !important;
-    line-height: 1.6 !important;
-    font-weight: 400 !important;
-    color: #dce6f7 !important;
-  }
-  html body #home .ed-compare p {
-    font-size: 0.875rem !important;
-    line-height: 1.6 !important;
-    font-weight: 400 !important;
-    color: #c0d1ed !important;
-  }
-  html body #home .ed-compare h3 {
-    font-size: 1.5rem !important;
-    line-height: 1.33 !important;
-    font-weight: 700 !important;
-    color: #fff !important;
-  }
-  html body #home .ed-compare .ed-kicker {
-    font-size: 0.75rem !important;
-    font-weight: 700 !important;
-    line-height: 1.4 !important;
-    letter-spacing: 0.1em !important;
-  }
-}
 
 /* AEOM process section restored from the live site, mapped onto the
    homepage surfaces so its cards match the rest of the page. */
@@ -2730,62 +2385,207 @@
   color: #c0d1ed;
 }
 
+
+/* Hero, matched to the reference component values */
+
+
+/* Signal chips: inline pills, never stacked boxes */
+
+
+/* AEOM steps + notes, and the two-paths CTA row */
+
+
+
+/* Reserve the badge slot so all three plan titles align */
+
+
+/* Responsive fallbacks for the homepage grids */
+
+
+/* Read as green, not as near-white */
+
+
+/* The compiled sheet forces white text-fill, which paints over every green accent */
+
+
+/* Buyer cards inside the audit section, back to reference sizes */
+
+
+/* Sprite icons inherit colour from <use>, not from the <svg>, so it has to be set there */
+
+
+/* Tint sprite icons through a custom property, which does inherit into <use> shadow content */
+
+
+/* Two-paths cards: reference body sizes, identical in both cards */
+
+
+/* One accent for every section eyebrow */
+
+
+/* Eyebrow and heading spacing, missing in every section */
+
+
+/* Buyer cards: smaller than the reference, as requested */
+
+
+/* More air under every eyebrow */
+
+
+/* Suite card pills read green */
+
+
+/* Add-on cards use the same type scale as the other card grids */
+
+
+/* Case study, laid out as two columns */
+
+
+/* Homepage overrides, consolidated from the blocks appended across revisions. */
 @layer theme {
-  html body #home section#faq {
+  html body #home h1 {
+    letter-spacing: -0.03em !important;
+  }
+  html body #home h2 {
+    font-size: clamp(1.75rem, 2.5vw, 2.25rem) !important;
+    line-height: 1.11 !important;
+  }
+  html body #home h3 {
+    font-size: 1.125rem !important;
+    line-height: 1.33 !important;
+  }
+  html body #home .ed-path h3, html body #home .ed-plan h3, html body #home .ed-runner-title {
+    font-size: 1.5rem !important;
+  }
+  html body #home .ed-suite-title {
+    font-size: 1.25rem !important;
+    line-height: 1.3 !important;
+  }
+  html body #home .ed-suite-card h3 {
+    line-height: 1.35 !important;
+  }
+  html body #home .ed-hero-lede {
+    font-size: 1.125rem !important;
+  }
+  html body #home li, html body #home p, html body #home summary {
+    line-height: 1.625 !important;
+  }
+  html body #home .ed-checks, html body #home .ed-path-best, html body #home .ed-suite-card p {
+    line-height: 1.55 !important;
+  }
+  html body #home .ed-plan-price strong {
+    font-size: 2.25rem !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.02em !important;
+    line-height: 1.1 !important;
+  }
+  html body #home .ed-plan-price span {
+    color: #b9ccff !important;
+    font-weight: 500 !important;
+  }
+  html body #home .ed-plan .ed-outcome span {
+    letter-spacing: 0.06em !important;
+  }
+  html body #home .ed-plan .ed-checks {
+    gap: 1rem !important;
+  }
+  html body #home .ed-plan-cta .ed-btn {
+    font-size: 0.875rem !important;
+  }
+  html body #home .ed-strike {
+    color: #c0d1ed !important;
+    font-size: 1.125rem !important;
+  }
+  html body #home .ed-form .ed-form-note, html body #home .ed-form-note {
+    color: #b9ccff !important;
+  }
+  html body #home .ed-path .ed-path-actions {
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    gap: 0.75rem !important;
+  }
+  html body #home .ed-path .ed-path-actions .ed-audit-link {
+    font-size: 0.8125rem !important;
+    max-height: 1.5rem !important;
+    white-space: nowrap !important;
+  }
+  html body #home .ed-path .ed-path-actions > * {
+    align-self: center !important;
+  }
+  html body #home .ed-path .ed-path-actions .ed-btn {
+    padding-block: 0 !important;
+  }
+  html body #home .ed-paths .ed-path {
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  html body #home .ed-paths .ed-path .ed-path-actions {
+    margin-top: auto !important;
+  }
+  html body #home .ed-price-box .ed-strike, html body #home .ed-price-box s {
+    text-decoration-color: rgba(251, 113, 133, 0.85) !important;
+    text-decoration-thickness: 2px !important;
+  }
+  html body #home .ed-price-box > span {
+    color: #9abbff !important;
+    font-size: 0.6875rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.08em !important;
+  }
+  html body #home .ed-note-bar .ed-btn {
+    border-radius: 999px !important;
+    font-size: 0.75rem !important;
+    font-weight: 700 !important;
+    line-height: 1.5 !important;
+    padding: 0.75rem 1.25rem !important;
+  }
+  html body #home .ed-audit .ed-scorecard p {
+    margin-top: 0.125rem !important;
+  }
+  html body #home .ed-audit > div > .ed-suite-title, html body #home .ed-audit h3 {
+    font-size: 1.125rem !important;
+    font-weight: 700 !important;
+    line-height: 1.4 !important;
+  }
+  html body #home .ed-form h3 {
+    font-size: 1.5rem !important;
+    line-height: 1.25 !important;
+  }
+  html body #home .ed-plan .ed-checks .ed-plan-feature, html body #home .ed-plan .ed-checks li, html body #home .ed-plan .ed-outcome p, html body #home .ed-plan .ed-plan-desc, html body #home .ed-form .text-xs, html body #home .ed-form-mini {
+    font-size: 0.75rem !important;
+    line-height: 1.6 !important;
+  }
+  html body #home .ed-form-mini h3, html body #home .ed-form-mini h4 {
+    font-size: 0.875rem !important;
+  }
+  html body #home .ed-scorecard h3, html body #home .ed-scorecard h4, html body #home .ed-form-mini > *:first-child, html body #home .ed-form-mini > b, html body #home .ed-form-mini > strong {
+    color: #fff !important;
+    font-size: 0.875rem !important;
+    font-weight: 700 !important;
+    line-height: 1.4 !important;
+  }
+  html body #home .ed-scorecard p, html body #home .ed-form details p, html body #home .ed-form-mini p {
+    font-size: 0.75rem !important;
+    line-height: 1.6 !important;
+  }
+  html body #home .ed-note-bar p {
+    color: #dce6f7 !important;
+    font-size: 0.875rem !important;
+    line-height: 1.6 !important;
+  }
+  html body #home .ed-compare h3 {
+    font-size: 1.5rem !important;
+    font-weight: 700 !important;
+  }
+  html body #home #pricing, html body #home section#pricing, html body #home section#faq {
     padding-block: 6rem !important;
   }
   html body #home section#start {
-    padding-block: 6rem !important;
     border-top: 1px solid rgba(55, 102, 233, 0.15) !important;
+    padding-block: 6rem !important;
   }
-}
-
-@layer theme {
-  html body #home .ed-kicker--mint {
-    color: #6ee7b7 !important;
-  }
-  html body #home .ed-pill--mint {
-    color: #6ee7b7 !important;
-    border-color: rgba(110, 231, 183, 0.45) !important;
-    background: rgba(16, 185, 129, 0.15) !important;
-  }
-  html body #home svg.ed-check-icon,
-  html body #home .ed-checks svg,
-  html body #home .ed-path li svg {
-    color: #34d399 !important;
-  }
-}
-
-@layer theme {
   html body #home #top {
     padding-block-start: 9rem !important;
-  }
-}
-
-/* Hero, matched to the reference component values */
-@layer theme {
-  html body #home .ed-kicker--pill {
-    color: #abc7ff !important;
-    background: rgba(12, 25, 48, 0.8) !important;
-    border: 1px solid #354e77 !important;
-    border-radius: 999px !important;
-    padding: 6px 14px !important;
-    font-size: 12px !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.12em !important;
-    text-transform: uppercase !important;
-  }
-  html body #home .ed-kicker--pill svg {
-    width: 14px !important;
-    height: 14px !important;
-    color: #6ea8ff !important;
-  }
-  html body #home #ed-hero-title .ed-accent {
-    background-image: linear-gradient(to right, #6ea8ff, #b9ccff, #ffffff) !important;
-    -webkit-background-clip: text !important;
-    background-clip: text !important;
-    -webkit-text-fill-color: transparent !important;
-    color: transparent !important;
   }
   html body #home .ed-hero-actions a {
     border-radius: 999px !important;
@@ -2799,85 +2599,56 @@
     padding: 14px 24px !important;
   }
   html body #home .ed-trust {
-    margin-top: 16px !important;
     gap: 8px 20px !important;
+    margin-top: 16px !important;
   }
   html body #home .ed-trust li {
+    color: #b9ccff !important;
     font-size: 12px !important;
     font-weight: 500 !important;
-    color: #b9ccff !important;
   }
   html body #home .ed-trust li svg {
-    width: 14px !important;
     height: 14px !important;
+    width: 14px !important;
   }
   html body #home .ed-stats {
+    border-top: 1px solid rgba(69, 96, 136, 0.4) !important;
+    gap: 24px !important;
     margin-top: 56px !important;
     padding-top: 32px !important;
-    border-top: 1px solid rgba(69, 96, 136, 0.4) !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    gap: 24px !important;
   }
   html body #home .ed-stat-icon {
-    width: 40px !important;
-    height: 40px !important;
-    border-radius: 12px !important;
-    color: #6ea8ff !important;
     background: #112342 !important;
     border: 1px solid #354e77 !important;
+    color: #6ea8ff !important;
   }
   html body #home .ed-stat-title {
     font-size: 18px !important;
-    font-weight: 700 !important;
-    color: #ffffff !important;
   }
   html body #home .ed-stat p {
     font-size: 12px !important;
-    color: #c0d1ed !important;
   }
-}
-
-/* Signal chips: inline pills, never stacked boxes */
-@layer theme {
   html body #home .ed-signals ul {
     display: flex !important;
     flex-wrap: wrap !important;
     gap: 6px !important;
     margin: 0 !important;
-    padding: 0 !important;
   }
   html body #home .ed-signals li {
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 5px !important;
-    white-space: nowrap !important;
-    width: auto !important;
-    max-width: none !important;
+    background: #112342 !important;
     border: 1px solid #354e77 !important;
     border-radius: 6px !important;
-    background: #112342 !important;
-    padding: 2px 8px !important;
     font-size: 11px !important;
     font-weight: 500 !important;
+    gap: 5px !important;
     line-height: 1.5 !important;
-    color: #d3e0ff !important;
+    padding: 2px 8px !important;
+    white-space: nowrap !important;
   }
   html body #home .ed-signals li svg {
-    width: 11px !important;
-    height: 11px !important;
-    flex: 0 0 auto !important;
     color: #34d399 !important;
-  }
-}
-
-/* AEOM steps + notes, and the two-paths CTA row */
-@layer theme {
-  html body #home .ed-path-actions {
-    display: flex !important;
-    flex-wrap: wrap !important;
-    align-items: center !important;
-    gap: 12px 16px !important;
-    margin-top: auto !important;
+    height: 11px !important;
+    width: 11px !important;
   }
   html body #home .ed-path-actions > * {
     position: static !important;
@@ -2888,507 +2659,325 @@
     flex-wrap: wrap !important;
     gap: 6px 10px !important;
   }
-  html body #home .ed-aeom-steps {
-    display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    gap: 20px !important;
-    margin: 48px 0 0 !important;
-    padding: 0 !important;
-    list-style: none !important;
-  }
   html body #home .ed-aeom-step {
     display: flex !important;
     flex-direction: column !important;
     gap: 8px !important;
-    padding: 24px !important;
   }
   html body #home .ed-aeom-num {
-    font-family: inherit !important;
-    font-size: 12px !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.1em !important;
     color: #9abbff !important;
   }
   html body #home .ed-aeom-step h3 {
     font-size: 20px !important;
-    font-weight: 600 !important;
-    line-height: 1.33 !important;
-    color: #ffffff !important;
     margin: 0 !important;
   }
   html body #home .ed-aeom-step p {
+    color: #c0d1ed !important;
     font-size: 14px !important;
     line-height: 1.65 !important;
-    color: #c0d1ed !important;
     margin: 0 0 4px !important;
   }
   html body #home .ed-aeom-step .ed-link {
-    margin-top: auto !important;
     font-size: 13px !important;
   }
   html body #home .ed-aeom-notes {
     display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 16px !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     margin-top: 40px !important;
   }
   html body #home .ed-aeom-note {
-    display: flex !important;
-    gap: 12px !important;
     align-items: flex-start !important;
+    background: #0f1e36 !important;
     border: 1px solid #2b4368 !important;
     border-radius: 12px !important;
-    background: #0f1e36 !important;
+    display: flex !important;
+    gap: 12px !important;
     padding: 16px !important;
-  }
-  html body #home .ed-aeom-note > svg {
-    width: 20px !important;
-    height: 20px !important;
-    flex: 0 0 auto !important;
-    margin-top: 2px !important;
-    color: #34d399 !important;
   }
   html body #home .ed-aeom-note h3 {
     font-size: 14px !important;
     font-weight: 700 !important;
-    color: #ffffff !important;
     margin: 0 !important;
   }
   html body #home .ed-aeom-note p {
+    color: #c0d1ed !important;
     font-size: 12px !important;
     line-height: 1.5 !important;
-    color: #c0d1ed !important;
     margin: 2px 0 0 !important;
   }
-}
-
-
-/* Reserve the badge slot so all three plan titles align */
-@layer theme {
   html body #home .ed-plan:not(.ed-plan--featured)::before {
     content: "";
     display: block;
     height: 46px;
   }
-}
-
-/* Responsive fallbacks for the homepage grids */
-@layer theme {
-  @media (max-width: 1023px) {
-    html body #home .ed-paths,
-    html body #home .ed-plans,
-    html body #home .ed-aeom-steps,
-    html body #home .ed-aeom-notes,
-    html body #home .ed-context {
-      grid-template-columns: minmax(0, 1fr) !important;
-    }
-    html body #home .ed-path,
-    html body #home .ed-plan,
-    html body #home .ed-aeom-step,
-    html body #home .ed-card {
-      min-width: 0 !important;
-      width: auto !important;
-    }
-    html body #home .ed-aeom-steps { margin-top: 32px !important; }
-  }
-  @media (max-width: 640px) {
-    html body #home .ed-stats {
-      grid-template-columns: minmax(0, 1fr) !important;
-      gap: 20px !important;
-    }
-    html body #home .ed-hero-actions a {
-      width: 100% !important;
-      justify-content: center !important;
-    }
-    html body #home .ed-preview-foot {
-      flex-direction: column !important;
-      align-items: flex-start !important;
-      gap: 8px !important;
-    }
-    html body #home .ed-plan-cta .ed-btn { width: 100% !important; }
+@media (max-width: 1023px) {
+  html body #home .ed-aeom-step, html body #home .ed-card, html body #home .ed-path, html body #home .ed-plan {
+    min-width: 0 !important;
   }
 }
-
-@layer theme {
-  @media (max-width: 640px) {
-    html body #home .ed-table-wrap {
-      max-width: 100% !important;
-      overflow-x: auto !important;
-      -webkit-overflow-scrolling: touch !important;
-    }
-    html body #home .ed-table {
-      min-width: 560px !important;
-    }
+@media (max-width: 1023px) {
+  html body #home .ed-aeom-steps {
+    margin-top: 32px !important;
   }
 }
-
-@layer theme {
-  @media (max-width: 640px) {
-    html body #home .ed-path-actions {
-      flex-direction: column !important;
-      align-items: stretch !important;
-      gap: 10px !important;
-    }
-    html body #home .ed-path-actions > * {
-      white-space: normal !important;
-      width: 100% !important;
-    }
-    html body #home .ed-path-actions .ed-btn {
-      justify-content: center !important;
-    }
-    html body #home .ed-path-more {
-      flex-direction: column !important;
-      align-items: flex-start !important;
-      gap: 4px !important;
-    }
-    html body #home .ed-path-more span[aria-hidden] {
-      display: none !important;
-    }
-    html body #home .ed-case-cta .ed-btn,
-    html body #home .ed-close-actions .ed-btn {
-      width: 100% !important;
-      justify-content: center !important;
-    }
+@media (max-width: 640px) {
+  html body #home .ed-stats {
+    gap: 20px !important;
   }
 }
-
-@layer theme {
+@media (max-width: 640px) {
+  html body #home .ed-preview-foot {
+    align-items: flex-start !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+}
+@media (max-width: 640px) {
+  html body #home .ed-plan-cta .ed-btn {
+    width: 100% !important;
+  }
+}
+@media (max-width: 640px) {
+  html body #home .ed-table-wrap {
+    -webkit-overflow-scrolling: touch !important;
+    max-width: 100% !important;
+  }
+}
+@media (max-width: 640px) {
+  html body #home .ed-table {
+    min-width: 560px !important;
+  }
+}
+@media (max-width: 640px) {
+  html body #home .ed-path-actions {
+    flex-direction: column !important;
+  }
+}
+@media (max-width: 640px) {
+  html body #home .ed-path-actions > * {
+    white-space: normal !important;
+    width: 100% !important;
+  }
+}
+@media (max-width: 640px) {
+  html body #home .ed-path-more {
+    align-items: flex-start !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+  }
+}
+@media (max-width: 640px) {
+  html body #home .ed-path-more span[aria-hidden] {
+    display: none !important;
+  }
+}
   html body #home #lp-panel-national .ed-plan h3 {
     min-height: 64px !important;
   }
-}
-
-/* Read as green, not as near-white */
-@layer theme {
-  html body #home .ed-preview-label,
-  html body #home .ed-preview-label svg,
-  html body #home .ed-verified,
-  html body #home .ed-signals-title,
-  html body #home .ed-kicker--mint,
-  html body #home .ed-pill--mint {
-    color: #34d399 !important;
-  }
-  html body #home .ed-pill--mint {
-    border-color: rgba(52, 211, 153, 0.45) !important;
-    background: rgba(16, 185, 129, 0.16) !important;
-  }
   html body #home .ed-price-box em {
+    -webkit-text-fill-color: currentColor !important;
     color: #34d399 !important;
     font-weight: 600 !important;
   }
-}
-
-@layer theme {
-  html body #home .ed-answer-top .ed-verified,
-  html body #home .ed-preview .ed-verified {
-    color: #34d399 !important;
-  }
-}
-
-/* The compiled sheet forces white text-fill, which paints over every green accent */
-@layer theme {
-  html body #home .ed-preview-label,
-  html body #home .ed-verified,
-  html body #home .ed-signals-title,
-  html body #home .ed-kicker,
-  html body #home .ed-kicker--mint,
-  html body #home .ed-pill--mint,
-  html body #home .ed-price-box em,
-  html body #home .ed-metric strong {
+  html body #home .ed-pill--mint {
     -webkit-text-fill-color: currentColor !important;
+    background: rgba(16, 185, 129, 0.16) !important;
+    border-color: rgba(52, 211, 153, 0.45) !important;
+    color: #34d399 !important;
   }
   html body #home #ed-hero-title .ed-accent {
+    -webkit-background-clip: text !important;
     -webkit-text-fill-color: transparent !important;
+    background-clip: text !important;
+    background-image: linear-gradient(to right, #6ea8ff, #b9ccff, #ffffff) !important;
+    color: transparent !important;
   }
-}
-
-/* Buyer cards inside the audit section, back to reference sizes */
-@layer theme {
-  html body #home .ed-buyer h3 {
-    font-size: 14px !important;
-    font-weight: 600 !important;
-    line-height: 1.4 !important;
-  }
-  html body #home .ed-buyer h3 svg {
-    width: 14px !important;
-    height: 14px !important;
-  }
-  html body #home .ed-buyer p {
-    font-size: 12px !important;
-    line-height: 1.6 !important;
-    color: #c0d1ed !important;
-  }
-}
-
-/* Sprite icons inherit colour from <use>, not from the <svg>, so it has to be set there */
-@layer theme {
-  html body #home .ed-checks use,
-  html body #home .ed-path .ed-checks use,
-  html body #home .ed-trust use,
-  html body #home .ed-signals use,
-  html body #home .ed-aeom-note use,
-  html body #home .ed-buyer use,
-  html body #home .ed-metric use {
+  html body #home .ed-path li svg, html body #home svg.ed-check-icon, html body #home .ed-preview .ed-verified, html body #home .ed-aeom-note use, html body #home .ed-buyer use, html body #home .ed-checks use, html body #home .ed-metric use, html body #home .ed-path .ed-checks use, html body #home .ed-signals use, html body #home .ed-trust use {
     color: #34d399 !important;
   }
-}
-
-/* Tint sprite icons through a custom property, which does inherit into <use> shadow content */
-@layer theme {
-  html body #home .ed-checks svg,
-  html body #home .ed-trust svg,
-  html body #home .ed-signals svg,
-  html body #home .ed-aeom-note > svg,
-  html body #home .ed-buyer svg {
+  html body #home .ed-aeom-note > svg {
     --ed-icon: #34d399;
+    color: #34d399 !important;
+    flex: 0 0 auto !important;
+    height: 20px !important;
+    margin-top: 2px !important;
+    width: 20px !important;
   }
-  html body #home .ed-btn svg,
-  html body #home .ed-link svg {
+  html body #home .ed-btn svg, html body #home .ed-link svg {
     --ed-icon: currentColor;
   }
-}
-
-/* Two-paths cards: reference body sizes, identical in both cards */
-@layer theme {
-  html body #home .ed-path .ed-path-best,
-  html body #home .ed-path .ed-checks li,
-  html body #home .ed-path .ed-checks li span {
+  html body #home .ed-path .ed-checks li, html body #home .ed-path .ed-checks li span, html body #home .ed-path .ed-path-best {
     font-size: 14px !important;
     line-height: 1.6 !important;
   }
-  html body #home .ed-path .ed-pill {
+  html body #home .ed-path .ed-pill, html body #home .ed-path .ed-small {
     font-size: 12px !important;
   }
-  html body #home .ed-path .ed-small {
-    font-size: 12px !important;
-  }
-  html body #home .ed-path .ed-path-more,
-  html body #home .ed-path .ed-path-more a {
+  html body #home .ed-path .ed-path-more, html body #home .ed-path .ed-path-more a {
     font-size: 13px !important;
   }
-}
-
-/* One accent for every section eyebrow */
-@layer theme {
-  html body #home .ed-kicker,
-  html body #home .ed-kicker--pill,
-  html body #home .ed-kicker--mint,
-  html body #home .ed-preview-label,
-  html body #home .ed-signals-title {
-    color: #34d399 !important;
-    -webkit-text-fill-color: currentColor !important;
-  }
-  html body #home .ed-kicker svg,
-  html body #home .ed-kicker--pill svg,
-  html body #home .ed-preview-label svg {
+  html body #home .ed-checks svg, html body #home .ed-kicker svg, html body #home .ed-preview-label svg {
     --ed-icon: #34d399;
     color: #34d399 !important;
   }
-}
-
-@layer theme {
-  html body #home .ed-compare .ed-kicker,
-  html body #home #pricing .ed-kicker,
-  html body #home #pricing .ed-head .ed-kicker {
-    color: #34d399 !important;
+  html body #home .ed-kicker--pill svg {
+    --ed-icon: #34d399;
+    height: 14px !important;
+    width: 14px !important;
+  }
+  html body #home .ed-compare .ed-kicker {
+    font-size: 0.75rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.1em !important;
+    line-height: 1.4 !important;
+  }
+  html body #home .ed-verified, html body #home .ed-preview-label, html body #home .ed-signals-title, html body #home #pricing .ed-head .ed-kicker, html body #home #pricing .ed-kicker {
     -webkit-text-fill-color: currentColor !important;
+    color: #34d399 !important;
   }
-}
-
-/* Eyebrow and heading spacing, missing in every section */
-@layer theme {
-  html body #home .ed-kicker,
-  html body #home .ed-kicker--pill,
-  html body #home .ed-kicker--mint {
-    margin-block: 0 16px !important;
-    line-height: 1.5 !important;
-  }
-  html body #home .ed-head h2 + .ed-lede,
-  html body #home .ed-audit h2 + .ed-lede {
-    margin-top: 16px !important;
-  }
-}
-
-/* Buyer cards: smaller than the reference, as requested */
-@layer theme {
   html body #home .ed-buyer {
     padding: 12px 14px !important;
   }
   html body #home .ed-buyer h3 {
     font-size: 12px !important;
     font-weight: 600 !important;
-    line-height: 1.4 !important;
     letter-spacing: 0.01em !important;
   }
   html body #home .ed-buyer h3 svg {
-    width: 12px !important;
     height: 12px !important;
+    width: 12px !important;
   }
   html body #home .ed-buyer p {
     font-size: 11px !important;
     line-height: 1.55 !important;
   }
-}
-
-/* More air under every eyebrow */
-@layer theme {
-  html body #home .ed-kicker,
-  html body #home .ed-kicker--pill,
-  html body #home .ed-kicker--mint {
+  html body #home .ed-kicker, html body #home .ed-kicker--mint {
+    -webkit-text-fill-color: currentColor !important;
+    color: #34d399 !important;
+    line-height: 1.5 !important;
     margin-block: 0 24px !important;
   }
-  html body #home .ed-head h2 + .ed-lede,
-  html body #home .ed-audit h2 + .ed-lede {
+  html body #home .ed-kicker--pill {
+    background: rgba(12, 25, 48, 0.8) !important;
+    border: 1px solid #354e77 !important;
+    letter-spacing: 0.12em !important;
+    padding: 6px 14px !important;
+  }
+  html body #home .ed-audit h2 + .ed-lede, html body #home .ed-head h2 + .ed-lede {
     margin-top: 20px !important;
   }
-}
-
-/* Suite card pills read green */
-@layer theme {
-  html body #home .ed-suite-card .ed-pill,
-  html body #home .ed-suite-card .ed-suite-top .ed-pill {
-    color: #34d399 !important;
+  html body #home .ed-suite-card .ed-pill, html body #home .ed-suite-card .ed-suite-top .ed-pill {
     -webkit-text-fill-color: currentColor !important;
-    border-color: rgba(52, 211, 153, 0.45) !important;
     background: rgba(16, 185, 129, 0.14) !important;
+    border-color: rgba(52, 211, 153, 0.45) !important;
+    color: #34d399 !important;
   }
-  html body #home .ed-suite-card .ed-pill svg {
+  html body #home .ed-buyer svg, html body #home .ed-signals svg, html body #home .ed-trust svg, html body #home .ed-suite-card .ed-pill svg {
     --ed-icon: #34d399;
   }
-}
-
-/* Add-on cards use the same type scale as the other card grids */
-@layer theme {
   html body #home .ed-addon h3 {
-    font-size: 18px !important;
     line-height: 1.35 !important;
-    font-weight: 600 !important;
   }
   html body #home .ed-addon p {
     font-size: 14px !important;
     line-height: 1.55 !important;
   }
-  html body #home .ed-addon-price,
-  html body #home .ed-addon-price > * {
+  html body #home .ed-addon-price, html body #home .ed-addon-price > * {
     font-size: 18px !important;
-    line-height: 1.5 !important;
-    font-weight: 700 !important;
   }
   html body #home .ed-addon-price span {
     font-size: 12px !important;
     font-weight: 500 !important;
   }
-}
-
-/* Case study, laid out as two columns */
-@layer theme {
   html body #home .ed-case {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr) !important;
-    gap: 24px !important;
     align-items: stretch !important;
+    display: grid !important;
+    gap: 24px !important;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr) !important;
   }
-  html body #home .ed-case-main,
-  html body #home .ed-case-outcomes {
+  html body #home .ed-case-main {
+    background: linear-gradient(160deg, #10203c 0%, #0b1730 100%) !important;
     border: 1px solid #2b4368 !important;
     border-radius: 20px !important;
     padding: 40px !important;
   }
-  html body #home .ed-case-main {
-    background: linear-gradient(160deg, #10203c 0%, #0b1730 100%) !important;
-  }
   html body #home .ed-case-outcomes {
     background: #0b1730 !important;
+    border: 1px solid #2b4368 !important;
+    border-radius: 20px !important;
     display: flex !important;
     flex-direction: column !important;
     gap: 16px !important;
+    padding: 40px !important;
   }
   html body #home .ed-case-main .ed-kicker {
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 8px !important;
-    font-size: 12px !important;
     letter-spacing: 0.1em !important;
-    text-transform: uppercase !important;
   }
-  html body #home .ed-case-main .ed-kicker svg,
-  html body #home .ed-case-quote > svg {
+  html body #home .ed-case-main .ed-kicker svg, html body #home .ed-case-quote > svg {
     --ed-icon: #34d399;
-    width: 16px !important;
     height: 16px !important;
+    width: 16px !important;
   }
   html body #home .ed-case-main h2 {
-    font-size: 36px !important;
     line-height: 1.12 !important;
     margin: 0 0 16px !important;
   }
   html body #home .ed-case-client {
+    color: #c0d1ed !important;
     font-size: 15px !important;
     line-height: 1.65 !important;
-    color: #c0d1ed !important;
     margin: 0 0 28px !important;
-  }
-  html body #home .ed-case-client strong {
-    color: #ffffff !important;
-    font-weight: 600 !important;
   }
   html body #home .ed-case-steps {
     display: grid !important;
     gap: 18px !important;
     margin: 0 0 28px !important;
-    padding: 0 !important;
-    list-style: none !important;
   }
   html body #home .ed-case-steps li {
+    align-items: flex-start !important;
     display: flex !important;
     gap: 12px !important;
-    align-items: flex-start !important;
   }
   html body #home .ed-case-steps li > svg {
-    width: 18px !important;
-    height: 18px !important;
-    flex: 0 0 auto !important;
-    margin-top: 2px !important;
     --ed-icon: #34d399;
+    flex: 0 0 auto !important;
+    height: 18px !important;
+    margin-top: 2px !important;
+    width: 18px !important;
   }
   html body #home .ed-case-steps p {
-    margin: 0 !important;
+    color: #d3e0ff !important;
     font-size: 15px !important;
     line-height: 1.6 !important;
-    color: #d3e0ff !important;
   }
-  html body #home .ed-case-steps strong {
-    color: #ffffff !important;
+  html body #home .ed-case-client strong, html body #home .ed-case-steps strong {
     font-weight: 600 !important;
   }
   html body #home .ed-case-quote {
-    display: flex !important;
-    gap: 14px !important;
     align-items: flex-start !important;
-    margin: 0 !important;
+    background: #08122a !important;
     border: 1px solid #2b4368 !important;
     border-radius: 12px !important;
-    background: #08122a !important;
+    display: flex !important;
+    gap: 14px !important;
     padding: 18px 20px !important;
   }
   html body #home .ed-case-quote blockquote {
-    margin: 0 !important;
     font-size: 15px !important;
     font-style: italic !important;
-    color: #ffffff !important;
   }
   html body #home .ed-case-quote figcaption {
-    margin-top: 8px !important;
-    font-size: 12px !important;
     color: #c0d1ed !important;
+    font-size: 12px !important;
+    margin-top: 8px !important;
   }
   html body #home .ed-case-outcomes-title {
-    margin: 0 !important;
+    color: #c0d1ed !important;
     font-size: 12px !important;
     font-weight: 700 !important;
     letter-spacing: 0.12em !important;
     text-transform: uppercase !important;
-    color: #c0d1ed !important;
   }
   html body #home .ed-outcome-row {
     border: 1px solid #2b4368 !important;
@@ -3396,60 +2985,53 @@
     padding: 14px 16px !important;
   }
   html body #home .ed-outcome-head {
-    display: flex !important;
     align-items: center !important;
-    justify-content: space-between !important;
-    gap: 10px !important;
-    font-size: 13px !important;
     color: #d3e0ff !important;
+    display: flex !important;
+    font-size: 13px !important;
+    gap: 10px !important;
+    justify-content: space-between !important;
   }
   html body #home .ed-outcome-head .ed-pill {
-    font-size: 11px !important;
     padding: 3px 8px !important;
-    border-radius: 999px !important;
   }
   html body #home .ed-outcome-values {
-    display: flex !important;
     align-items: center !important;
+    display: flex !important;
     gap: 10px !important;
     margin: 10px 0 0 !important;
   }
   html body #home .ed-outcome-values svg {
-    width: 16px !important;
-    height: 16px !important;
     --ed-icon: #7f9ec4;
+    height: 16px !important;
+    width: 16px !important;
   }
   html body #home .ed-outcome-before {
-    font-size: 15px !important;
     color: #8fa9cc !important;
+    font-size: 15px !important;
     text-decoration: line-through !important;
     text-decoration-color: rgba(143, 169, 204, 0.7) !important;
   }
   html body #home .ed-outcome-values strong {
     font-size: 20px !important;
     font-weight: 800 !important;
-    color: #ffffff !important;
   }
   html body #home .ed-case-note {
-    margin: 0 !important;
+    color: #8fa9cc !important;
     font-size: 12px !important;
     line-height: 1.6 !important;
-    color: #8fa9cc !important;
   }
   html body #home .ed-case-outcomes .ed-btn {
     margin-top: auto !important;
-    justify-content: center !important;
   }
-  @media (max-width: 1023px) {
-    html body #home .ed-case {
-      grid-template-columns: minmax(0, 1fr) !important;
-    }
-    html body #home .ed-case-main,
-    html body #home .ed-case-outcomes {
-      padding: 24px !important;
-    }
-    html body #home .ed-case-main h2 {
-      font-size: 28px !important;
-    }
+@media (max-width: 1023px) {
+  html body #home .ed-aeom-notes, html body #home .ed-context, html body #home .ed-paths, html body #home .ed-plans, html body #home .ed-case {
+    grid-template-columns: minmax(0, 1fr) !important;
   }
+}
+@media (max-width: 1023px) {
+  html body #home .ed-case-main, html body #home .ed-case-outcomes {
+    padding: 24px !important;
+  }
+}
 }
