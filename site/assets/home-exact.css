@@ -17,6 +17,26 @@
 #home .badge-center{left:50%!important;transform:translateX(-50%)!important}
 /* Plan-card badge: one line, so every pill is the same height and stays centred */
 #home article.card > span.-top-3{white-space:nowrap!important}
-/* Keeps the pill row level: the featured card is lifted 8px on desktop, so its
-   badge is pushed back down by the same amount. */
-@media (min-width:1024px){#home article.card.card-lift > span.-top-3{margin-top:8px!important}}
+/* The three plan cards stay in a single row below the lg breakpoint too, so a
+   laptop window narrower than 1024px does not stack them and their CTAs stay on
+   one line. */
+@media (min-width:880px){#home .plan-row{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+/* Every plan card is the same height and its CTA is pinned to the bottom, so the
+   three buttons sit on one horizontal line. */
+#home .plan-row > article.card{align-self:stretch!important}
+#home .plan-row > article.card > .mt-auto{margin-top:auto!important}
+/* The bordered secondary button is 2px taller than the borderless primary, so the
+   middle CTA sat 2px lower. One shared height puts all three buttons on one line. */
+#home .plan-row > article.card > .mt-auto > a{min-height:50px!important}
+#home .plan-row > article.card > .mt-auto > a.btn-primary{border:1px solid transparent!important}
+/* Whether a plan label wraps depends on how wide its card is, not on the
+   viewport, so the card is the query container and the two-line height follows
+   the card's own content box. That box is 16rem where the longest label ("Start
+   With AI Search Authority") still wraps and 16.0625rem where every label fits
+   on one line, measured at the current type scale; in rem it moves with the
+   root font size instead of being pinned to a viewport. Every card in the row
+   takes the same height, so the three buttons keep the same top and bottom
+   whether one, two or all three labels wrap. Re-measure that width if the label
+   copy or the button type scale changes. */
+#home .plan-row > article.card{container-type:inline-size}
+@container (max-width:16rem){#home .plan-row > article.card > .mt-auto > a{min-height:70px!important}}

@@ -18,7 +18,7 @@
   font-family:var(--type-display)!important;
   font-size:clamp(2rem,4vw,2.75rem)!important;
   line-height:1.12!important;
-  font-weight:800!important;
+  font-weight:700!important;
   letter-spacing:-0.01em!important;
 }
 
@@ -40,6 +40,27 @@
   line-height:1.3!important;
   font-weight:700!important;
   letter-spacing:normal!important;
+}
+
+/* H4-H6: the same 700 weight as the other titles, so a card or pricing
+   sub-heading cannot come out heavier or lighter than an H1. */
+:is(main,.card,.wrap,.page-wrap) h4,
+:is(main,.card,.wrap,.page-wrap) h5,
+:is(main,.card,.wrap,.page-wrap) h6,
+:is(main,.card,.wrap,.page-wrap) h4 *,
+:is(main,.card,.wrap,.page-wrap) h5 *,
+:is(main,.card,.wrap,.page-wrap) h6 *{
+  font-family:var(--type-display)!important;
+  font-weight:700!important;
+}
+
+/* Content that sits outside <main>: the Competitor Intelligence landing page
+   renders its hero straight into body, so the rules above never reached it and
+   its h1 kept an 800 weight. Weight only, so those pages keep their own sizes
+   while every title still carries the site's 700. */
+:is(#top,.hero,.content) :is(h1,h2,h3,h4,h5,h6),
+:is(#top,.hero,.content) :is(h1,h2,h3,h4,h5,h6) *{
+  font-weight:700!important;
 }
 
 /* Body copy: one size everywhere, including inside article bodies.
@@ -402,7 +423,7 @@ html body :is(main,#root,#home) :is(h1):not(header *,footer *){
   font-family:var(--type-display)!important;
   font-size:var(--type-h1)!important;
   line-height:1.12!important;
-  font-weight:800!important;
+  font-weight:700!important;
   letter-spacing:-0.01em!important;
 }
 html body :is(main,#root,#home) :is(h2):not(header *,footer *){
