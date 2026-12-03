@@ -3119,3 +3119,31 @@
     color: #c0d1ed !important;
   }
 }
+
+/* Sprite icons inherit colour from <use>, not from the <svg>, so it has to be set there */
+@layer theme {
+  html body #home .ed-checks use,
+  html body #home .ed-path .ed-checks use,
+  html body #home .ed-trust use,
+  html body #home .ed-signals use,
+  html body #home .ed-aeom-note use,
+  html body #home .ed-buyer use,
+  html body #home .ed-metric use {
+    color: #34d399 !important;
+  }
+}
+
+/* Tint sprite icons through a custom property, which does inherit into <use> shadow content */
+@layer theme {
+  html body #home .ed-checks svg,
+  html body #home .ed-trust svg,
+  html body #home .ed-signals svg,
+  html body #home .ed-aeom-note > svg,
+  html body #home .ed-buyer svg {
+    --ed-icon: #34d399;
+  }
+  html body #home .ed-btn svg,
+  html body #home .ed-link svg {
+    --ed-icon: currentColor;
+  }
+}
