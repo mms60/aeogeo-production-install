@@ -2729,3 +2729,13 @@
   line-height: 1.6;
   color: #c0d1ed;
 }
+
+@layer theme {
+  html body #home section#faq {
+    padding-block: 6rem !important;
+  }
+  html body #home section#start {
+    padding-block: 6rem !important;
+    border-top: 1px solid rgba(55, 102, 233, 0.15) !important;
+  }
+}
