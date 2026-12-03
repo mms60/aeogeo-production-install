@@ -494,12 +494,27 @@ html body :is(main,.wrap,.page-wrap,#top,.content) p[class*="text-sm"]:not(artic
   line-height:1.625!important;
 }
 
-/* The accessibility statement is a reading document whose paragraphs sit in cards. */
-html body#accessibility-page.page-accessibility main section p{
-  font-size:var(--type-body-size)!important;
-  line-height:1.625!important;
+/* Legal documents (accessibility, privacy, terms) read as documents, not as
+   marketing pages: the page title drops to 40px, section headings to 22px and
+   the copy sits at 15px, so 12 sections of policy text do not shout. */
+html body#legal-doc#legal-doc.legal-page main h1{
+  font-size:2.5rem!important;
+  line-height:1.2!important;
+  letter-spacing:-.02em!important;
 }
-html body :is(main,.hero,.content,#top) p:is([class~="text-xl"],[class~="text-lg"]){font-size:var(--type-body-size)!important;line-height:1.625!important}
+html body#legal-doc#legal-doc.legal-page main h2{
+  font-size:1.375rem!important;
+  line-height:1.35!important;
+  letter-spacing:-.01em!important;
+}
+html body#legal-doc#legal-doc.legal-page main h3{
+  font-size:1.0625rem!important;
+  line-height:1.45!important;
+}
+html body#legal-doc#legal-doc.legal-page main :is(p,li){
+  font-size:.9375rem!important;
+  line-height:1.7!important;
+}
 /* ARBITRARY SIZE NORMALISATION
    Pages had drifted to 8px-15.5px arbitrary sizes. They now land on the three
    canonical steps: 16 body, 14 small, 12 micro. Each rule is emitted twice:
