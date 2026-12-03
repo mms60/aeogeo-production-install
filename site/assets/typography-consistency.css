@@ -498,7 +498,7 @@ html body :is(main,.wrap,.page-wrap,#top,.content) p[class*="text-sm"]:not(artic
    marketing pages: the page title drops to 40px, section headings to 22px and
    the copy sits at 15px, so 12 sections of policy text do not shout. */
 html body#legal-doc#legal-doc.legal-page main h1{
-  font-size:2.5rem!important;
+  font-size:clamp(2rem,9vw,2.5rem)!important;
   line-height:1.2!important;
   letter-spacing:-.02em!important;
 }
@@ -514,6 +514,12 @@ html body#legal-doc#legal-doc.legal-page main h3{
 html body#legal-doc#legal-doc.legal-page main :is(p,li){
   font-size:.9375rem!important;
   line-height:1.7!important;
+}
+/* Narrow phones: give the policy cards a little more measure back. */
+@media(max-width:420px){
+  html body#legal-doc#legal-doc.legal-page main section{
+    padding:18px 16px!important;
+  }
 }
 /* ARBITRARY SIZE NORMALISATION
    Pages had drifted to 8px-15.5px arbitrary sizes. They now land on the three
