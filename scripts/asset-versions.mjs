@@ -1,18 +1,17 @@
 #!/usr/bin/env node
-// Stamps a content hash into every local stylesheet URL in the HTML it is
-// pointed at, so a changed sheet can never be served from a stale CDN cache
-// just because nobody remembered to bump a hand-written ?v= value.
+// Stamps a content hash into every local stylesheet URL in the site's HTML, so a
+// changed sheet can never be served from a stale CDN cache just because nobody
+// remembered to bump a hand-written ?v= value.
 //
 //   node scripts/asset-versions.mjs            rewrite the URLs
 //   node scripts/asset-versions.mjs --check    exit 1 if any URL is stale
 import { createHash } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const SITE = path.join(ROOT, 'site');
-const TARGETS = ['index.html'];
 const HASH_LENGTH = 10;
 
 const attributes = /(href\s*=\s*)("[^"]*"|'[^']*'|[^\s>]+)/g;
@@ -22,12 +21,31 @@ function unquote(value) {
   return value;
 }
 
-function localAssetPath(href) {
+// Every .html file under site/, so a new page cannot be forgotten.
+async function htmlFiles(dir = SITE) {
+  const found = [];
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
+      found.push(...(await htmlFiles(full)));
+    } else if (/\.html$/i.test(entry.name)) {
+      found.push(full);
+    }
+  }
+  return found.sort();
+}
+
+function localAssetPath(href, htmlPath) {
   const bare = href.split('#')[0].split('?')[0];
   if (!/\.css$/i.test(bare)) return null;
   if (/^[a-z][a-z0-9+.-]*:/i.test(bare) || bare.startsWith('//')) return null;
-  const relative = bare.startsWith('/') ? bare.slice(1) : bare;
-  return path.join(SITE, relative);
+  const resolved = bare.startsWith('/')
+    ? path.join(SITE, bare.slice(1))
+    : path.resolve(path.dirname(htmlPath), bare);
+  const relative = path.relative(SITE, resolved);
+  if (relative.startsWith('..') || path.isAbsolute(relative)) return null;
+  return resolved;
 }
 
 function withHash(href, hash) {
@@ -48,20 +66,22 @@ async function contentHash(file) {
 
 const check = process.argv.includes('--check');
 const stale = [];
+const hashes = new Map();
+let pagesTouched = 0;
+let urlsSeen = 0;
 
-for (const target of TARGETS) {
-  const htmlPath = path.join(SITE, target);
+for (const htmlPath of await htmlFiles()) {
+  const target = path.relative(SITE, htmlPath);
   const html = await readFile(htmlPath, 'utf8');
-  const hashes = new Map();
   let updated = html;
 
-  const matches = [...html.matchAll(attributes)];
-  for (const match of matches) {
+  for (const match of [...html.matchAll(attributes)]) {
     const [whole, prefix, token] = match;
     const raw = unquote(token);
-    const assetPath = localAssetPath(raw);
+    const assetPath = localAssetPath(raw, htmlPath);
     if (!assetPath) continue;
-    if (!existsSync(assetPath)) {
+    urlsSeen += 1;
+    if (!existsSync(assetPath) || !statSync(assetPath).isFile()) {
       console.warn(`asset-versions: ${target} references missing file ${raw}`);
       continue;
     }
@@ -73,20 +93,23 @@ for (const target of TARGETS) {
     updated = updated.replace(whole, `${prefix}${quote}${stamped}${quote}`);
   }
 
-  if (!check && updated !== html) await writeFile(htmlPath, updated);
+  if (updated !== html) {
+    pagesTouched += 1;
+    if (!check) await writeFile(htmlPath, updated);
+  }
 }
 
 if (check) {
   if (stale.length) {
-    console.error('asset-versions: stylesheet URLs are out of date.');
+    console.error(`asset-versions: ${stale.length} stylesheet URL(s) across ${pagesTouched} page(s) are out of date.`);
     for (const entry of stale) console.error(`  ${entry.target}: ${entry.from} -> ${entry.to}`);
     console.error('Run `npm run assets:version` and commit the result.');
     process.exit(1);
   }
-  console.log('asset-versions: stylesheet URLs match their file contents.');
+  console.log(`asset-versions: ${urlsSeen} stylesheet URL(s) across ${pagesTouched} page(s) match their file contents.`);
 } else if (stale.length) {
-  console.log(`asset-versions: updated ${stale.length} stylesheet URL(s).`);
+  console.log(`asset-versions: updated ${stale.length} stylesheet URL(s) across ${pagesTouched} page(s).`);
   for (const entry of stale) console.log(`  ${entry.target}: ${entry.from} -> ${entry.to}`);
 } else {
-  console.log('asset-versions: stylesheet URLs already current.');
+  console.log(`asset-versions: ${urlsSeen} stylesheet URL(s) already current.`);
 }
