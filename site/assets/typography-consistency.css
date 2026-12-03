@@ -8,23 +8,27 @@
   --type-body:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   /* The two sizes the whole site reads at. Body copy and buttons each have one
      value, so a page cannot drift to 15px or 17px on its own. */
-  --type-body-size:clamp(1rem,0.93rem + 0.3vw,1.0625rem);
+  --type-body-size:1.125rem; /* 18px: the homepage reading size */
   --type-button-size:0.875rem;
 }
 
 /* H1: one size, one family, every page */
-:is(main:not(#home),.card,.wrap,.page-wrap) h1,
-:is(main:not(#home),.card,.wrap,.page-wrap) h1 *{
+:is(main:not(#home),.card,.wrap,.page-wrap,#top,.hero,.content) h1,
+body > :not(header):not(nav):not(footer) h1,
+:is(main:not(#home),.card,.wrap,.page-wrap,#top,.hero,.content) h1 *,
+body > :not(header):not(nav):not(footer) h1 *{
   font-family:var(--type-display)!important;
   font-size:clamp(2.25rem,4.4vw,3.375rem)!important;
   line-height:1.12!important;
   font-weight:600!important;
-  letter-spacing:-0.01em!important;
+  letter-spacing:-0.03em!important;
 }
 
 /* H2 */
-:is(main:not(#home),.card,.wrap,.page-wrap) h2,
-:is(main:not(#home),.card,.wrap,.page-wrap) h2 *{
+:is(main:not(#home),.card,.wrap,.page-wrap,#top,.hero,.content) h2,
+body > :not(header):not(nav):not(footer) h2,
+:is(main:not(#home),.card,.wrap,.page-wrap,#top,.hero,.content) h2 *,
+body > :not(header):not(nav):not(footer) h2 *{
   font-family:var(--type-display)!important;
   font-size:clamp(1.875rem,3vw,2.25rem)!important;
   line-height:1.11!important;
@@ -33,8 +37,10 @@
 }
 
 /* H3 */
-:is(main:not(#home),.card,.wrap,.page-wrap) h3,
-:is(main:not(#home),.card,.wrap,.page-wrap) h3 *{
+:is(main:not(#home),.card,.wrap,.page-wrap,#top,.hero,.content) h3,
+body > :not(header):not(nav):not(footer) h3,
+:is(main:not(#home),.card,.wrap,.page-wrap,#top,.hero,.content) h3 *,
+body > :not(header):not(nav):not(footer) h3 *{
   font-family:var(--type-display)!important;
   font-size:1.25rem!important;
   line-height:1.33!important;
@@ -166,13 +172,35 @@ html body :is(
   :is(h1,h2,h3,h4,h5,h6)[class~="uppercase"]:is([class~="text-royal-400"],[class~="text-royal-300"]),
   span[class~="uppercase"][class~="text-royal-400"]:not([class*="rounded-full"])
 ){
-  color:#50c878!important;
-  -webkit-text-fill-color:#50c878!important;
+  color:#34d399!important;
+  -webkit-text-fill-color:#34d399!important;
   font-size:12px!important;
   line-height:16px!important;
-  font-weight:600!important;
+  font-weight:700!important;
   letter-spacing:.12em!important;
+  text-transform:uppercase!important;
   margin:0 0 12px!important;
+}
+
+/* Call-to-action buttons: the homepage's pill shape, height and padding, so a
+   CTA looks the same on every page instead of one page using 9px corners and
+   another a 40px capsule. */
+html body :is(main,.wrap,.card,.page-wrap,#top,.hero,.content,body > :not(header):not(nav):not(footer)) :is(a,button):is(
+  .btn,.btn-primary,.btn-secondary,.button,.solidbtn,.cd-cta,.cd-buy,.hr-button
+){
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:10px!important;
+  border-radius:999px!important;
+  padding:14px 28px!important;
+  min-height:48px!important;
+  font-family:var(--type-body)!important;
+  font-size:.875rem!important;
+  line-height:1.25!important;
+  font-weight:600!important;
+  letter-spacing:normal!important;
+  text-align:center!important;
 }
 
 /* Pricing cards: use the same 18px title and 30px amount scale across tools and services. */
@@ -419,21 +447,24 @@ html body a.website-mobile-consultation[class]{
   --type-micro:.75rem;
 }
 
-html body :is(main,#root,#home) :is(h1):not(header *,footer *){
+html body :is(main,#root,#home,.hero,.content,#top,.wrap,.card,.page-wrap):is(main,#root,#home,.hero,.content,#top,.wrap,.card,.page-wrap) :is(h1):not(header *,footer *),
+html body > :not(header):not(nav):not(footer) :is(h1){
   font-family:var(--type-display)!important;
   font-size:var(--type-h1)!important;
   line-height:1.12!important;
   font-weight:600!important;
-  letter-spacing:-0.01em!important;
+  letter-spacing:-0.03em!important;
 }
-html body :is(main,#root,#home) :is(h2):not(header *,footer *){
+html body :is(main,#root,#home,.hero,.content,#top,.wrap,.card,.page-wrap):is(main,#root,#home,.hero,.content,#top,.wrap,.card,.page-wrap) :is(h2):not(header *,footer *),
+html body > :not(header):not(nav):not(footer) :is(h2){
   font-family:var(--type-display)!important;
   font-size:var(--type-h2)!important;
   line-height:1.11!important;
   font-weight:600!important;
   letter-spacing:-0.025em!important;
 }
-html body :is(main,#root,#home) :is(h3):not(header *,footer *){
+html body :is(main,#root,#home,.hero,.content,#top,.wrap,.card,.page-wrap):is(main,#root,#home,.hero,.content,#top,.wrap,.card,.page-wrap) :is(h3):not(header *,footer *),
+html body > :not(header):not(nav):not(footer) :is(h3){
   font-family:var(--type-display)!important;
   font-size:var(--type-h3)!important;
   line-height:1.35!important;
@@ -441,12 +472,12 @@ html body :is(main,#root,#home) :is(h3):not(header *,footer *){
   letter-spacing:normal!important;
 }
 
-html body :is(main,#root,#home) :is(p,li,td,dd,dt,blockquote,figcaption,summary,legend):not(
+html body :is(main,#root,#home,.hero,.content,#top,.wrap,.card,.page-wrap):is(main,#root,#home,.hero,.content,#top,.wrap,.card,.page-wrap) :is(p,li,td,dd,dt,blockquote,figcaption,summary,legend):not(
   [class*="font-display"],[class*="eyebrow"],[class*="kicker"],[class*="tag"],
   [class*="text-["],[class*="text-xs"],[class*="text-sm"],[class*="text-lg"],
   [class*="text-xl"],[class*="text-2xl"],[class*="text-3xl"],[class*="text-4xl"],
   [class*="text-5xl"],[class*="text-6xl"],[class~="uppercase"],
-  header *,footer *
+  header *,footer *,[class*="hero-sub"],[class*="hero-note"]
 ){
   font-family:var(--type-body)!important;
   font-size:var(--type-body-size)!important;
@@ -456,6 +487,19 @@ html body :is(main,#root,#home) :is(p,li,td,dd,dt,blockquote,figcaption,summary,
 
 html body :is(main,#root,#home) [class*="text-sm"]{font-size:var(--type-small)!important;line-height:1.6!important}
 html body :is(main,#root,#home) [class*="text-xs"]{font-size:var(--type-micro)!important;line-height:1.55!important}
+/* Prose paragraphs that were left at the small-print step now read at body size,
+   matching the homepage. Card descriptions (article/.card/.glass) keep theirs. */
+html body :is(main,.wrap,.page-wrap,#top,.content) p[class*="text-sm"]:not(article p):not(.card p):not(.glass p):not(li p):not(footer p){
+  font-size:var(--type-body-size)!important;
+  line-height:1.625!important;
+}
+
+/* The accessibility statement is a reading document whose paragraphs sit in cards. */
+html body#accessibility-page.page-accessibility main section p{
+  font-size:var(--type-body-size)!important;
+  line-height:1.625!important;
+}
+html body :is(main,.hero,.content,#top) p:is([class~="text-xl"],[class~="text-lg"]){font-size:var(--type-body-size)!important;line-height:1.625!important}
 /* ARBITRARY SIZE NORMALISATION
    Pages had drifted to 8px-15.5px arbitrary sizes. They now land on the three
    canonical steps: 16 body, 14 small, 12 micro. Each rule is emitted twice:

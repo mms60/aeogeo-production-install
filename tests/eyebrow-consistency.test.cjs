@@ -79,10 +79,11 @@ test('the shared eyebrow rule covers every eyebrow class at the standard color a
   );
   const declarations = rule[2].replace(/\s+/g, '').toLowerCase();
 
-  assert.match(declarations, /color:#50c878!important/);
-  assert.match(declarations, /-webkit-text-fill-color:#50c878!important/);
+  assert.match(declarations, /color:#34d399!important/);
+  assert.match(declarations, /-webkit-text-fill-color:#34d399!important/);
   assert.match(declarations, /font-size:12px!important/);
   assert.match(declarations, /line-height:16px!important/);
+  assert.match(declarations, /font-weight:700!important/);
 
   const eyebrowClasses = new Set();
   for (const page of htmlPages) {
