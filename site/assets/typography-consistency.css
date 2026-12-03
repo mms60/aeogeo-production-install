@@ -441,7 +441,7 @@ html body a.website-mobile-consultation[class]{
    ===================================================================== */
 :root{
   --type-h1:clamp(2.25rem,4.4vw,3.375rem);
-  --type-h2:clamp(1.875rem,3vw,2.25rem);
+  --type-h2:clamp(1.75rem,2.5vw,2.25rem); /* the homepage's H2 curve */
   --type-h3:1.5rem;
   --type-small:.875rem;
   --type-micro:.75rem;
