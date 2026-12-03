@@ -2739,3 +2739,365 @@
     border-top: 1px solid rgba(55, 102, 233, 0.15) !important;
   }
 }
+
+@layer theme {
+  html body #home .ed-kicker--mint {
+    color: #6ee7b7 !important;
+  }
+  html body #home .ed-pill--mint {
+    color: #6ee7b7 !important;
+    border-color: rgba(110, 231, 183, 0.45) !important;
+    background: rgba(16, 185, 129, 0.15) !important;
+  }
+  html body #home svg.ed-check-icon,
+  html body #home .ed-checks svg,
+  html body #home .ed-path li svg {
+    color: #34d399 !important;
+  }
+}
+
+@layer theme {
+  html body #home #top {
+    padding-block-start: 9rem !important;
+  }
+}
+
+/* Hero, matched to the reference component values */
+@layer theme {
+  html body #home .ed-kicker--pill {
+    color: #abc7ff !important;
+    background: rgba(12, 25, 48, 0.8) !important;
+    border: 1px solid #354e77 !important;
+    border-radius: 999px !important;
+    padding: 6px 14px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.12em !important;
+    text-transform: uppercase !important;
+  }
+  html body #home .ed-kicker--pill svg {
+    width: 14px !important;
+    height: 14px !important;
+    color: #6ea8ff !important;
+  }
+  html body #home #ed-hero-title .ed-accent {
+    background-image: linear-gradient(to right, #6ea8ff, #b9ccff, #ffffff) !important;
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+    color: transparent !important;
+  }
+  html body #home .ed-hero-actions a {
+    border-radius: 999px !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+  }
+  html body #home .ed-hero-actions .btn-primary {
+    padding: 14px 28px !important;
+  }
+  html body #home .ed-hero-actions .btn-secondary {
+    padding: 14px 24px !important;
+  }
+  html body #home .ed-trust {
+    margin-top: 16px !important;
+    gap: 8px 20px !important;
+  }
+  html body #home .ed-trust li {
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    color: #b9ccff !important;
+  }
+  html body #home .ed-trust li svg {
+    width: 14px !important;
+    height: 14px !important;
+  }
+  html body #home .ed-stats {
+    margin-top: 56px !important;
+    padding-top: 32px !important;
+    border-top: 1px solid rgba(69, 96, 136, 0.4) !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 24px !important;
+  }
+  html body #home .ed-stat-icon {
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 12px !important;
+    color: #6ea8ff !important;
+    background: #112342 !important;
+    border: 1px solid #354e77 !important;
+  }
+  html body #home .ed-stat-title {
+    font-size: 18px !important;
+    font-weight: 700 !important;
+    color: #ffffff !important;
+  }
+  html body #home .ed-stat p {
+    font-size: 12px !important;
+    color: #c0d1ed !important;
+  }
+}
+
+/* Signal chips: inline pills, never stacked boxes */
+@layer theme {
+  html body #home .ed-signals ul {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  html body #home .ed-signals li {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    white-space: nowrap !important;
+    width: auto !important;
+    max-width: none !important;
+    border: 1px solid #354e77 !important;
+    border-radius: 6px !important;
+    background: #112342 !important;
+    padding: 2px 8px !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    line-height: 1.5 !important;
+    color: #d3e0ff !important;
+  }
+  html body #home .ed-signals li svg {
+    width: 11px !important;
+    height: 11px !important;
+    flex: 0 0 auto !important;
+    color: #34d399 !important;
+  }
+}
+
+/* AEOM steps + notes, and the two-paths CTA row */
+@layer theme {
+  html body #home .ed-path-actions {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 12px 16px !important;
+    margin-top: auto !important;
+  }
+  html body #home .ed-path-actions > * {
+    position: static !important;
+    white-space: nowrap !important;
+  }
+  html body #home .ed-path-more {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px 10px !important;
+  }
+  html body #home .ed-aeom-steps {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 20px !important;
+    margin: 48px 0 0 !important;
+    padding: 0 !important;
+    list-style: none !important;
+  }
+  html body #home .ed-aeom-step {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    padding: 24px !important;
+  }
+  html body #home .ed-aeom-num {
+    font-family: inherit !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.1em !important;
+    color: #9abbff !important;
+  }
+  html body #home .ed-aeom-step h3 {
+    font-size: 20px !important;
+    font-weight: 600 !important;
+    line-height: 1.33 !important;
+    color: #ffffff !important;
+    margin: 0 !important;
+  }
+  html body #home .ed-aeom-step p {
+    font-size: 14px !important;
+    line-height: 1.65 !important;
+    color: #c0d1ed !important;
+    margin: 0 0 4px !important;
+  }
+  html body #home .ed-aeom-step .ed-link {
+    margin-top: auto !important;
+    font-size: 13px !important;
+  }
+  html body #home .ed-aeom-notes {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 16px !important;
+    margin-top: 40px !important;
+  }
+  html body #home .ed-aeom-note {
+    display: flex !important;
+    gap: 12px !important;
+    align-items: flex-start !important;
+    border: 1px solid #2b4368 !important;
+    border-radius: 12px !important;
+    background: #0f1e36 !important;
+    padding: 16px !important;
+  }
+  html body #home .ed-aeom-note > svg {
+    width: 20px !important;
+    height: 20px !important;
+    flex: 0 0 auto !important;
+    margin-top: 2px !important;
+    color: #34d399 !important;
+  }
+  html body #home .ed-aeom-note h3 {
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    color: #ffffff !important;
+    margin: 0 !important;
+  }
+  html body #home .ed-aeom-note p {
+    font-size: 12px !important;
+    line-height: 1.5 !important;
+    color: #c0d1ed !important;
+    margin: 2px 0 0 !important;
+  }
+}
+
+
+/* Reserve the badge slot so all three plan titles align */
+@layer theme {
+  html body #home .ed-plan:not(.ed-plan--featured)::before {
+    content: "";
+    display: block;
+    height: 46px;
+  }
+}
+
+/* Responsive fallbacks for the homepage grids */
+@layer theme {
+  @media (max-width: 1023px) {
+    html body #home .ed-paths,
+    html body #home .ed-plans,
+    html body #home .ed-aeom-steps,
+    html body #home .ed-aeom-notes,
+    html body #home .ed-context {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+    html body #home .ed-path,
+    html body #home .ed-plan,
+    html body #home .ed-aeom-step,
+    html body #home .ed-card {
+      min-width: 0 !important;
+      width: auto !important;
+    }
+    html body #home .ed-aeom-steps { margin-top: 32px !important; }
+  }
+  @media (max-width: 640px) {
+    html body #home .ed-stats {
+      grid-template-columns: minmax(0, 1fr) !important;
+      gap: 20px !important;
+    }
+    html body #home .ed-hero-actions a {
+      width: 100% !important;
+      justify-content: center !important;
+    }
+    html body #home .ed-preview-foot {
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      gap: 8px !important;
+    }
+    html body #home .ed-plan-cta .ed-btn { width: 100% !important; }
+  }
+}
+
+@layer theme {
+  @media (max-width: 640px) {
+    html body #home .ed-table-wrap {
+      max-width: 100% !important;
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+    }
+    html body #home .ed-table {
+      min-width: 560px !important;
+    }
+  }
+}
+
+@layer theme {
+  @media (max-width: 640px) {
+    html body #home .ed-path-actions {
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 10px !important;
+    }
+    html body #home .ed-path-actions > * {
+      white-space: normal !important;
+      width: 100% !important;
+    }
+    html body #home .ed-path-actions .ed-btn {
+      justify-content: center !important;
+    }
+    html body #home .ed-path-more {
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      gap: 4px !important;
+    }
+    html body #home .ed-path-more span[aria-hidden] {
+      display: none !important;
+    }
+    html body #home .ed-case-cta .ed-btn,
+    html body #home .ed-close-actions .ed-btn {
+      width: 100% !important;
+      justify-content: center !important;
+    }
+  }
+}
+
+@layer theme {
+  html body #home #lp-panel-national .ed-plan h3 {
+    min-height: 64px !important;
+  }
+}
+
+/* Read as green, not as near-white */
+@layer theme {
+  html body #home .ed-preview-label,
+  html body #home .ed-preview-label svg,
+  html body #home .ed-verified,
+  html body #home .ed-signals-title,
+  html body #home .ed-kicker--mint,
+  html body #home .ed-pill--mint {
+    color: #34d399 !important;
+  }
+  html body #home .ed-pill--mint {
+    border-color: rgba(52, 211, 153, 0.45) !important;
+    background: rgba(16, 185, 129, 0.16) !important;
+  }
+  html body #home .ed-price-box em {
+    color: #34d399 !important;
+    font-weight: 600 !important;
+  }
+}
+
+@layer theme {
+  html body #home .ed-answer-top .ed-verified,
+  html body #home .ed-preview .ed-verified {
+    color: #34d399 !important;
+  }
+}
+
+/* The compiled sheet forces white text-fill, which paints over every green accent */
+@layer theme {
+  html body #home .ed-preview-label,
+  html body #home .ed-verified,
+  html body #home .ed-signals-title,
+  html body #home .ed-kicker,
+  html body #home .ed-kicker--mint,
+  html body #home .ed-pill--mint,
+  html body #home .ed-price-box em,
+  html body #home .ed-metric strong {
+    -webkit-text-fill-color: currentColor !important;
+  }
+  html body #home #ed-hero-title .ed-accent {
+    -webkit-text-fill-color: transparent !important;
+  }
+}
