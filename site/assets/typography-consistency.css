@@ -273,6 +273,19 @@ main section.max-w-5xl .glass p[class*="text-6xl"]{
   line-height:1.15!important;
 }
 
+/* Self-service cards ($47 to $1,199) keep one scale step below the managed plan
+   cards: the 30px amount belongs to a $349 to $1,199 plan, not to a $47 kit, and
+   the smaller amount lets each card sit in the same grid without towering over
+   the section heading. */
+html body #geo-pricing-rewrite#geo-pricing-rewrite #diy-software article > h3{
+  font-size:18px!important;
+  line-height:1.35!important;
+}
+html body #geo-pricing-rewrite#geo-pricing-rewrite #diy-software article > p[class*="text-royal-400"]{
+  font-size:24px!important;
+  line-height:1.2!important;
+}
+
 /* Footer legal links: keep Accessibility, Privacy Policy and Terms on one row. */
 html body .geo-legal-links .geo-footer-legal-actions{
   display:grid!important;
