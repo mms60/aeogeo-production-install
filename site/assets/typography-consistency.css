@@ -1322,14 +1322,11 @@ html body [data-aeogeo-answer-summary]{
 }
 
 /* Pricing rows: card titles wrap to one or two lines, which put the amounts on
-   different baselines across a three-card row. Reserving two title lines on
-   tablet and up keeps every amount in the row on the same line without changing
-   the plan cards, whose names are always one line. */
-@media (min-width:640px){
-  html body #geo-pricing-rewrite#geo-pricing-rewrite article:not([id^="plan-"]) > h3{
-    min-height:2.7em!important;
-  }
-}
+   different baselines across a three-card row. A blanket reserve for a second
+   title line cost every one-line card about 27px of empty space, so the row is
+   measured in the page instead (the script at the end of pricing.html) and only
+   rows that actually mix a wrapped title with a short one take the extra
+   height. */
 
 /* Product-card amounts site-wide land on one step: 24px. The homepage plans,
    the directory kit, the decay report and the GEO audit plans still carried

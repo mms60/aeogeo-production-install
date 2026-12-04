@@ -44,7 +44,7 @@
 <script defer src=/assets/audit-scroll-top.js></script>
 <link rel=stylesheet href="/assets/site-header.css?v=9202936b94"><link rel=stylesheet href=/assets/site-header-unify.css?v=f6a401ebca><script defer src=/assets/site-header.js></script><script defer src="/assets/header-offset-guard.js?v=4"></script>
 
-<link rel="stylesheet" href="/assets/typography-consistency.css?v=2e99d12c03">
+<link rel="stylesheet" href="/assets/typography-consistency.css?v=799a5b769b">
 <!-- site-schema:start -->
 <script type="application/ld+json">
 {
@@ -140,5 +140,54 @@
       <input name=bot-field tabindex=-1 autocomplete=off>
     </form>
 
-  
+<script>
+/* Amounts sit on one baseline per card row without reserving a second title line
+   everywhere: each row of cards is measured, and only a row that mixes a wrapped
+   title with a shorter one takes the extra height. A row where every title fits
+   on one line keeps its natural spacing. */
+(function(){
+  var root = document.getElementById('geo-pricing-rewrite');
+  if (!root) return;
 
+  function align(){
+    var titles = root.querySelectorAll('article > h3');
+    var rows = {}, order = [], i, title, card, rect, key;
+
+    for (i = 0; i < titles.length; i++) titles[i].style.minHeight = '';
+    if (window.innerWidth < 640) return;
+
+    for (i = 0; i < titles.length; i++) {
+      title = titles[i];
+      card = title.parentElement;
+      rect = card.getBoundingClientRect();
+      if (!rect.height) continue;
+      key = Math.round((rect.top + window.pageYOffset) / 2) * 2;
+      if (!rows[key]) { rows[key] = []; order.push(key); }
+      rows[key].push(title);
+    }
+
+    for (i = 0; i < order.length; i++) {
+      var list = rows[order[i]];
+      if (list.length < 2) continue;
+      var shortest = Infinity, tallest = 0, height;
+      for (var j = 0; j < list.length; j++) {
+        height = list[j].getBoundingClientRect().height;
+        if (height < shortest) shortest = height;
+        if (height > tallest) tallest = height;
+      }
+      if (tallest - shortest < 2) continue;
+      for (var k = 0; k < list.length; k++) list[k].style.minHeight = tallest + 'px';
+    }
+  }
+
+  var timer;
+  window.addEventListener('resize', function(){
+    clearTimeout(timer);
+    timer = setTimeout(align, 150);
+  });
+  window.addEventListener('load', align);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(align);
+  align();
+})();
+</script>
+<!-- pricing card rows: amounts share a baseline per row, see the script above -->
