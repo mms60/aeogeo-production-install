@@ -1347,3 +1347,22 @@ html body .cd-price-amount{
   font-size:1.5rem!important;
   line-height:1.2!important;
 }
+
+/* The three trust notes and the hero signal chips read at card-title weight
+   (20px titles, 16px body and chips), which put supporting detail at the same
+   size as the content it supports. One step down each keeps the hierarchy:
+   16px note titles, 14px note body, 14px chips. */
+@layer theme{
+  html body #home#home .ed-aeom-note h3{
+    font-size:1rem!important;
+    line-height:1.3!important;
+  }
+  html body #home#home .ed-aeom-note p{
+    font-size:.875rem!important;
+    line-height:1.55!important;
+  }
+  html body #home#home .ed-signals li{
+    font-size:.875rem!important;
+    line-height:1.45!important;
+  }
+}
