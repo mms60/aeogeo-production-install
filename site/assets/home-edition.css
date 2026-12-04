@@ -354,6 +354,10 @@
   max-width: 42rem;
 }
 
+#home .ed-hero-lede--more {
+  margin-top: 0.75rem;
+}
+
 #home .ed-hero-lede strong {
   color: var(--ed-ink) !important;
   font-weight: 600;
