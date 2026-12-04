@@ -269,8 +269,8 @@ body.services-page .route-details section.glass h2,
 #geo-pricing-rewrite article > p[class*="text-3xl"],
 #geo-pricing-rewrite article > p[class*="text-2xl"][class*="text-royal-400"],
 main section.max-w-5xl .glass p[class*="text-6xl"]{
-  font-size:30px!important;
-  line-height:1.15!important;
+  font-size:24px!important;
+  line-height:1.2!important;
 }
 
 /* The /pricing page reads its amounts at card-title size. Every card there used
@@ -1329,4 +1329,24 @@ html body [data-aeogeo-answer-summary]{
   html body #geo-pricing-rewrite#geo-pricing-rewrite article:not([id^="plan-"]) > h3{
     min-height:2.7em!important;
   }
+}
+
+/* Product-card amounts site-wide land on one step: 24px. The homepage plans,
+   the directory kit, the decay report and the GEO audit plans still carried
+   30px to 36px amounts, which outgrew their own 20px card titles by the same
+   margin the /pricing cards were fixed for. 24px keeps the amount the loudest
+   number in the card without turning a $47 kit into a billboard. */
+@layer theme{
+  html body #home#home .ed-plan-price strong,
+  html body #home#home .ed-plan-price,
+  html body #home#home .ed-price-box strong{
+    font-size:1.5rem!important;
+    line-height:1.2!important;
+    letter-spacing:-.015em!important;
+  }
+}
+html body .kit-price,
+html body .cd-price-amount{
+  font-size:1.5rem!important;
+  line-height:1.2!important;
 }

@@ -423,7 +423,7 @@ test('a report buyer is offered the Starter monitoring subscription and can star
     'Keep this report current every month');
   assert.match(document.getElementById('cd-monitoring-copy').textContent, /same Content Decay rules/);
   const start = document.getElementById('cd-monitoring-start');
-  assert.equal(start.textContent.trim(), 'Start monitoring — $49/month');
+  assert.equal(start.textContent.trim(), 'Start monitoring · $49/month');
   assert.equal(start.hidden, false);
   assert.equal(document.getElementById('cd-monitoring-manage').hidden, true);
   assert.equal(document.getElementById('cd-monitoring-status').textContent, '');

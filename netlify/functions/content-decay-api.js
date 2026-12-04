@@ -193,7 +193,15 @@ async function scan(event, body) {
 const FAILURE_MESSAGES = {
   CONTENT_DECAY_DNS_FAILED: 'That website address did not resolve. Check the spelling of the address and try again.',
   CONTENT_DECAY_TLS_FAILED: 'The website\u2019s secure certificate could not be verified. Its HTTPS setup may be broken or out of date.',
-  CONTENT_DECAY_CONNECTION_FAILED: 'The website refused or dropped the connection. It may be down, or blocking automated requests.'
+  CONTENT_DECAY_CONNECTION_FAILED: 'The website refused or dropped the connection. It may be down, or blocking automated requests.',
+  CONTENT_DECAY_INVALID_URL: 'That address is not a public https:// website address. Use the site\u2019s home page address and try again.',
+  CONTENT_DECAY_ROBOTS_DISALLOWED: 'The site\u2019s robots.txt does not allow this crawler, so no pages could be read. The site owner can allow it and the scan can run again.',
+  CONTENT_DECAY_PAGE_TOO_LARGE: 'The first page is larger than the 1.8 MB limit this scan downloads. Try a different page or a lighter page on the same site.',
+  CONTENT_DECAY_TIMEOUT: 'The site took longer than the scan\u2019s time limit to answer. It may be slow or overloaded; try again shortly.',
+  CONTENT_DECAY_REDIRECT_LIMIT: 'The address redirected more than five times, so the scan stopped before it reached a page it could read.',
+  CONTENT_DECAY_RATE_LIMITED: 'That is five scans in ten minutes. Wait a few minutes and the free scan will run again.',
+  CONTENT_DECAY_DISPATCH_FAILED: 'The scan was accepted but could not be started. Nothing was charged; try again in a minute.',
+  CONTENT_DECAY_CRAWL_FAILED: 'The scan could not read the site\u2019s pages. The site may be offline or blocking automated requests; try again shortly.'
 };
 
 function failureMessage(code) {

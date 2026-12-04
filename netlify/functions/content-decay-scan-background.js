@@ -60,8 +60,13 @@ function errorCode(error) {
   const message = String(error?.message || '');
 
   // DNS is checked before the timeout rule: "Website DNS timed out." is a
-  // resolution failure, not a slow page.
-  if (DNS_ERROR_CODES.has(errno) || /\bDNS\b|could not be resolved/i.test(message)) {
+  // resolution failure, not a slow page. The resolver's own wording is matched
+  // too, because a name that resolves to nothing public (a typo that lands on a
+  // parking record, or an empty answer) throws "This address does not resolve
+  // exclusively to public internet addresses." with no errno at all, and that
+  // reached the visitor as the generic crawl failure.
+  if (DNS_ERROR_CODES.has(errno)
+      || /\bDNS\b|could not be resolved|does not resolve|getaddrinfo|no such host/i.test(message)) {
     return 'CONTENT_DECAY_DNS_FAILED';
   }
   if (TLS_ERROR_CODES.has(errno) || /certificate|\bTLS\b|\bSSL\b/i.test(message)) {

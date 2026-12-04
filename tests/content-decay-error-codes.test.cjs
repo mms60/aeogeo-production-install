@@ -71,6 +71,18 @@ test('a name that does not resolve gets its own code', () => {
   assert.equal(errorCode(failure(null, 'Website DNS timed out.')), 'CONTENT_DECAY_DNS_FAILED');
 });
 
+// A name that resolves to no public address throws from the resolver's own
+// public-address guard with no errno, and used to fall through to the generic
+// crawl failure, so a mistyped domain read as "the scan could not finish".
+test('a name that resolves to nothing public also gets the DNS code', () => {
+  assert.equal(
+    errorCode(failure(null, 'This address does not resolve exclusively to public internet addresses.')),
+    'CONTENT_DECAY_DNS_FAILED');
+  assert.equal(
+    errorCode(failure(null, 'getaddrinfo ENOTFOUND aeogeosarch.com')),
+    'CONTENT_DECAY_DNS_FAILED');
+});
+
 test('a broken certificate gets its own code, not a timeout', () => {
   assert.equal(errorCode(failure('EPROTO', 'write EPROTO 1234:error:0A000152')), 'CONTENT_DECAY_TLS_FAILED');
   assert.equal(errorCode(failure('CERT_HAS_EXPIRED', 'certificate has expired')), 'CONTENT_DECAY_TLS_FAILED');
@@ -129,10 +141,16 @@ test('the status response explains a connection failure in plain language', asyn
   assert.match(body.error, /Reference: CONTENT_DECAY_CONNECTION_FAILED\.$/);
 });
 
-test('other failure codes keep the original generic wording', async () => {
+test('a robots.txt block says so instead of the generic wording', async () => {
   const body = await statusFor('CONTENT_DECAY_ROBOTS_DISALLOWED');
-  assert.match(body.error, /^The scan could not finish\./);
+  assert.match(body.error, /^The site’s robots\.txt does not allow this crawler/);
   assert.match(body.error, /Reference: CONTENT_DECAY_ROBOTS_DISALLOWED\.$/);
+});
+
+test('a code with no entry still falls back to the generic wording', async () => {
+  const body = await statusFor('CONTENT_DECAY_UNKNOWN_CODE');
+  assert.match(body.error, /^The scan could not finish\./);
+  assert.match(body.error, /Reference: CONTENT_DECAY_UNKNOWN_CODE\.$/);
 });
 
 test('the scan response keeps exactly the same fields', async () => {
@@ -168,4 +186,22 @@ test('a completed scan has no error text', async () => {
   });
   const body = JSON.parse(response.body);
   assert.equal(body.error, null);
+});
+
+// Every failure the worker can store must read as a sentence a visitor can act
+// on. Before this, only three codes had wording and the other seven all said
+// "The scan could not finish.", which is what a robots.txt block or a slow site
+// looked like from the browser.
+test('every scan failure code has plain-language wording', async () => {
+  const codes = [
+    'CONTENT_DECAY_DNS_FAILED', 'CONTENT_DECAY_TLS_FAILED', 'CONTENT_DECAY_CONNECTION_FAILED',
+    'CONTENT_DECAY_INVALID_URL', 'CONTENT_DECAY_ROBOTS_DISALLOWED', 'CONTENT_DECAY_PAGE_TOO_LARGE',
+    'CONTENT_DECAY_TIMEOUT', 'CONTENT_DECAY_REDIRECT_LIMIT', 'CONTENT_DECAY_CRAWL_FAILED',
+    'CONTENT_DECAY_DISPATCH_FAILED'
+  ];
+  for (const code of codes) {
+    const body = await statusFor(code);
+    assert.doesNotMatch(body.error, /^The scan could not finish\./, code + ' still shows the generic message');
+    assert.match(body.error, new RegExp('Reference: ' + code + '\\.$'), code + ' lost its reference');
+  }
 });
