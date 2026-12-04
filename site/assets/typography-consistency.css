@@ -1,44 +1,66 @@
-/* One type system for the whole site.
-   Every page loads this last, so per-page utility classes cannot make the
-   reading text, the h1, the h2 or the h3 differ from one page to the next.
-   Scoped to the content root only: the shared nav and the footer keep their
-   own compact styling. */
+/* Typography: one scale for the whole site.
+   Every page loads this file last, so page stylesheets and Tailwind utilities
+   cannot make reading text, headings or buttons differ from page to page.
+   Shared nav and footer keep their own compact styling.
+
+   THE SCALE
+     H1 ............. 38 / 48 sm / 60 lg  (2rem under 360px)
+     H2 ............. 30 / 36 sm
+     H3 ............. 20
+     H4-H6 .......... 18
+     Body ........... 16, leading 1.85 (hero lead 18; long-form prose steps to
+                      16 under 480px)
+     Card copy ...... 14, leading 1.8
+     Micro .......... 12 (eyebrows, chips, captions, table headers)
+     UI ............. 14 bold buttons, 14 nav links, 12 form labels, 14 fields
+     Prices ......... 30 (cards) / 36 (homepage plan figures)
+
+   SECTIONS, in file order
+     tokens, headings and their inline spans, buttons, icon controls, eyebrow
+     labels, navigation, forms, price context, CTAs and their shapes, pricing
+     and card numbers, legal documents, article reading rhythm, page components,
+     app surfaces (#root, #business-graph, #sampleMatrix, studio, reports),
+     phone steps, homepage layer
+   The homepage block is a CSS @layer on purpose: home-edition.css ships its own
+   layered !important sizes, and only a layered !important rule can outrank them.
+*/
 :root{
   --type-display:'Sora',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   --type-body:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   /* The two sizes the whole site reads at. Body copy and buttons each have one
      value, so a page cannot drift to 15px or 17px on its own. */
-  --type-body-size:1.125rem; /* 18px: the homepage reading size */
+  --type-body-size:1rem;      /* 16px reading size, everywhere */
+  --type-lead-size:1.125rem;  /* 18px: hero lead paragraphs only */
+  --type-small-size:0.875rem; /* 14px: card copy, UI, links */
+  --type-micro-size:0.75rem;  /* 12px: eyebrows, chips, captions */
   --type-button-size:0.875rem;
+  /* H1 38 -> 48 -> 60, H2 30 -> 36 */
+  --type-h1:2.375rem;
+  --type-h2:1.875rem;
+  --type-h3:1.25rem;          /* 20px: card names, plan names, sub-headings */
 }
 
-/* H1: one size, one family, every page */
-:is(main:not(#home),.card,.wrap,.page-wrap,#top,.hero,.content) h1,
-body > :not(header):not(nav):not(footer) h1,
+/* H1, and any inline span inside it: one size, one family, every page */
 :is(main:not(#home),.card,.wrap,.page-wrap,#top,.hero,.content) h1 *,
 body > :not(header):not(nav):not(footer) h1 *{
   font-family:var(--type-display)!important;
-  font-size:clamp(2.25rem,4.4vw,3.375rem)!important;
+  font-size:var(--type-h1)!important;
   line-height:1.12!important;
   font-weight:600!important;
   letter-spacing:-0.03em!important;
 }
 
-/* H2 */
-:is(main:not(#home),.card,.wrap,.page-wrap,#top,.hero,.content) h2,
-body > :not(header):not(nav):not(footer) h2,
+/* H2 and its inline spans */
 :is(main:not(#home),.card,.wrap,.page-wrap,#top,.hero,.content) h2 *,
 body > :not(header):not(nav):not(footer) h2 *{
   font-family:var(--type-display)!important;
-  font-size:clamp(1.875rem,3vw,2.25rem)!important;
+  font-size:var(--type-h2)!important;
   line-height:1.11!important;
   font-weight:600!important;
   letter-spacing:-0.025em!important;
 }
 
-/* H3 */
-:is(main:not(#home),.card,.wrap,.page-wrap,#top,.hero,.content) h3,
-body > :not(header):not(nav):not(footer) h3,
+/* H3 and its inline spans */
 :is(main:not(#home),.card,.wrap,.page-wrap,#top,.hero,.content) h3 *,
 body > :not(header):not(nav):not(footer) h3 *{
   font-family:var(--type-display)!important;
@@ -57,6 +79,8 @@ body > :not(header):not(nav):not(footer) h3 *{
 :is(main:not(#home),.card,.wrap,.page-wrap) h5 *,
 :is(main:not(#home),.card,.wrap,.page-wrap) h6 *{
   font-family:var(--type-display)!important;
+  font-size:var(--type-lead-size)!important;
+  line-height:1.35!important;
   font-weight:600!important;
 }
 
@@ -67,24 +91,6 @@ body > :not(header):not(nav):not(footer) h3 *{
 :is(#top,.hero,.content) :is(h1,h2,h3,h4,h5,h6),
 :is(#top,.hero,.content) :is(h1,h2,h3,h4,h5,h6) *{
   font-weight:600!important;
-}
-
-/* Body copy: one size everywhere, including inside article bodies.
-
-   Text that is deliberately not body copy keeps its own size, because forcing it
-   to 17px shrank prices and pull quotes to the size of a paragraph and blew up
-   labels: display type (font-display, text-lg…text-5xl), small print (text-xs and
-   text-[…px]), and eyebrow or uppercase labels. One :not() with a list keeps the
-   specificity at a single class so it cannot out-rank the eyebrow rule below. */
-:is(main:not(#home),article,.card,.wrap,.page-wrap) :is(p,li,dt,dd,blockquote,figcaption,td,th,summary,legend):not(
-  [class*="font-display"],[class*="eyebrow"],[class*="kicker"],[class*="text-xs"],
-  [class*="text-["],[class*="text-lg"],[class*="text-xl"],[class*="text-2xl"],
-  [class*="text-3xl"],[class*="text-4xl"],[class*="text-5xl"],[class~="uppercase"],.tag
-){
-  font-family:var(--type-body)!important;
-  font-size:var(--type-body-size)!important;
-  line-height:1.625!important;
-  letter-spacing:normal!important;
 }
 
 /* Buttons: one family, one size, one weight, on every page. Kept as a plain
@@ -113,24 +119,10 @@ html body .aeogeo-cookie-close{
   font-weight:400!important;
 }
 
-/* Small print stays small, but at the same two steps everywhere */
-:is(main,.card,.wrap,.page-wrap) p small,
-:is(main,.card,.wrap,.page-wrap) li small,
-:is(main,.card,.wrap,.page-wrap) .text-xs{
-  font-size:.75rem!important;
-  line-height:1.55!important;
-}
-:is(main,.card,.wrap,.page-wrap) .text-sm,
-:is(main,.card,.wrap,.page-wrap) p.text-sm,
-:is(main,.card,.wrap,.page-wrap) li.text-sm{
-  font-size:.875rem!important;
-  line-height:1.6!important;
-}
-
 /* Opt-in: render a paragraph at the standard h2 size and weight. */
 p.type-h2,h2.type-h2{
   font-family:var(--type-display)!important;
-  font-size:clamp(1.875rem,3vw,2.25rem)!important;
+  font-size:var(--type-h2)!important;
   line-height:1.11!important;
   font-weight:600!important;
   letter-spacing:-0.025em!important;
@@ -147,6 +139,7 @@ p.type-h2,h2.type-h2{
   }
 
   /* Robots generator: compact text controls grow to 44px. */
+  #root:has(#robots-txt-generator) button[data-aeogeo-group-action],
   #root:has(#robots-txt-generator) button[class*="text-[9px]"],
   #root:has(#robots-txt-generator) button[class*="text-[10px]"],
   #root:has(#robots-txt-generator) button[class*="text-[11px]"],
@@ -170,17 +163,70 @@ html body :is(
   p[class~="uppercase"][class~="text-royal-400"],
   p[class~="uppercase"][class~="text-royal-300"],
   :is(h1,h2,h3,h4,h5,h6)[class~="uppercase"]:is([class~="text-royal-400"],[class~="text-royal-300"]),
-  span[class~="uppercase"][class~="text-royal-400"]:not([class*="rounded-full"])
+  span[class~="uppercase"][class~="text-royal-400"]:not([class*="rounded-full"]),
+  .ed-eyebrow,.ed-kicker
 ){
   color:#34d399!important;
   -webkit-text-fill-color:#34d399!important;
   font-size:12px!important;
   line-height:16px!important;
   font-weight:700!important;
-  letter-spacing:.12em!important;
+  letter-spacing:.13em!important;
   text-transform:uppercase!important;
   margin:0 0 12px!important;
 }
+
+/* Navigation links: 14px semibold, in the header and the footer both. */
+html body header nav a,
+html body header .nav-link,
+html body header .website-nav a,
+html body footer nav a,
+html body footer .footer-nav a,
+html body footer .nav-link{
+  font-family:var(--type-body)!important;
+  font-size:.875rem!important;
+  line-height:1.4!important;
+  font-weight:600!important;
+}
+
+/* Forms: labels are 12px bold, the fields themselves 14px. */
+html body :is(main,.wrap,.card,.page-wrap,#top,.hero,.content) label,
+html body :is(main,.wrap,.card,.page-wrap,#top,.hero,.content) legend,
+html body :is(main,.wrap,.card,.page-wrap,#top,.hero,.content) .form-label{
+  font-family:var(--type-body)!important;
+  font-size:.75rem!important;
+  line-height:1.5!important;
+  font-weight:700!important;
+  letter-spacing:.01em!important;
+}
+html body :is(main,.wrap,.card,.page-wrap,#top,.hero,.content) :is(input,select,textarea),
+html body :is(main,.wrap,.card,.page-wrap,#top,.hero,.content) :is(input,select,textarea)::placeholder{
+  font-family:var(--type-body)!important;
+  font-size:.875rem!important;
+  line-height:1.4!important;
+}
+
+/* Price context: the value and any delta read at the 14px UI step, the delta
+   in the display face so the movement still catches the eye. */
+html body :is(.price-context,.price-delta,.delta,.plan-delta,.price-compare,.mr-price-context) :is(span,strong,b,em),
+html body :is(.price-context,.price-delta,.delta,.plan-delta,.price-compare,.mr-price-context){
+  font-size:.875rem!important;
+  line-height:1.5!important;
+  font-weight:700!important;
+}
+html body :is(.price-delta,.delta,.plan-delta) :is(span,strong,b,em),
+html body :is(.price-delta,.delta,.plan-delta){
+  font-family:var(--type-display)!important;
+}
+
+/* H1 and H2 step up at the same two breakpoints on every page. */
+@media (min-width:640px){
+  :root{--type-h1:3rem;--type-h2:2.25rem}
+}
+@media (min-width:1024px){
+  :root{--type-h1:3.75rem}
+}
+
 
 /* Call-to-action buttons: the homepage's pill shape, height and padding, so a
    CTA looks the same on every page instead of one page using 9px corners and
@@ -298,9 +344,9 @@ html body :is(a,button):is(
   background-image:none!important;
   color:#fff!important;
   font-family:var(--type-display)!important;
-  font-size:15px!important;
+  font-size:14px!important;
   line-height:1.3!important;
-  font-weight:600!important;
+  font-weight:700!important;
   letter-spacing:0!important;
   text-transform:none!important;
   text-align:center!important;
@@ -331,9 +377,9 @@ html body :is(a,button):is(.btn-secondary,.btn.secondary,[class~="border-royal-4
   padding:13px 24px!important;
   border-radius:12px!important;
   font-family:var(--type-display)!important;
-  font-size:15px!important;
+  font-size:14px!important;
   line-height:1.3!important;
-  font-weight:600!important;
+  font-weight:700!important;
 }
 
 /* Compact CTAs (for example the account page's small Sign out) keep their own
@@ -355,9 +401,9 @@ html body :is(a,button):is(.btn-primary,.btn)[class~="bg-white"]{
   background-image:none!important;
   color:#e8eeff!important;
   font-family:var(--type-display)!important;
-  font-size:15px!important;
+  font-size:14px!important;
   line-height:1.3!important;
-  font-weight:600!important;
+  font-weight:700!important;
   letter-spacing:0!important;
   text-transform:none!important;
   text-align:center!important;
@@ -381,7 +427,7 @@ html body header :is(.website-consultation,.website-mobile-consultation){
  background-image:none!important;
  color:#fff!important;
  font-family:var(--type-display)!important;
- font-size:15px!important;
+ font-size:14px!important;
  line-height:1.3!important;
  font-weight:600!important;
  letter-spacing:0!important;
@@ -431,47 +477,12 @@ html body a.website-mobile-consultation[class]{
   border-radius:12px!important;
 }
 
-/* =====================================================================
-   SITE-WIDE TYPE LOCK
-   This file is the last stylesheet on every page, so these four roles are
-   the same size everywhere, on static pages, on #home and inside #root
-   apps: H1 54 (36 on small screens), H2 36 (30 small), H3 24, body 17
-   (16 small), small print 14, micro 12, eyebrow 12. Prices, pull quotes and
-   other display numbers keep their own sizes.
-   ===================================================================== */
-:root{
-  --type-h1:clamp(2.25rem,4.4vw,3.375rem);
-  --type-h2:clamp(1.75rem,2.5vw,2.25rem); /* the homepage's H2 curve */
-  --type-h3:1.5rem;
-  --type-small:.875rem;
-  --type-micro:.75rem;
-}
-
-html body :is(main,#root,#home,.hero,.content,#top,.wrap,.card,.page-wrap):is(main,#root,#home,.hero,.content,#top,.wrap,.card,.page-wrap) :is(h1):not(header *,footer *),
-html body > :not(header):not(nav):not(footer) :is(h1){
-  font-family:var(--type-display)!important;
-  font-size:var(--type-h1)!important;
-  line-height:1.12!important;
-  font-weight:600!important;
-  letter-spacing:-0.03em!important;
-}
-html body :is(main,#root,#home,.hero,.content,#top,.wrap,.card,.page-wrap):is(main,#root,#home,.hero,.content,#top,.wrap,.card,.page-wrap) :is(h2):not(header *,footer *),
-html body > :not(header):not(nav):not(footer) :is(h2){
-  font-family:var(--type-display)!important;
-  font-size:var(--type-h2)!important;
-  line-height:1.11!important;
-  font-weight:600!important;
-  letter-spacing:-0.025em!important;
-}
-html body :is(main,#root,#home,.hero,.content,#top,.wrap,.card,.page-wrap):is(main,#root,#home,.hero,.content,#top,.wrap,.card,.page-wrap) :is(h3):not(header *,footer *),
-html body > :not(header):not(nav):not(footer) :is(h3){
-  font-family:var(--type-display)!important;
-  font-size:var(--type-h3)!important;
-  line-height:1.35!important;
-  font-weight:600!important;
-  letter-spacing:normal!important;
-}
-
+/* HEADINGS, base rules
+   Doubling the scope (:is(main,#root,#home) twice) gives these rules two IDs,
+   which is what outranks page stylesheets that pin a heading inside their own
+   ID, and the per-utility !important sizes the homepage design ships. Prices,
+   pull quotes and other display numbers are p/div elements, never h1-h3, so
+   they keep their own sizes. */
 html body :is(main,#root,#home,.hero,.content,#top,.wrap,.card,.page-wrap):is(main,#root,#home,.hero,.content,#top,.wrap,.card,.page-wrap) :is(p,li,td,dd,dt,blockquote,figcaption,summary,legend):not(
   [class*="font-display"],[class*="eyebrow"],[class*="kicker"],[class*="tag"],
   [class*="text-["],[class*="text-xs"],[class*="text-sm"],[class*="text-lg"],
@@ -481,12 +492,19 @@ html body :is(main,#root,#home,.hero,.content,#top,.wrap,.card,.page-wrap):is(ma
 ){
   font-family:var(--type-body)!important;
   font-size:var(--type-body-size)!important;
-  line-height:1.625!important;
+  line-height:1.85!important;
   letter-spacing:normal!important;
 }
 
-html body :is(main,#root,#home) [class*="text-sm"]{font-size:var(--type-small)!important;line-height:1.6!important}
-html body :is(main,#root,#home) [class*="text-xs"]{font-size:var(--type-micro)!important;line-height:1.55!important}
+html body :is(main,#root,#home) [class*="text-sm"]{font-size:var(--type-small-size)!important;line-height:1.8!important}
+
+/* Comparison tables (the /pricing matrix) read at body size on 1.85 leading. */
+html body :is(.pricing-table,.pricing-table-wrap,.price-table) :is(th,td){
+  font-family:var(--type-body)!important;
+  font-size:var(--type-body-size)!important;
+  line-height:1.85!important;
+}
+html body :is(main,#root,#home) [class*="text-xs"]{font-size:var(--type-micro-size)!important;line-height:1.55!important}
 /* Prose paragraphs that were left at the small-print step now read at body size,
    matching the homepage. Card descriptions (article/.card/.glass) keep theirs. */
 html body :is(main,.wrap,.page-wrap,#top,.content) p[class*="text-sm"]:not(article p):not(.card p):not(.glass p):not(li p):not(footer p){
@@ -498,22 +516,22 @@ html body :is(main,.wrap,.page-wrap,#top,.content) p[class*="text-sm"]:not(artic
    marketing pages: the page title drops to 40px, section headings to 22px and
    the copy sits at 15px, so 12 sections of policy text do not shout. */
 html body#legal-doc#legal-doc.legal-page main h1{
-  font-size:clamp(2rem,9vw,2.5rem)!important;
+  font-size:var(--type-h1)!important;
   line-height:1.2!important;
   letter-spacing:-.02em!important;
 }
 html body#legal-doc#legal-doc.legal-page main h2{
-  font-size:1.375rem!important;
+  font-size:var(--type-h2)!important;
   line-height:1.35!important;
   letter-spacing:-.01em!important;
 }
 html body#legal-doc#legal-doc.legal-page main h3{
-  font-size:1.0625rem!important;
+  font-size:var(--type-h3)!important;
   line-height:1.45!important;
 }
 html body#legal-doc#legal-doc.legal-page main :is(p,li){
-  font-size:.9375rem!important;
-  line-height:1.7!important;
+  font-size:var(--type-body-size)!important;
+  line-height:1.85!important;
 }
 /* Narrow phones: give the policy cards a little more measure back. */
 @media(max-width:420px){
@@ -526,37 +544,64 @@ html body#legal-doc#legal-doc.legal-page main :is(p,li){
    canonical steps: 16 body, 14 small, 12 micro. Each rule is emitted twice:
    once plainly, once with an ID+class prefix that outranks #home's own
    per-utility !important sizes. */
-:is(.text-\[11px\],.text-\[0\.78rem\],.text-\[0\.68rem\],.text-\[0\.62rem\],.text-\[0\.7rem\],.text-\[0\.72rem\],.text-\[9px\],.text-\[10px\],.text-\[8px\],.text-\[10\.5px\],.text-\[0\.74rem\]){font-size:var(--type-micro)!important;line-height:1.5!important}
-html body main#home.home :is(.text-\[11px\],.text-\[0\.78rem\],.text-\[0\.68rem\],.text-\[0\.62rem\],.text-\[0\.7rem\],.text-\[0\.72rem\],.text-\[9px\],.text-\[10px\],.text-\[8px\],.text-\[10\.5px\],.text-\[0\.74rem\]){font-size:var(--type-micro)!important;line-height:1.5!important}
-:is(.text-\[13px\],.text-\[15px\],.text-\[0\.95rem\],.text-\[0\.92rem\]){font-size:var(--type-small)!important;line-height:1.6!important}
-html body main#home.home :is(.text-\[13px\],.text-\[15px\],.text-\[0\.95rem\],.text-\[0\.92rem\]){font-size:var(--type-small)!important;line-height:1.6!important}
+:is(.text-\[11px\],.text-\[0\.78rem\],.text-\[0\.68rem\],.text-\[0\.62rem\],.text-\[0\.7rem\],.text-\[0\.72rem\],.text-\[9px\],.text-\[10px\],.text-\[8px\],.text-\[10\.5px\],.text-\[0\.74rem\]){font-size:var(--type-micro-size)!important;line-height:1.5!important}
+html body main#home.home :is(.text-\[11px\],.text-\[0\.78rem\],.text-\[0\.68rem\],.text-\[0\.62rem\],.text-\[0\.7rem\],.text-\[0\.72rem\],.text-\[9px\],.text-\[10px\],.text-\[8px\],.text-\[10\.5px\],.text-\[0\.74rem\]){font-size:var(--type-micro-size)!important;line-height:1.5!important}
+:is(.text-\[13px\],.text-\[15px\],.text-\[0\.95rem\],.text-\[0\.92rem\]){font-size:var(--type-small-size)!important;line-height:1.8!important}
+html body main#home.home :is(.text-\[13px\],.text-\[15px\],.text-\[0\.95rem\],.text-\[0\.92rem\]){font-size:var(--type-small-size)!important;line-height:1.8!important}
 :is(.text-\[0\.97rem\]){font-size:var(--type-body-size)!important;line-height:1.7!important}
 html body main#home.home :is(.text-\[0\.97rem\]){font-size:var(--type-body-size)!important;line-height:1.7!important}
 
-/* Headings outrank the small-print utilities: an h3 that carries .text-sm is
-   still a heading. */
-html body :is(main,#root,#home) :is(h1,h2,h3):not([class*="text-"]){font-size:inherit}
-html body :is(main,#root,#home) :is(h1):is(h1),html body :is(main,#root,#home) :is(h1){font-size:var(--type-h1)!important}
-html body :is(main,#root,#home) :is(h2):is(h2){font-size:var(--type-h2)!important}
-html body :is(main,#root,#home) :is(h3):is(h3){font-size:var(--type-h3)!important}
+/* Lead paragraphs read one step above body copy: 18px. */
+html body :is(main,#root,#home) p[class*="text-lg"]:not([class*="font-display"]){font-size:var(--type-lead-size)!important;line-height:1.85!important}
 
-/* Lead paragraphs read at body size, like every other paragraph. */
-html body :is(main,#root,#home) p[class*="text-lg"]:not([class*="font-display"]){font-size:var(--type-body-size)!important;line-height:1.7!important}
+/* The last word on heading sizes. Same two-ID scope, emitted after the rules
+   above so it wins any tie, and it carries the family, weight and tracking the
+   scale uses. */
+html body :is(main,#root,#home):is(main,#root,#home) :is(h1):not(header *,footer *){
+  font-family:var(--type-display)!important; font-size:var(--type-h1)!important; line-height:1.12!important;
+  font-weight:600!important; letter-spacing:-.03em!important;
+}
+html body :is(main,#root,#home):is(main,#root,#home) :is(h2):not(header *,footer *){
+  font-family:var(--type-display)!important; font-size:var(--type-h2)!important; line-height:1.2!important;
+  font-weight:600!important; letter-spacing:-.025em!important;
+}
+html body :is(main,#root,#home):is(main,#root,#home) :is(h3):not(header *,footer *){
+  font-family:var(--type-display)!important; font-size:var(--type-h3)!important; line-height:1.3!important;
+  font-weight:600!important; letter-spacing:normal!important;
+}
+html body main#home.home:is(main) :is(h1):not(header *,footer *){
+  font-size:var(--type-h1)!important; line-height:1.12!important;
+}
+html body main#home.home:is(main) :is(h2):not(header *,footer *){
+  font-size:var(--type-h2)!important; line-height:1.2!important;
+}
+html body main#home.home:is(main) :is(h3):not(header *,footer *){
+  font-size:var(--type-h3)!important; line-height:1.3!important;
+}
+/* Headings that sit outside <main> (page-level banners) keep their own line rhythm. */
+html body > :not(header):not(nav):not(footer) :is(h1){font-family:var(--type-display)!important;font-size:var(--type-h1)!important;line-height:1.12!important;font-weight:600!important;letter-spacing:-.03em!important}
+html body > :not(header):not(nav):not(footer) :is(h2){font-family:var(--type-display)!important;font-size:var(--type-h2)!important;line-height:1.11!important;font-weight:600!important;letter-spacing:-.025em!important}
+html body > :not(header):not(nav):not(footer) :is(h3){font-family:var(--type-display)!important;font-size:var(--type-h3)!important;line-height:1.35!important;font-weight:600!important;letter-spacing:normal!important}
 
-/* ---------------------------------------------------------------------------
-   FINAL TYPE AUTHORITY
-   Last word on heading sizes. Doubling the scope gives these rules two IDs,
-   which outranks every page stylesheet that pins a heading with its own ID
-   (e.g. the GEO audit pricing cards) and every per-utility !important size
-   the homepage design ships. Nothing with a price, pull-quote or display
-   number is touched: those are p/div with the display role, not h1-h3.
-   --------------------------------------------------------------------------- */
-html body :is(main,#root,#home):is(main,#root,#home) :is(h1):not(header *,footer *){font-size:var(--type-h1)!important;line-height:1.12!important}
-html body :is(main,#root,#home):is(main,#root,#home) :is(h2):not(header *,footer *){font-size:var(--type-h2)!important;line-height:1.2!important}
-html body :is(main,#root,#home):is(main,#root,#home) :is(h3):not(header *,footer *){font-size:var(--type-h3)!important;line-height:1.3!important}
-html body main#home.home:is(main) :is(h1):not(header *,footer *){font-size:var(--type-h1)!important;line-height:1.12!important}
-html body main#home.home:is(main) :is(h2):not(header *,footer *){font-size:var(--type-h2)!important;line-height:1.2!important}
-html body main#home.home:is(main) :is(h3):not(header *,footer *){font-size:var(--type-h3)!important;line-height:1.3!important}
+/* A word or span inside a heading never carries its own smaller size */
+html body :is(main,#root) :is(h1,h2,h3) :is(span,strong,em,b,i){
+  font-size:inherit!important;
+  line-height:inherit!important;
+}
+
+/* Leftover arbitrary steps from the app pages: 11, 13, 15 and 34 all read on
+   the nearest step now. */
+html body :is(main,#root) :is(.plan-pill,.result-badge,.ahe-live,.ss-ov-meta,.side-label,.dot-label,.st-meta,small){
+  font-size:var(--type-micro-size)!important;
+  line-height:1.5!important;
+}
+html body :is(main,#root) :is(.ahe-card-sub,.st-card-sub,.ss-card-sub){font-size:var(--type-small-size)!important;line-height:1.8!important}
+html body :is(main,#root) :is(.ahe-cost-number,.ss-big-number,.big-number){font-size:2.25rem!important;line-height:1!important}
+html body :is(main,#root) :is(.ss-ov-name,.st-card-title){font-size:var(--type-h3)!important;line-height:1.3!important}
+html body :is(main,#root) :is(a,button):is(.btn,.btn-primary,.btn-secondary,.outlinebtn,.solidbtn,.st-button,.st-text-link,.cta,.cta-link){
+  font-size:var(--type-small-size)!important;
+  line-height:1.4!important;
+}
 
 /* ---------------------------------------------------------------------------
    NARROW PHONES
@@ -573,7 +618,7 @@ html body main#home.home:is(main) :is(h3):not(header *,footer *){font-size:var(-
       .btn,.btn-primary,.btn-secondary,.button,.solidbtn,.cd-cta,.cd-buy,.hr-button
     ){
       padding:13px 20px!important;
-      font-size:.8125rem!important;
+      font-size:.875rem!important;
       line-height:1.2!important;
       max-width:100%!important;
     }
@@ -628,10 +673,11 @@ html body main#home.home:is(main) :is(h3):not(header *,footer *){font-size:var(-
 
   /* The Knowledge Library section pills carry a 14px label and 16px side
      padding. "04 Technical AI Search Optimization" then needed 279px of a
-     280px column, so it dropped two words onto a second line. */
-  html body main:not(#home):not(#home) a[class*="rounded-full"][class*="bg-navy-900/60"]{
+     280px column, so it dropped two words onto a second line. The pills carry
+     data-kl-pill so this does not hinge on their utility classes. */
+  html body main:not(#home):not(#home) a[data-kl-pill]{
     padding:8px 12px!important;
-    font-size:.8125rem!important;
+    font-size:.875rem!important;
   }
 
   /* A bare URL in inline code cannot wrap: https://yourdomain.com/llms.txt
@@ -648,5 +694,613 @@ html body main#home.home:is(main) :is(h3):not(header *,footer *){font-size:var(-
   }
   [data-robots-search-field]{
     flex:1 1 100%!important;
+  }
+}
+
+@layer theme{
+/* ---------------------------------------------------------------------------
+   Homepage, on the same type system as every other page.
+
+     H1 hero ........ 38 mobile / 48 sm / 60 lg
+     H2 sections .... 30 mobile / 36 sm
+     H3 card names .. 20        track headline 24 / 30
+     Big numbers .... 36 prices and big stats, 30 trust stats, 24 quote
+     Body ........... 16, hero lead 18, leading 1.85
+     Card copy ...... 14, leading 1.8
+     Small print .... 12
+     UI ............. 14 bold buttons, 12 form labels, 14 fields
+--------------------------------------------------------------------------- */
+
+/* H1 hero, with the accent word inheriting the same size */
+html body #home#home h1{
+  font-size:2.375rem!important;
+  line-height:1.08!important;
+  letter-spacing:-.03em!important;
+}
+html body #home#home .ed-accent,
+html body #home#home h1 span{
+  font-size:inherit!important;
+  line-height:inherit!important;
+}
+@media (min-width:640px){
+  html body #home#home h1{font-size:3rem!important}
+}
+@media (min-width:1024px){
+  html body #home#home h1{font-size:3.75rem!important}
+}
+
+/* H2 section titles */
+html body #home#home h2{
+  font-size:1.875rem!important;
+  line-height:1.11!important;
+}
+@media (min-width:640px){
+  html body #home#home h2{font-size:2.25rem!important}
+}
+
+/* H3 card and plan names, H4 item headings */
+html body #home#home h3{font-size:1.25rem!important;line-height:1.3!important}
+html body #home#home h4{font-size:1.125rem!important;line-height:1.35!important}
+
+/* The pricing track tabs: 14px labels with a 12px caption, and the track
+   headline that sits above each plan panel reads at 24, then 30 from the small
+   breakpoint up. */
+html body #home#home .ed-track-title,
+html body #home#home .ed-track-title strong{
+  font-size:.875rem!important;
+  line-height:1.3!important;
+  font-weight:700!important;
+}
+html body #home#home .ed-track-sub{
+  font-size:.75rem!important;
+  line-height:1.4!important;
+  letter-spacing:.02em!important;
+}
+html body #home#home .ed-track-head,
+html body #home#home .ed-track-head strong{
+  font-size:1.5rem!important;
+  line-height:1.2!important;
+}
+@media (min-width:640px){
+  html body #home#home .ed-track-head,
+  html body #home#home .ed-track-head strong{font-size:1.875rem!important}
+}
+
+/* Body copy: 16px with the site's 1.85 leading */
+html body #home#home :is(p,li,dt,dd,td,figcaption,blockquote){
+  font-size:1rem!important;
+  line-height:1.85!important;
+}
+/* Hero lead: 18px */
+html body #home#home .ed-hero-lede,
+html body #home#home .ed-hero-lede *,
+html body #home#home .ed-hero > p{
+  font-size:1.125rem!important;
+  line-height:1.85!important;
+}
+
+/* Card body, feature lists, FAQ answers and tables: 14px */
+html body #home#home :is(.ed-card,.ed-plan,.ed-faq,.ed-suite-card,.ed-addon,.ed-buyer,.ed-path,.ed-mini,.ed-form-mini,.ed-case-main,.ed-case-steps,.ed-checks,.ed-table) :is(p,li,strong,td,dd){
+  font-size:.875rem!important;
+  line-height:1.8!important;
+}
+html body #home#home #faq :is(p,li,details *),
+html body #home#home #faq summary{
+  font-size:.875rem!important;
+  line-height:1.8!important;
+}
+
+/* Big numbers and the case-study quote */
+html body #home#home .ed-plan-price strong,
+html body #home#home .ed-plan-price,
+html body #home#home .ed-outcome-values strong,
+html body #home#home .ed-price-box strong{
+  font-family:var(--type-display)!important;
+  font-size:2.25rem!important;
+  line-height:1!important;
+  font-weight:700!important;
+  letter-spacing:-.02em!important;
+}
+html body #home#home .ed-stats .ed-stat-title,
+html body #home#home .ed-stat-title{
+  font-size:1.875rem!important;
+  line-height:1.15!important;
+}
+html body #home#home figure.ed-case-quote blockquote,
+html body #home#home figure.ed-case-quote blockquote *{
+  font-family:var(--type-display)!important;
+  font-size:1.5rem!important;
+  line-height:1.45!important;
+  font-weight:600!important;
+  letter-spacing:-.01em!important;
+}
+
+/* UI: buttons, links and tabs at 14px bold */
+html body #home#home .ed-btn,
+html body #home#home .ed-hero-actions a,
+html body #home#home .ed-path-more a,
+html body #home#home .ed-path-actions a,
+html body #home#home .ed-plan-cta,
+html body #home#home .ed-plan-cta a,
+html body #home#home .ed-guides-list a,
+html body #home#home .ed-faq-tabs button,
+html body #home#home .ed-close-actions a,
+html body #home#home .ed-close-actions a *{
+  font-size:.875rem!important;
+  line-height:1.4!important;
+  font-weight:700!important;
+}
+
+/* Forms: 12px bold labels, 14px fields */
+html body #home#home .ed-runner-form label,
+html body #home#home .ed-form label,
+html body #home#home .ed-form p.ed-kicker{
+  font-size:.75rem!important;
+  line-height:1.5!important;
+  font-weight:700!important;
+}
+html body #home#home :is(input,select,textarea){
+  font-size:.875rem!important;
+  line-height:1.4!important;
+}
+
+/* The scorecard submit is the widest CTA on the site: give it the whole card
+   width and trim its side padding on phones so the label stays on one line
+   instead of breaking mid-sentence. */
+@media (max-width:480px){
+  html body #home#home .ed-form .ed-btn--block{
+    width:100%!important;
+    max-width:100%!important;
+    padding-left:8px!important;
+    padding-right:8px!important;
+    gap:.5rem!important;
+    white-space:nowrap!important;
+    justify-content:center!important;
+  }
+}
+
+/* Small print, eyebrows, chips, disclaimers, table headers: 12px */
+html body #home#home .ed-pill,
+html body #home#home .ed-suite-top .ed-pill,
+html body #home#home .ed-verified,
+html body #home#home .ed-signals,
+html body #home#home .ed-signals-title,
+html body #home#home .ed-signals span,
+html body #home#home .ed-answer-top span,
+html body #home#home .ed-outcome > span,
+html body #home#home .ed-outcome-head span,
+html body #home#home .ed-outcome-values span,
+html body #home#home .ed-price-box span,
+html body #home#home .ed-table thead th,
+html body #home#home .ed-table th,
+html body #home#home .ed-kicker,
+html body #home#home .ed-plan-note,
+html body #home#home .ed-plan-note a,
+html body #home#home .ed-case-client,
+html body #home#home .ed-case-client strong,
+html body #home#home .ed-meta,
+html body #home#home .ed-eyebrow,
+html body #home#home .ed-note,
+html body #home#home .ed-footnote{
+  font-size:.75rem!important;
+  line-height:1.5!important;
+  letter-spacing:.04em!important;
+}
+html body #home#home .ed-table thead th,
+html body #home#home .ed-table th{letter-spacing:.06em!important}
+
+/* Price context, comparison-table links and the preview footer read at the
+   14px UI step, bold, so a number never drops to 13px */
+html body #home#home .ed-preview-foot,
+html body #home#home .ed-preview-foot *,
+html body #home#home .ed-table a,
+html body #home#home .ed-table td a{
+  font-size:.875rem!important;
+  line-height:1.6!important;
+}
+
+/* Section intro paragraphs: body copy, never eyebrow styling */
+html body #home#home .ed-lede{
+  font-size:1rem!important;
+  line-height:1.85!important;
+  letter-spacing:normal!important;
+  text-transform:none!important;
+  font-weight:400!important;
+}
+
+/* Card copy that sits outside the card containers above */
+html body #home#home .ed-checks li,
+html body #home#home .ed-path-best,
+html body #home#home .ed-path-steps li,
+html body #home#home .ed-path-steps li strong,
+html body #home#home .ed-buyer p{
+  font-size:.875rem!important;
+  line-height:1.8!important;
+}
+}
+
+/* ---------------------------------------------------------------------------
+   Shared chrome and the few page classes that still bypassed the scale.
+
+   The header CTA, the footer copy and a handful of page-level utility classes
+   set their own sizes outside the six steps. They now read at the same sizes
+   as the rest of the site.
+--------------------------------------------------------------------------- */
+html body footer p,
+html body footer li,
+html body footer a,
+html body footer .footer-link,
+html body :is(main, .wrap, .page-wrap) caption,
+html body :is(main, .wrap, .page-wrap) :is(a, button).btn,
+html body :is(main, .wrap, .page-wrap) :is(a, button).btn-primary,
+html body :is(main, .wrap, .page-wrap) :is(a, button).btn-secondary,
+html body :is(main, .wrap, .page-wrap) label{
+  font-size:.875rem!important;
+  line-height:1.5!important;
+}
+
+/* A display font on a paragraph never means "smaller than body copy" */
+html body main p.text-base,
+html body main p.font-display:not([class*="text-2xl"]):not([class*="text-3xl"]):not([class*="text-4xl"]):not([class*="text-5xl"]):not([class*="text-6xl"]),
+html body main p.font-display.text-base{
+  font-size:1.125rem!important;
+  line-height:1.625!important;
+}
+
+/* Pills and badges use the 12px label step everywhere */
+html body :is(main, .wrap, .page-wrap) .badge-pill,
+html body :is(main, .wrap, .page-wrap) [class*="rounded-full"][class*="text-["]{
+  font-size:.75rem!important;
+  line-height:1.45!important;
+}
+
+/* 7. PAGE COMPONENTS
+   Individual utility sizes each page stylesheet still carried. Every one of them
+   sits on the nearest step of the scale, so no page shows a 9px, 11px, 13px or
+   25.6px string of reading text. */
+/* Chips, captions, chart labels and small print: 12px */
+html body .hz-tags span,
+html body .hz-related-grid a span,
+html body .meta-chip b,
+html body .window-top span,
+html body .sample-fix i,
+html body .save-label,
+html body .side-note strong,
+html body .reporthead .sample-pill,
+html body .chart-labels span,
+html body .metric-grid .metric span,
+html body .competitor-row span,
+html body .scope-note span,
+html body .scope-grid span,
+html body .ss-ov-meta,
+html body .ss-ov-counts li span,
+html body #business-graph .ss-node-type,
+html body .ahe-net-label,
+html body .ahe-break-label,
+html body .ahe-breakdown-title span,
+html body svg text,
+html body .plan-pill,
+html body .result-badge,
+html body .ahe-live,
+html body small{
+  font-size:.75rem!important;
+  line-height:1.5!important;
+}
+
+/* Card copy, list items, links and buttons: 14px */
+html body .hz-related-grid a strong,
+html body .waste-byline span,
+html body .scope-note b,
+html body .scope-grid b,
+html body .runbox div,
+html body .ss-card-title p.ss-card-sub,
+html body #business-graph .ss-node-name,
+html body .ahe-related-card span,
+html body .ahe-card-sub,
+@layer theme{
+/* Layered !important outranks the unlayered !important sizing some pages put
+   on their own CTAs, whatever the specificity. */
+html body :is(a,button):is(.btn,.btn-primary,.btn-secondary,.outlinebtn,.solidbtn,.st-button,.st-text-link,.cta,.cta-link):is(.btn,.btn-primary,.btn-secondary,.outlinebtn,.solidbtn,.st-button,.st-text-link,.cta,.cta-link),
+html body :is(a,button):is(.btn,.btn-primary,.btn-secondary,.outlinebtn,.solidbtn,.st-button,.st-text-link,.cta,.cta-link) *{
+  font-size:.875rem!important;
+  line-height:1.6!important;
+}
+}
+
+/* The last three numbers that sat off the scale */
+html body .proof-strip strong{font-size:1.5rem!important;line-height:1.2!important}
+html body .ahe-net-number{font-size:1.875rem!important;line-height:1.1!important}
+html body #business-graph .ss-ov-name{font-size:1.25rem!important;line-height:1.3!important}
+
+/* The 4 Ps explainer on the competitor report: body copy, not a caption */
+html body .explainer :is(b,strong,span){
+  font-size:.875rem!important;
+  line-height:1.8!important;
+}
+html body .explainer .explainer-head{
+  font-size:.75rem!important;
+  letter-spacing:.06em!important;
+}
+
+/* The studio's own entity counts and hint line read on the 12px step */
+html body .ea-hint,
+html body .ss-ov-counts :is(em,span){
+  font-size:.75rem!important;
+  line-height:1.5!important;
+}
+/* Report tables use the 12px small-print step for their headers */
+html body .reportbody th,
+html body .table-box th{
+  font-size:.75rem!important;
+  line-height:1.5!important;
+}
+
+/* ---------------------------------------------------------------------------
+   The last handful of app-level strings. They were sized through custom
+   properties or table-level rules that outrank a class selector, so they get
+   the containing ID twice and the step they belong on.
+--------------------------------------------------------------------------- */
+@layer theme{
+html body #root#root :is(.ea-price,.ea-table th,.ss-ov-counts em,.ss-ov-counts strong,.ss-ov-counts span,.ss-ov-counts small),
+html body #business-graph#business-graph :is(.ss-ov-counts em,.ss-ov-counts strong,.ss-ov-counts span,.ss-ov-counts small){
+  font-size:.75rem!important;
+  line-height:1.5!important;
+}
+html body #sampleMatrix#sampleMatrix :is(th,thead th),
+html body #sampleMatrix#sampleMatrix table th{
+  font-size:.75rem!important;
+  line-height:1.5!important;
+}
+html body #sampleMatrix#sampleMatrix :is(.runbox div,.runbox span,.runbox p){
+  font-size:.875rem!important;
+  line-height:1.6!important;
+}
+html body main.hz-main .hz-related-grid strong{
+  font-size:.875rem!important;
+  line-height:1.6!important;
+}
+}
+
+/* Two app-level stragglers, matched with a class plus its own attribute so the
+   rule outranks the custom-property sizing the tool stylesheets use. */
+@layer theme{
+html body .ss-ov-counts[class] :is(em,strong,span,small),
+html body .ss-ov-counts[class]{
+  font-size:.75rem!important;
+  line-height:1.5!important;
+}
+html body .runbox[class] :is(div,span,p,label){
+  font-size:.875rem!important;
+  line-height:1.6!important;
+}
+}
+
+/* Phones keep the 38px H1 floor, and the studio's overview counters read on
+   the 20px number step with a 12px caption. */
+@layer theme{
+@media (max-width:480px){
+  html body :is(main,#root) h1:not(header *,footer *),
+  html body main#home.home:is(main) h1:not(header *,footer *),
+  html body main#home#home.home:is(main) :is(h1):not(header *,footer *),
+  html body #home#home :is(h1):not(header *,footer *){
+    font-size:2.375rem!important;
+    line-height:1.1!important;
+  }
+}
+html body .ss-ov-counts.ss-ov-counts :is(span,small,em,i){
+  font-size:.75rem!important;
+  line-height:1.4!important;
+}
+html body .ss-ov-counts.ss-ov-counts b,
+html body .ss-ov-counts.ss-ov-counts strong{
+  font-size:1.25rem!important;
+  line-height:1.1!important;
+}
+}
+
+/* Entity form step counters and repeater headings sit on the 12px step */
+@layer theme{
+html body .ea-fieldset[class] legend :is(em,span,small),
+html body .ea-repeater-head[class] :is(strong,b,span,em){
+  font-size:.75rem!important;
+  line-height:1.4!important;
+}
+}
+
+/* ---------------------------------------------------------------------------
+   TOOLS APP (/tools)
+
+   The tools page renders its generators as app panels, and the panel titles are
+   marked up as h2/h3. In the page shell those would take the section scale
+   (36px / 20px) and every panel heading would shout. Inside #root, where the
+   app draws them, headings read at card size and the panels get real space
+   between them instead of stacking flush.
+--------------------------------------------------------------------------- */
+html body #root#root:has(#robots-txt-generator) :is(h2,h3){
+  font-family:var(--type-display)!important;
+  letter-spacing:-.01em!important;
+}
+html body #root#root:has(#robots-txt-generator) h2:not(footer *),
+html body #root#root:has(#robots-txt-generator) h2 *:not(footer *){
+  font-size:1.25rem!important;   /* 20px panel titles; the footer keeps its own */
+  line-height:1.3!important;
+}
+html body #root#root:has(#robots-txt-generator) #robots-txt-generator,
+html body #root#root:has(#robots-txt-generator) #robots-txt-generator *{
+  font-size:1.5rem!important;    /* 24px featured tool title */
+  line-height:1.25!important;
+}
+html body #root#root:has(#robots-txt-generator) h3,
+html body #root#root:has(#robots-txt-generator) h3 *{
+  font-size:1rem!important;      /* 16px sub-panel titles */
+  line-height:1.4!important;
+}
+
+/* Room between the panels of the toolkit */
+html body #root#root:has(#robots-txt-generator) .max-w-6xl > #tools-hub{
+  margin:0 0 56px!important;
+}
+html body #root#root:has(#robots-txt-generator) .max-w-6xl > section.mt-9{
+  margin-top:56px!important;
+}
+html body #root#root:has(#robots-txt-generator) .max-w-6xl > div.mt-8{
+  margin-top:48px!important;
+}
+html body #root#root:has(#robots-txt-generator) .max-w-6xl > section.mt-10{
+  margin-top:60px!important;
+}
+html body #root#root:has(#robots-txt-generator) .max-w-6xl > section.mt-16{
+  margin-top:78px!important;
+}
+
+/* On phones the template heading and its Reset button cannot share a row: the
+   button lands on top of the sentence. Stack them instead. */
+@media (max-width:640px){
+  html body #root#root:has(#robots-txt-generator) .max-w-6xl .mb-4.flex.items-end{
+    flex-wrap:wrap!important;
+    align-items:flex-start!important;
+    row-gap:12px!important;
+  }
+  html body #root#root:has(#robots-txt-generator) .max-w-6xl .mb-4.flex.items-end > div{
+    min-width:0!important;
+    flex:1 1 100%!important;
+  }
+}
+
+/* /visibility-tool: the 60-second check sits in a bordered block that indented
+   it 20px against everything else in the hero. Flush it with the headline. */
+html body .visibility-hero-section .border-l-2{
+  border-left:0!important;
+  padding-left:0!important;
+}
+
+/* ---------------------------------------------------------------------------
+   ARTICLE AND PRICING PAGES, PHONES
+
+   A 320px screen lost 48px a side (20px page gutter + a 28px card inset), which
+   left long-form copy a 222px column and about 24 characters a line. Both
+   insets come down on phones, so the column is ~260px without shrinking type.
+--------------------------------------------------------------------------- */
+@media (max-width:480px){
+  html body main:not(#home):not(#home) article.glass{
+    padding-left:12px!important;
+    padding-right:12px!important;
+  }
+  html body main:not(#home):not(#home) article[id^="plan-"]{
+    padding-left:20px!important;
+    padding-right:20px!important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   FOOTER COLUMN HEADINGS
+
+   "Get in Touch" and "Legal & Accessibility" are column labels, not page
+   headings. They were landing on the page H2 step (36px for the unclassed one)
+   while the footer brand sits at 16px, 18px from 640px. Both now match the
+   brand exactly, and carry the same .1em tracking as the Explore and Services
+   labels they sit beside, so the row reads as one set of labels.
+--------------------------------------------------------------------------- */
+html body footer :is(h2,.geo-footer-legal-copy h2),
+html body #root footer :is(h2,.geo-footer-legal-copy h2),
+html body #root#root footer :is(h2,.geo-footer-legal-copy h2){
+  font-family:var(--type-display)!important;
+  font-size:1rem!important;
+  line-height:1.6!important;
+  font-weight:700!important;
+  letter-spacing:.1em!important;
+}
+@media (min-width:640px){
+  html body footer :is(h2,.geo-footer-legal-copy h2),
+  html body #root footer :is(h2,.geo-footer-legal-copy h2),
+  html body #root#root footer :is(h2,.geo-footer-legal-copy h2){
+    font-size:1.125rem!important;
+  }
+}
+/* "Legal & Accessibility" is a paragraph label rather than an h2, so it needs
+   its own rule, but it is the same column label as "Get in Touch": brand size
+   and brand tracking, on every page. */
+html body footer .geo-footer-legal-copy > p:first-of-type,
+html body #root footer .geo-footer-legal-copy > p:first-of-type,
+html body #root#root footer .geo-footer-legal-copy > p:first-of-type{
+  font-family:var(--type-display)!important;
+  font-size:1rem!important;
+  line-height:1.6!important;
+  font-weight:700!important;
+  letter-spacing:.1em!important;
+}
+@media (min-width:640px){
+  html body footer .geo-footer-legal-copy > p:first-of-type,
+  html body #root footer .geo-footer-legal-copy > p:first-of-type,
+  html body #root#root footer .geo-footer-legal-copy > p:first-of-type{
+    font-size:1.125rem!important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   ANSWER-SUMMARY LABEL
+
+   "Short answer" sits above the opening paragraph on the pages that carry the
+   answer summary. The sitewide body-copy rule outranks normal inline styles, so
+   each page used to carry its own inline font-size and tracking; one scoped
+   rule holds the label at the 12px micro step everywhere instead.
+--------------------------------------------------------------------------- */
+/* The sitewide body-copy rules are unlayered !important, so they beat any
+   unlayered rule here no matter how specific. A layered !important declaration
+   sits above every unlayered one, which is what keeps this label at 12px. */
+@layer answer-summary-label{
+  html body [data-aeogeo-answer-summary] > p:first-of-type{
+    font-size:.75rem!important;
+    font-weight:700!important;
+    letter-spacing:.12em!important;
+    color:#8fb0ff!important;
+    text-transform:uppercase!important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   CONTENT BLOCKS FLUSH WITH THE PAGE COLUMN
+
+   On the landing pages the answer summary sits in a box whose left rule plus
+   left padding pushed its text 20px past the heading above it, so the opening
+   paragraph did not start in the same column as the title. Same treatment the
+   /visibility-tool hero got: the block keeps its fill and corners but starts
+   where the rest of the page starts.
+--------------------------------------------------------------------------- */
+html body [data-aeogeo-answer-summary]{
+  border-left:0!important;
+  padding-left:0!important;
+}
+
+/* ---------------------------------------------------------------------------
+   PHONE LABELS ON ONE LINE
+
+   At 320px the horizontal padding, not the label, was deciding where a button
+   wrapped. Each rule below gives the label the room it needs and nothing is
+   allowed to grow wider than its column, so a single-line label cannot turn
+   into an overflow.
+--------------------------------------------------------------------------- */
+@media (max-width:400px){
+  html body .label-fit{
+    padding-left:12px!important;
+    padding-right:12px!important;
+  }
+  html body .st-button{
+    padding-left:12px!important;
+    padding-right:12px!important;
+  }
+  html body main#home.home:is(main) .ed-btn--block{
+    width:100%!important;
+  }
+  html body button[data-aeogeo-group-action]{
+    padding-left:6px!important;
+    padding-right:6px!important;
+  }
+  html body [data-preview-tab]{
+    padding-left:10px!important;
+    padding-right:10px!important;
+  }
+  html body [data-preview-tab] svg{
+    display:none!important;
   }
 }

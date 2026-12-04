@@ -105,7 +105,7 @@ test('every text item in the navigation bar resolves to the same font size', () 
 
 // ---- Header CTA equals the page CTAs ---------------------------------------
 // The header consultation links are buttons, not nav text. They are sized by the
-// same shared rule as every page CTA (48px bar, 15px label, 13x24 padding), and
+// same shared rule as every page CTA (48px bar, 14px bold label, 13x24 padding), and
 // site-header.css must not re-declare their size with !important, which is how
 // the header button previously ended up smaller than the rest of the site.
 const CTA_SELECTOR = '.website-consultation';
@@ -157,7 +157,7 @@ test('the header consultation buttons take the shared page-CTA size, not a nav s
   assert.match(shared[0].file, /typography-consistency\.css$/);
   const ctaBody = topLevelRules(read('site/assets/typography-consistency.css'))
     .find(rule => coversItem(rule.selector, CTA_SELECTOR)).body;
-  assert.match(ctaBody, /font-size\s*:\s*15px\s*!important/);
+  assert.match(ctaBody, /font-size\s*:\s*14px\s*!important/);
   assert.match(ctaBody, /min-height\s*:\s*48px\s*!important/);
   assert.match(ctaBody, /padding\s*:\s*13px 24px\s*!important/);
 

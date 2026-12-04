@@ -230,3 +230,8 @@ html body #sampleMatrix table.compare .group-row th { font-size: 11px !important
 html body #sampleMatrix table.compare .blurred-row,
 html body #sampleMatrix table.compare .blurred-row td,
 html body #sampleMatrix table.compare .blurred-row th { filter: none !important; user-select: auto !important; }
+
+/* /learn: the trail row under the category pills used gap-x-2 / gap-y-1.5,
+   two utilities the compiled sheet never generated, so its gap computed to
+   normal and the links ran together. Spelled out here so it cannot regress. */
+.learn-trail { column-gap: .5rem; row-gap: .375rem; }

@@ -394,7 +394,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -452,7 +452,7 @@
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ed-ink-soft) !important;
@@ -948,7 +948,7 @@
 
 #home .ed-suite-num {
   font-family: var(--ed-display);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--ed-brand-300) !important;
 }
@@ -993,7 +993,7 @@
 
 #home .ed-mini .ed-link {
   margin-top: 0.75rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 #home .ed-table-wrap {
@@ -1587,11 +1587,11 @@
 #home .ed-suite-card .ed-link + .ed-link {
   margin-top: 0.55rem;
   padding-top: 0;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 #home .ed-table .ed-link {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 #home .ed-guides {
@@ -2740,7 +2740,7 @@
     margin: 0 0 4px !important;
   }
   html body #home .ed-aeom-step .ed-link {
-    font-size: 13px !important;
+    font-size: 14px !important;
   }
   html body #home .ed-aeom-notes {
     display: grid !important;
