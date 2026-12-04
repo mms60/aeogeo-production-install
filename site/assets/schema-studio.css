@@ -1,0 +1,364 @@
+/*
+ * Schema studio: plain-language business overview, knowledge graph,
+ * structured data tabs and connection list for /ai-visibility-schema-studio.
+ * Colours follow the page palette: #050b1f page, #0e1c34 cards, #2c4267 lines.
+ */
+
+.ss-hero{padding:120px 0 44px}
+.ss-hero-inner{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:40px;align-items:center}
+.ss-hero-copy{display:grid;gap:14px;max-width:780px}
+.ss-hero h1{margin:0}
+.ss-hero .ss-sub{margin:0;font-family:var(--font-display,Sora),Inter,sans-serif;font-size:clamp(18px,2vw,24px);line-height:1.4;font-weight:600;color:#eaf1ff}
+.ss-hero-copy p{margin:0}
+
+.ss-steps{display:grid;gap:0;margin:0;padding:0;list-style:none;counter-reset:ssstep}
+.ss-steps li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:center;position:relative;padding:10px 0}
+.ss-steps li::before{
+  counter-increment:ssstep;content:counter(ssstep);
+  display:grid;place-items:center;width:44px;height:44px;border-radius:999px;
+  border:1px solid #35507c;background:#0d1b33;color:#cfe0ff;
+  font-family:var(--font-display,Sora),Inter,sans-serif;font-size:16px;font-weight:700;
+}
+.ss-steps li::after{
+  content:"";position:absolute;left:21px;top:56px;width:1px;height:calc(100% - 34px);
+  background:linear-gradient(#35507c,rgba(53,80,124,.15));
+}
+.ss-steps li:last-child::after{display:none}
+.ss-step-label{color:#dbe7ff;font-size:14px;line-height:1.35;font-weight:600}
+
+.ss-section{padding:56px 0 64px;background:#071329}
+.ss-wrap{width:100%;max-width:1180px;margin:0 auto;padding:0 20px}
+.ss-head{max-width:820px;margin:0 0 26px}
+.ss-head h2{margin:0 0 10px}
+.ss-head p{margin:0}
+
+.ss-kicker{margin:0;color:#8fb0e8;font-size:11px;line-height:1.4;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+
+.ss-card{
+  min-width:0;border:1px solid #2c4267;border-radius:18px;
+  background:linear-gradient(160deg,#0f1e38,#0b1730);
+  box-shadow:0 16px 40px rgba(2,8,23,.35);
+}
+.ss-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:18px 20px;border-bottom:1px solid rgba(44,66,103,.7)}
+.ss-card-title{display:flex;align-items:center;gap:11px;min-width:0}
+.ss-card-title h2,.ss-card-title h3{margin:0;font-family:var(--font-display,Sora),Inter,sans-serif;font-size:19px;line-height:1.3;font-weight:700;color:#fff}
+.ss-card-sub{margin:3px 0 0;color:#9db4d6;font-size:13px;line-height:1.5}
+.ss-icon{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;border:1px solid #35507c;background:#12233d;color:#9fc4ff}
+.ss-icon svg{width:18px;height:18px}
+
+/* Overview bar */
+.ss-overview{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;
+  padding:18px 22px;border:1px solid #2c4267;border-radius:18px;
+  background:linear-gradient(140deg,#12233f,#0b1730);
+}
+.ss-ov-brand{display:flex;align-items:center;gap:16px;min-width:0}
+.ss-ov-logo{display:grid;place-items:center;flex:none;width:54px;height:54px;border-radius:14px;background:linear-gradient(150deg,#4f8bff,#2f5fd6);color:#fff}
+.ss-ov-logo svg{width:26px;height:26px}
+.ss-ov-label{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:0;color:#e6efff;font-size:13px;font-weight:700}
+.ss-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;border:1px solid rgba(52,211,153,.4);background:rgba(16,185,129,.13);color:#6ee7b7;font-size:11px;font-weight:700;letter-spacing:.02em}
+.ss-chip svg{width:12px;height:12px}
+.ss-ov-name{margin:4px 0 0;font-family:var(--font-display,Sora),Inter,sans-serif;font-size:20px;line-height:1.25;font-weight:700;color:#fff}
+.ss-ov-meta{margin:4px 0 0;color:#a8bfe0;font-size:13px;line-height:1.5}
+.ss-ov-counts{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.ss-ov-counts li{display:grid;place-items:center;gap:3px;min-width:78px;padding:8px 10px;border-left:1px solid rgba(44,66,103,.85)}
+.ss-ov-counts li:first-child{border-left:0}
+.ss-ov-counts svg{width:17px;height:17px;color:#7fb0ff}
+.ss-ov-counts b{font-family:var(--font-display,Sora),Inter,sans-serif;font-size:17px;line-height:1.1;color:#fff}
+.ss-ov-counts span{color:#9db4d6;font-size:11px;line-height:1.3;letter-spacing:.04em;text-transform:uppercase}
+
+/* Two column studio layout */
+.ss-grid{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:22px;align-items:start;margin-top:22px}
+
+/* Knowledge graph */
+.ss-graph-body{padding:16px}
+.ss-graph{
+  position:relative;isolation:isolate;overflow:hidden;
+  height:352px;border:1px solid rgba(44,66,103,.75);border-radius:14px;
+  background:
+    radial-gradient(560px 300px at 50% 45%,rgba(37,71,138,.32),transparent 70%),
+    radial-gradient(circle at 50% 50%,rgba(120,160,255,.08),transparent 60%),
+    #081428;
+}
+.ss-graph svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ss-edge{stroke:#31496f;stroke-width:1.5;stroke-linecap:round;transition:stroke .2s ease,opacity .2s ease}
+.ss-edge.is-active{stroke:#4f8bff;stroke-width:2}
+.ss-node{
+  position:absolute;transform:translate(-50%,-50%);
+  display:grid;gap:2px;padding:9px 13px;max-width:190px;
+  border:1px solid #35507c;border-radius:12px;background:#0c1a31;
+  color:#eaf2ff;text-align:left;font:inherit;cursor:pointer;
+  transition:border-color .2s ease,box-shadow .2s ease,background .2s ease;
+}
+.ss-node:hover{border-color:#5b87d6;background:#10233f}
+.ss-node:focus-visible{outline:2px solid #c1d8ff;outline-offset:3px}
+.ss-node-head{display:flex;align-items:center;gap:6px}
+.ss-node-head svg{width:14px;height:14px;flex:none}
+.ss-node-name{font-size:13px;line-height:1.3;font-weight:700;color:#fff}
+.ss-node-type{font-size:11px;line-height:1.3;color:#9db4d6}
+.ss-node[aria-pressed=true]{box-shadow:0 0 0 2px rgba(111,160,255,.55),0 12px 26px rgba(4,12,28,.55);border-color:#6f9fff}
+
+.ss-node.is-business{border-color:#3f74d6;background:linear-gradient(150deg,#17376b,#0d2344)}
+.ss-node.is-business .ss-node-head svg{color:#8fb8ff}
+.ss-node.is-location .ss-node-head svg{color:#4ade80}
+.ss-node.is-location .ss-node-type{color:#a7e8c1}
+.ss-node.is-service .ss-node-head svg{color:#c084fc}
+.ss-node.is-service .ss-node-type{color:#d9c2fb}
+.ss-node.is-person .ss-node-head svg{color:#5eead4}
+.ss-node.is-person .ss-node-type{color:#b6f4e9}
+.ss-node.is-profile .ss-node-head svg{color:#fbbf24}
+.ss-node.is-profile .ss-node-type{color:#f3d79a}
+.ss-node.is-website .ss-node-head svg{color:#a78bfa}
+.ss-node.is-website .ss-node-type{color:#d7ccfb}
+
+.ss-graph-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:12px 2px 0}
+.ss-hintline{margin:0;color:#9db4d6;font-size:12px;line-height:1.5}
+
+/* Inspector */
+.ss-inspector{margin-top:14px;padding:16px;border:1px solid rgba(44,66,103,.9);border-radius:14px;background:#0a172b}
+.ss-inspector-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin:0 0 4px}
+.ss-inspector-name{margin:0;font-family:var(--font-display,Sora),Inter,sans-serif;font-size:17px;line-height:1.3;font-weight:700;color:#fff}
+.ss-inspector p{margin:0}
+.ss-inspector-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:12px}
+.ss-check{display:grid;gap:6px;margin:8px 0 0;padding:0;list-style:none}
+.ss-check li{position:relative;padding-left:20px;color:#cddcf1;font-size:13px;line-height:1.5}
+.ss-check li::before{content:"";position:absolute;left:2px;top:6px;width:9px;height:5px;border-left:2px solid #34d399;border-bottom:2px solid #34d399;transform:rotate(-45deg)}
+.ss-inspector-why{margin-top:8px;color:#cddcf1;font-size:13px;line-height:1.6}
+
+/* Buttons inside cards */
+.ss-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:9px 14px;border-radius:10px;border:1px solid #3b5b8d;background:#132746;
+  color:#e8f0ff;font-size:13px;line-height:1.2;font-weight:700;text-decoration:none;cursor:pointer;
+}
+.ss-btn:hover{background:#173158;border-color:#5b87d6}
+.ss-btn svg{width:15px;height:15px}
+.ss-btn.is-primary{border-color:transparent;background:linear-gradient(135deg,#4f8bff,#2f62e0);color:#fff}
+.ss-btn.is-primary:hover{background:linear-gradient(135deg,#5c94ff,#356adf)}
+.ss-btn.is-quiet{background:transparent}
+.ss-btn[hidden]{display:none}
+
+/* Structured data tabs */
+.ss-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:12px 16px;border-bottom:1px solid rgba(44,66,103,.7)}
+.ss-tab{
+  padding:9px 8px;border:1px solid transparent;border-radius:9px;background:transparent;white-space:nowrap;
+  color:#b8cae5;font-size:12.5px;line-height:1.2;font-weight:700;cursor:pointer;font-family:inherit;
+}
+.ss-tab:hover{color:#fff;background:rgba(90,135,214,.12)}
+.ss-tab[aria-selected=true]{background:linear-gradient(135deg,#3f79ee,#2f5fd6);color:#fff;border-color:rgba(120,165,255,.5)}
+.ss-tab:focus-visible{outline:2px solid #c1d8ff;outline-offset:2px}
+.ss-panel{padding:16px}
+.ss-panel[hidden]{display:none}
+
+.ss-status-head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start}
+.ss-status-dot{display:grid;place-items:center;width:40px;height:40px;border-radius:999px;background:rgba(16,185,129,.16);color:#34d399;border:1px solid rgba(52,211,153,.45)}
+.ss-status-dot svg{width:20px;height:20px}
+.ss-status-title{margin:0;font-size:15px;line-height:1.35;font-weight:700;color:#fff}
+.ss-status-copy{margin:4px 0 0;color:#a9c0dd;font-size:13px;line-height:1.55}
+
+.ss-rows{display:grid;gap:0;margin:16px 0 0;padding:0;list-style:none}
+.ss-rows li{display:flex;align-items:center;gap:9px;padding:9px 0;border-top:1px solid rgba(44,66,103,.55);font-size:13px;line-height:1.4;color:#dbe7ff}
+.ss-rows li:first-child{border-top:0}
+.ss-rows .ss-rows-label{flex:1;min-width:0}
+.ss-rows .ss-state{font-size:12px;font-weight:700;white-space:nowrap}
+.ss-state.is-valid{color:#4ade80}
+.ss-state.is-review{color:#fbbf24}
+.ss-mark{display:grid;place-items:center;flex:none;width:18px;height:18px;border-radius:999px}
+.ss-mark svg{width:11px;height:11px}
+.ss-mark.is-valid{background:rgba(34,197,94,.16);color:#34d399;border:1px solid rgba(52,211,153,.45)}
+.ss-mark.is-review{background:rgba(245,158,11,.16);color:#fbbf24;border:1px solid rgba(251,191,36,.45)}
+
+.ss-schema-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:16px}
+.ss-note{margin:14px 0 0;padding:10px 12px;border-radius:10px;border:1px solid rgba(44,66,103,.85);background:#081428;color:#9db4d6;font-size:12px;line-height:1.55}
+
+.ss-field{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:9px 0;border-top:1px solid rgba(44,66,103,.55)}
+.ss-field:first-child{border-top:0}
+.ss-field-k{color:#93a9c8;font-size:11px;line-height:1.4;letter-spacing:.08em;text-transform:uppercase}
+.ss-field-v{color:#e8f1ff;font-size:13px;line-height:1.5;word-break:break-word}
+
+.ss-code-wrap{margin:12px 0 0}
+.ss-code{
+  margin:0;max-height:320px;overflow:auto;padding:14px;border-radius:10px;border:1px solid rgba(44,66,103,.9);
+  background:#050f20;color:#bcd3f2;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:12px;line-height:1.6;white-space:pre;
+}
+.ss-code-wrap[hidden]{display:none}
+
+/* Connections */
+.ss-conn-body{padding:16px}
+.ss-conn-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.ss-conn{
+  display:flex;flex-direction:column;gap:6px;padding:14px;border:1px solid rgba(44,66,103,.9);
+  border-radius:12px;background:#0c1a31;
+}
+.ss-conn-top{display:flex;align-items:center;gap:9px}
+.ss-conn-top .ss-icon{width:28px;height:28px;border-radius:8px}
+.ss-conn-top .ss-icon svg{width:15px;height:15px}
+.ss-conn-name{margin:0;font-size:14px;line-height:1.35;font-weight:700;color:#fff}
+.ss-conn-rel{margin:0;color:#9db4d6;font-size:12px;line-height:1.45}
+.ss-conn-more{margin:auto 0 0;padding-top:8px;color:#8fb8ff;font-size:12px;line-height:1.4;font-weight:700}
+.ss-conn-more:hover{color:#c6dcff}
+
+/* Advanced */
+.ss-adv-body{padding:16px}
+.ss-adv-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}
+.ss-adv-panel[hidden]{display:none}
+.ss-hint{margin:12px 0 0;padding:10px 12px;border-radius:10px;border:1px solid rgba(79,139,255,.35);background:rgba(31,64,129,.28);color:#c3d7f5;font-size:12px;line-height:1.55}
+
+/* Explain modal */
+.ss-modal{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:20px;background:rgba(3,8,20,.72)}
+.ss-modal[hidden]{display:none}
+.ss-modal-card{
+  width:min(640px,100%);max-height:min(84vh,760px);overflow:auto;padding:22px;
+  border:1px solid #35507c;border-radius:18px;background:#0b1a32;box-shadow:0 30px 70px rgba(2,8,23,.6);
+}
+.ss-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin:0 0 6px}
+.ss-modal-head h2{margin:0;font-family:var(--font-display,Sora),Inter,sans-serif;font-size:21px;line-height:1.3;font-weight:700;color:#fff}
+.ss-modal-close{
+  display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:9px;
+  border:1px solid #3b5b8d;background:#132746;color:#dbe7ff;font-size:18px;line-height:1;cursor:pointer;
+}
+.ss-modal-close:hover{background:#173158}
+.ss-modal > .ss-modal-card p{margin:0}
+
+.ss-qa{display:grid;gap:8px;margin:14px 0 0}
+.ss-qa details{border:1px solid rgba(44,66,103,.9);border-radius:11px;background:#0c1a31}
+.ss-qa summary{
+  padding:11px 14px;cursor:pointer;list-style:none;color:#e8f1ff;font-size:13.5px;line-height:1.4;font-weight:700;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.ss-qa summary::-webkit-details-marker{display:none}
+.ss-qa summary::after{content:"+";color:#8fb8ff;font-size:16px;font-weight:700;line-height:1}
+.ss-qa details[open] summary::after{content:"\2013"}
+.ss-qa .ss-qa-a{margin:0;padding:0 14px 12px;color:#c3d7f5;font-size:13px;line-height:1.6}
+
+/* Responsive */
+@media (max-width:1024px){
+  .ss-hero-inner{grid-template-columns:minmax(0,1fr);gap:26px}
+  .ss-steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .ss-steps li{grid-template-columns:minmax(0,1fr);justify-items:start;gap:8px;padding:0}
+  .ss-steps li::before{width:34px;height:34px;font-size:14px}
+  .ss-steps li::after{display:none}
+  .ss-grid{grid-template-columns:minmax(0,1fr)}
+  .ss-conn-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:760px){
+  .ss-hero{padding:116px 0 40px}
+  .ss-section{padding:40px 0 48px}
+  .ss-overview{gap:16px;padding:16px}
+  .ss-ov-counts{width:100%;justify-content:flex-start}
+  .ss-ov-counts li{min-width:0;flex:1 1 30%;border-left:0;border-top:1px solid rgba(44,66,103,.85);padding:9px 6px}
+  .ss-ov-counts li:nth-child(-n+3){border-top:1px solid rgba(44,66,103,.85)}
+  .ss-graph{height:420px}
+  .ss-inspector-cols{grid-template-columns:minmax(0,1fr)}
+  .ss-tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+  .ss-tab{font-size:12px;padding:9px 6px}
+  .ss-conn-grid{grid-template-columns:minmax(0,1fr)}
+  .ss-schema-actions{grid-template-columns:minmax(0,1fr)}
+  .ss-card-title h2,.ss-card-title h3{font-size:17px}
+  .ss-steps li::before{width:30px;height:30px;font-size:13px}
+  .ss-step-label{font-size:12.5px}
+}
+@media (max-width:400px){
+  .ss-graph{height:460px}
+  .ss-node{max-width:150px;padding:8px 10px}
+  .ss-node-name{font-size:12px}
+  .ss-node-type{font-size:10.5px}
+}
+@media (prefers-reduced-motion:reduce){
+  .ss-edge,.ss-node,.ss-btn,.ss-tab{transition:none}
+}
+
+/* Small inline detail used by the graph nodes, connection cards and IDs list */
+.ss-icon.is-location{color:#4ade80;border-color:rgba(74,222,128,.4)}
+.ss-icon.is-service{color:#c084fc;border-color:rgba(192,132,252,.4)}
+.ss-icon.is-profile{color:#fbbf24;border-color:rgba(251,191,36,.4)}
+.ss-conn-more{
+  align-self:flex-start;margin-top:auto;padding:8px 0 0;border:0;background:none;
+  color:#8fb8ff;font-family:inherit;font-size:12px;line-height:1.4;font-weight:700;
+  text-align:left;cursor:pointer;
+}
+.ss-conn-more:hover{color:#c6dcff}
+.ss-conn-more:focus-visible{outline:2px solid #c1d8ff;outline-offset:2px}
+.ss-rows code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;color:#bcd3f2;word-break:break-all}
+.ss-overview + .ss-grid{margin-top:22px}
+.ss-status-title,.ss-status-copy,.ss-field,.ss-conn-rel{min-width:0}
+
+/*
+ * The site-wide typography layer sets every paragraph and heading inside
+ * <main> to one body size with !important. Card copy is denser than body copy,
+ * so these scoped rules restore the two small steps used across the studio.
+ */
+#business-graph .ss-card-title h2,
+#business-graph .ss-card-title h3{
+  font-family:var(--font-display,Sora),Inter,sans-serif!important;
+  font-size:18px!important;line-height:1.3!important;font-weight:700!important;letter-spacing:normal!important;margin:0!important;color:#fff!important;
+}
+#business-graph .ss-card-sub{font-size:12.5px!important;line-height:1.5!important;letter-spacing:normal!important;margin:3px 0 0!important;color:#9db4d6!important;font-weight:400!important;text-transform:none!important}
+#business-graph .ss-ov-label{font-size:12.5px!important;line-height:1.4!important;margin:0!important;letter-spacing:normal!important;text-transform:none!important;color:#e6efff!important;font-weight:700!important}
+#business-graph .ss-ov-name{font-family:var(--font-display,Sora),Inter,sans-serif!important;font-size:19px!important;line-height:1.25!important;margin:3px 0 0!important;font-weight:700!important;letter-spacing:normal!important;color:#fff!important}
+#business-graph .ss-ov-meta{font-size:12.5px!important;line-height:1.5!important;margin:3px 0 0!important;color:#a8bfe0!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important}
+#business-graph .ss-step-label{font-size:13.5px!important;line-height:1.35!important;font-weight:600!important;color:#dbe7ff!important;letter-spacing:normal!important;text-transform:none!important;margin:0!important}
+#business-graph .ss-hintline{font-size:12px!important;line-height:1.5!important;margin:0!important;color:#9db4d6!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important}
+#business-graph .ss-status-title{font-size:14.5px!important;line-height:1.35!important;margin:0!important;font-weight:700!important;color:#fff!important;letter-spacing:normal!important;text-transform:none!important}
+#business-graph .ss-status-copy{font-size:12.5px!important;line-height:1.55!important;margin:0!important;color:#a9c0dd!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important}
+#business-graph .ss-note{font-size:11.5px!important;line-height:1.55!important;margin:14px 0 0!important;color:#9db4d6!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important}
+#business-graph .ss-hint{font-size:11.5px!important;line-height:1.55!important;margin:12px 0 0!important;color:#c3d7f5!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important}
+#business-graph .ss-inspector-name{font-family:var(--font-display,Sora),Inter,sans-serif!important;font-size:16px!important;line-height:1.3!important;margin:0!important;font-weight:700!important;letter-spacing:normal!important;color:#fff!important}
+#business-graph .ss-inspector-why{font-size:12.5px!important;line-height:1.6!important;margin:0!important;color:#cddcf1!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important}
+#business-graph .ss-inspector-why + .ss-inspector-why{margin-top:6px!important}
+#business-graph .ss-check li{font-size:12.5px!important;line-height:1.5!important;margin:0!important;color:#cddcf1!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important}
+#business-graph .ss-rows li{font-size:12.5px!important;line-height:1.4!important;margin:0!important;color:#dbe7ff!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important}
+#business-graph .ss-rows .ss-state{font-size:11.5px!important;font-weight:700!important}
+#business-graph .ss-field-k{font-size:10.5px!important;line-height:1.4!important;margin:0!important;color:#93a9c8!important;font-weight:700!important;letter-spacing:.08em!important;text-transform:uppercase!important}
+#business-graph .ss-field-v{font-size:12.5px!important;line-height:1.5!important;margin:0!important;color:#e8f1ff!important;font-weight:400!important;letter-spacing:normal!important}
+#business-graph .ss-conn-name{font-size:13.5px!important;line-height:1.35!important;margin:0!important;font-weight:700!important;color:#fff!important;letter-spacing:normal!important;text-transform:none!important}
+#business-graph .ss-conn-rel{font-size:11.5px!important;line-height:1.45!important;margin:0!important;color:#9db4d6!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important}
+#business-graph .ss-ov-counts span{font-size:10.5px!important;letter-spacing:.05em!important}
+#ss-explain .ss-status-copy{font-size:12.5px!important;line-height:1.55!important;margin:0!important;color:#a9c0dd!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important}
+#ss-explain .ss-qa-a{font-size:12.5px!important;line-height:1.6!important;margin:0!important;padding:0 14px 12px!important;color:#c3d7f5!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important}
+#ss-explain .ss-modal-head h2{font-family:var(--font-display,Sora),Inter,sans-serif!important;font-size:20px!important;line-height:1.3!important;margin:0!important;font-weight:700!important;letter-spacing:normal!important;color:#fff!important;text-transform:none!important}
+.ss-btn{white-space:nowrap}
+.ss-card-head{flex-wrap:wrap}
+
+/*
+ * The typography layer repeats main's id to reach its own rules, so these
+ * overrides repeat the studio id as well. Card copy then keeps its two small
+ * steps instead of inheriting body and heading sizes.
+ */
+html body main section#business-graph#business-graph .ss-card-title h2,
+html body main section#business-graph#business-graph .ss-card-title h3{font-family:var(--font-display,Sora),Inter,sans-serif!important;font-size:18px!important;line-height:1.3!important;font-weight:700!important;letter-spacing:normal!important;color:#fff!important;margin:0!important}
+html body main section#business-graph#business-graph .ss-card-sub{font-size:12.5px!important;line-height:1.5!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important;color:#9db4d6!important;margin:3px 0 0!important}
+html body main section#business-graph#business-graph .ss-ov-label{font-size:12.5px!important;line-height:1.4!important;font-weight:700!important;letter-spacing:normal!important;text-transform:none!important;color:#e6efff!important;margin:0!important}
+html body main section#business-graph#business-graph .ss-ov-name{font-family:var(--font-display,Sora),Inter,sans-serif!important;font-size:19px!important;line-height:1.25!important;font-weight:700!important;letter-spacing:normal!important;color:#fff!important;margin:3px 0 0!important}
+html body main section#business-graph#business-graph .ss-ov-meta{font-size:12.5px!important;line-height:1.5!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important;color:#a8bfe0!important;margin:3px 0 0!important}
+html body main section#business-graph#business-graph .ss-step-label{font-size:13.5px!important;line-height:1.35!important;font-weight:600!important;letter-spacing:normal!important;text-transform:none!important;color:#dbe7ff!important;margin:0!important}
+html body main section#business-graph#business-graph .ss-hintline{font-size:12px!important;line-height:1.5!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important;color:#9db4d6!important;margin:0!important}
+html body main section#business-graph#business-graph .ss-status-title{font-size:14.5px!important;line-height:1.35!important;font-weight:700!important;letter-spacing:normal!important;text-transform:none!important;color:#fff!important;margin:0!important}
+html body main section#business-graph#business-graph .ss-status-copy{font-size:12.5px!important;line-height:1.55!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important;color:#a9c0dd!important;margin:0!important}
+html body main section#business-graph#business-graph .ss-note{font-size:11.5px!important;line-height:1.55!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important;color:#9db4d6!important;margin:14px 0 0!important}
+html body main section#business-graph#business-graph .ss-hint{font-size:11.5px!important;line-height:1.55!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important;color:#c3d7f5!important;margin:12px 0 0!important}
+html body main section#business-graph#business-graph .ss-inspector-name{font-family:var(--font-display,Sora),Inter,sans-serif!important;font-size:16px!important;line-height:1.3!important;font-weight:700!important;letter-spacing:normal!important;color:#fff!important;margin:0!important}
+html body main section#business-graph#business-graph .ss-inspector-why{font-size:12.5px!important;line-height:1.6!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important;color:#cddcf1!important;margin:0!important}
+html body main section#business-graph#business-graph .ss-inspector-why + .ss-inspector-why{margin-top:6px!important}
+html body main section#business-graph#business-graph .ss-check li{font-size:12.5px!important;line-height:1.5!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important;color:#cddcf1!important;margin:0!important}
+html body main section#business-graph#business-graph .ss-rows li{font-size:12.5px!important;line-height:1.4!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important;color:#dbe7ff!important;margin:0!important;display:flex!important;align-items:center!important;gap:9px!important}
+html body main section#business-graph#business-graph .ss-rows .ss-state{font-size:11.5px!important;font-weight:700!important}
+html body main section#business-graph#business-graph .ss-field-k{font-size:10.5px!important;line-height:1.4!important;font-weight:700!important;letter-spacing:.08em!important;text-transform:uppercase!important;color:#93a9c8!important;margin:0!important}
+html body main section#business-graph#business-graph .ss-field-v{font-size:12.5px!important;line-height:1.5!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important;color:#e8f1ff!important;margin:0!important}
+html body main section#business-graph#business-graph .ss-conn-name{font-size:13.5px!important;line-height:1.35!important;font-weight:700!important;letter-spacing:normal!important;text-transform:none!important;color:#fff!important;margin:0!important}
+html body main section#business-graph#business-graph .ss-conn-rel{font-size:11.5px!important;line-height:1.45!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important;color:#9db4d6!important;margin:0!important}
+html body main section#business-graph#business-graph .ss-node-name{font-size:12.5px!important;line-height:1.3!important;font-weight:700!important;letter-spacing:normal!important}
+html body main section#business-graph#business-graph .ss-node-type{font-size:11px!important;line-height:1.3!important;letter-spacing:normal!important;font-weight:400!important;text-transform:none!important}
+html body main section#business-graph#business-graph .ss-btn,
+html body main section#business-graph#business-graph .ss-tab,
+html body main section#business-graph#business-graph .ss-conn-more{font-family:var(--font-body,Inter),sans-serif!important;font-weight:700!important;letter-spacing:normal!important;text-transform:none!important}
+html body main section#business-graph#business-graph .ss-btn{font-size:12.5px!important;line-height:1.2!important}
+html body main section#business-graph#business-graph .ss-tab{font-size:12px!important;line-height:1.2!important}
+html body main section#business-graph#business-graph .ss-conn-more{font-size:11.5px!important;line-height:1.4!important;padding:8px 0 0!important}
+html body main section#business-graph#business-graph .ss-ov-counts b{font-size:16px!important}
+html body main section#business-graph#business-graph .ss-ov-counts span{font-size:10px!important;letter-spacing:.05em!important;font-weight:700!important}
+html body main div#ss-explain#ss-explain .ss-modal-head h2{font-family:var(--font-display,Sora),Inter,sans-serif!important;font-size:20px!important;line-height:1.3!important;font-weight:700!important;letter-spacing:normal!important;color:#fff!important;margin:0!important}
+html body main div#ss-explain#ss-explain .ss-status-copy{font-size:12.5px!important;line-height:1.55!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important;color:#a9c0dd!important;margin:0!important}
+html body main div#ss-explain#ss-explain .ss-qa summary{font-size:13px!important;line-height:1.4!important;font-weight:700!important;letter-spacing:normal!important;text-transform:none!important;color:#e8f1ff!important;padding:11px 14px!important}
+html body main div#ss-explain#ss-explain .ss-qa .ss-qa-a{font-size:12.5px!important;line-height:1.6!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important;color:#c3d7f5!important;margin:0!important;padding:0 14px 12px!important}

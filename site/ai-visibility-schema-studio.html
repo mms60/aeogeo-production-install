@@ -32,9 +32,10 @@
 <script defer src="/assets/aeogeo-analytics.js?v=google-tag-rtyb910tmq-v1" data-aeogeo-analytics=G-RTYB910TMQ></script>
 <script defer src="/assets/aeogeo-footer-facebook.js?v=7"></script>
 <script defer src=/assets/site-header.js></script>
-<script defer src=/assets/audit-scroll-top.js></script><link rel=stylesheet href="/assets/ai-entity-map-demo.css?v=287d02338f"><link rel=stylesheet href="/assets/entity-authority-tool.css?v=b581705b7c"><link rel=stylesheet href="/assets/aeogeo-footer-facebook.css?v=35393f24a7">
+<script defer src=/assets/audit-scroll-top.js></script><link rel=stylesheet href="/assets/entity-authority-tool.css?v=b581705b7c"><link rel=stylesheet href="/assets/aeogeo-footer-facebook.css?v=35393f24a7">
 
 <link rel="stylesheet" href="/assets/typography-consistency.css?v=ad50870b81">
+<link rel=stylesheet href="/assets/schema-studio.css?v=0e33ff3919">
 <!-- site-schema:start -->
 <script type="application/ld+json">
 {
@@ -55,7 +56,7 @@
     {
       "@type": "SoftwareApplication",
       "@id": "https://aeogeosearch.com/ai-visibility-schema-studio#software",
-      "name": "Help AI Search Understand Your Business",
+      "name": "AI Visibility & Schema Studio",
       "description": "See what AI search can verify about your business, fix identity gaps, and build connected JSON-LD. Start free, then use the DIY builder or our team.",
       "url": "https://aeogeosearch.com/ai-visibility-schema-studio",
       "applicationCategory": "BusinessApplication",
@@ -98,24 +99,259 @@
     </div>
   </div>
 </header><!-- site-header:end --><main class=flex-1>
-<section class="st-hero ea-hero">
-  <div class=st-wrap>
-    <div class=st-hero-copy>
-      <p class=st-eyebrow>AI VISIBILITY &amp; SCHEMA STUDIO</p>
-      <h1>Help AI Search Understand Your Business</h1>
-      <p class=st-lede>When someone asks ChatGPT, Gemini or Perplexity to recommend a business like yours, will these platforms understand exactly who you are, what you do and where you operate?</p>
-      <p>Your business information may be spread across your website, Google Business Profile, LinkedIn and other online directories. If those sources contain inconsistent or disconnected information, it can make your business harder to identify accurately.</p>
-      <p>AI Visibility &amp; Schema Studio helps you bring that information together. We check your public business information, identify gaps, and help create structured data that connects your business, locations, services and key people.</p>
-      <p>You can run the free check yourself or have our team build and implement the complete setup.</p>
+<section class="st-hero ea-hero ss-hero">
+  <div class="ss-wrap ss-hero-inner">
+    <div class=ss-hero-copy>
+      <h1>AI Visibility &amp; Schema Studio</h1>
+      <p class=ss-sub>Understand how AI and search engines see your business.</p>
+      <p>Explore your business information, see how it is connected, and get the structured data that helps search engines and AI platforms understand your company.</p>
       <div class=st-actions>
-        <a class=st-button href=#entity-audit-tool>Start with a free business identity check</a>
-        <a class=st-text-link href=#pricing>View the DIY builder</a>
+        <a class=st-button href=#business-graph>See your business overview</a>
+        <a class=st-text-link href=#entity-audit-tool>Run the free identity check</a>
       </div>
-      <p class=st-note>No purchase required.</p>
+    </div>
+    <ol class=ss-steps aria-label="How this page works">
+      <li><span class=ss-step-label>View your business info</span></li>
+      <li><span class=ss-step-label>Explore connections</span></li>
+      <li><span class=ss-step-label>Get your schema</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="st-section ss-section" id=business-graph aria-label="Business knowledge graph example">
+  <div class=ss-wrap>
+    <div class=ss-head>
+      <p class="st-eyebrow">YOUR BUSINESS KNOWLEDGE GRAPH</p>
+      <p>Understand how your business information connects. We organise it into connected entries so search engines can understand your company, services, people and locations. The example below uses sample data.</p>
+    </div>
+
+    <article class=ss-overview aria-label="Business overview example">
+      <div class=ss-ov-brand>
+        <span class=ss-ov-logo aria-hidden=true>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v15"></path><path d="M15 10h4a2 2 0 0 1 2 2v9"></path><path d="M8 8h3M8 12h3M8 16h3M18 14h.01M18 18h.01M2 21h20"></path></svg>
+        </span>
+        <div>
+          <p class=ss-ov-label>Your business overview <span class=ss-chip><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden=true><path d="m20 6-11 11-5-5"></path></svg>Information found</span></p>
+          <p class=ss-ov-name>Example Client Brand</p>
+          <p class=ss-ov-meta>Organization &middot; examplebrand.com &middot; Dallas, TX</p>
+        </div>
+      </div>
+      <ul class=ss-ov-counts aria-label="Information found">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden=true><path d="M4 21V6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v15"></path><path d="M15 10h4a2 2 0 0 1 2 2v9M2 21h20"></path></svg><b>1</b><span>Business</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden=true><circle cx="12" cy="12" r="3.2"></circle><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.4 5.4l1.9 1.9M16.7 16.7l1.9 1.9M18.6 5.4l-1.9 1.9M7.3 16.7l-1.9 1.9"></path></svg><b>3</b><span>Services</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden=true><circle cx="9" cy="8" r="3.2"></circle><path d="M3.4 20a5.6 5.6 0 0 1 11.2 0M16 5.2a3.2 3.2 0 0 1 0 6M17.6 20a5.6 5.6 0 0 0-2.1-4.4"></path></svg><b>1</b><span>Person</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden=true><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z"></path><circle cx="12" cy="10" r="2.6"></circle></svg><b>3</b><span>Locations</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden=true><path d="M10.2 13.8a4 4 0 0 0 5.7 0l2.2-2.2a4 4 0 1 0-5.7-5.7l-1.1 1.1"></path><path d="M13.8 10.2a4 4 0 0 0-5.7 0l-2.2 2.2a4 4 0 1 0 5.7 5.7l1.1-1.1"></path></svg><b>2</b><span>Profiles</span></li>
+      </ul>
+    </article>
+
+    <div class=ss-grid>
+      <article class=ss-card aria-labelledby=ss-graph-title>
+        <div class=ss-card-head>
+          <div class=ss-card-title>
+            <span class=ss-icon aria-hidden=true><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.4"></circle><circle cx="5" cy="18" r="2.4"></circle><circle cx="19" cy="18" r="2.4"></circle><path d="M12 7.4v3.2M10.2 12.9 6.4 15.9M13.8 12.9l3.8 3"></path></svg></span>
+            <div>
+              <h2 id=ss-graph-title>Your Business Knowledge Graph</h2>
+              <p class=ss-card-sub>See how your business information connects across the web.</p>
+            </div>
+          </div>
+          <button type=button class=ss-btn data-ss-explain aria-haspopup=dialog>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden=true><path d="M9 18h6M10 21h4"></path><path d="M12 3a6 6 0 0 0-3.6 10.8c.5.4.8 1 .8 1.6V16h5.6v-.6c0-.6.3-1.2.8-1.6A6 6 0 0 0 12 3Z"></path></svg>
+            Explain This to Me
+          </button>
+        </div>
+        <div class=ss-graph-body>
+          <div class=ss-graph id=ss-graph>
+            <svg id=ss-edges aria-hidden=true></svg>
+            <div id=ss-nodes></div>
+          </div>
+          <div class=ss-graph-foot>
+            <p class=ss-hintline>Click any item to see what it is and why it is connected.</p>
+          </div>
+          <div class=ss-inspector id=ss-inspector aria-live=polite></div>
+        </div>
+      </article>
+
+      <article class=ss-card id=schema-data aria-labelledby=ss-schema-title>
+        <div class=ss-card-head>
+          <div class=ss-card-title>
+            <span class=ss-icon aria-hidden=true><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"></path></svg></span>
+            <div>
+              <h2 id=ss-schema-title>Your Structured Data</h2>
+              <p class=ss-card-sub>What the schema says, in plain language.</p>
+            </div>
+          </div>
+        </div>
+        <div class=ss-tabs role=tablist aria-label="Structured data views">
+          <button type=button class=ss-tab role=tab id=ss-tab-overview aria-controls=ss-panel-overview aria-selected=true>Overview</button>
+          <button type=button class=ss-tab role=tab id=ss-tab-preview aria-controls=ss-panel-preview aria-selected=false tabindex=-1>Schema Preview</button>
+          <button type=button class=ss-tab role=tab id=ss-tab-json aria-controls=ss-panel-json aria-selected=false tabindex=-1>Advanced JSON-LD</button>
+        </div>
+
+        <div class=ss-panel id=ss-panel-overview role=tabpanel aria-labelledby=ss-tab-overview>
+          <div class=ss-status-head>
+            <span class=ss-status-dot aria-hidden=true><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"></path></svg></span>
+            <div>
+              <p class=ss-status-title>Schema status: mostly ready</p>
+              <p class=ss-status-copy>Your business has good structured data. Review the items below to complete your schema.</p>
+            </div>
+          </div>
+          <ul class=ss-rows>
+            <li><span class="ss-mark is-valid" aria-hidden=true><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"></path></svg></span><span class=ss-rows-label>Organization schema</span><span class="ss-state is-valid">Valid</span></li>
+            <li><span class="ss-mark is-valid" aria-hidden=true><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"></path></svg></span><span class=ss-rows-label>Website information</span><span class="ss-state is-valid">Valid</span></li>
+            <li><span class="ss-mark is-review" aria-hidden=true><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8.5v5M12 17h.01"></path></svg></span><span class=ss-rows-label>Business information</span><span class="ss-state is-review">Needs review</span></li>
+            <li><span class="ss-mark is-review" aria-hidden=true><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8.5v5M12 17h.01"></path></svg></span><span class=ss-rows-label>Business relationships</span><span class="ss-state is-review">Needs review</span></li>
+          </ul>
+          <p class=ss-note>Valid JSON-LD only means the code is syntactically correct. It does not mean the schema is complete, factually correct, or eligible for a Google rich result. Those are separate checks.</p>
+          <div class=ss-schema-actions>
+            <button type=button class=ss-btn data-ss-copy>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden=true><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h8"></path></svg>
+              Copy Schema
+            </button>
+            <button type=button class="ss-btn is-primary" data-ss-download>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden=true><path d="M12 4v10M8 11l4 4 4-4M5 19h14"></path></svg>
+              Download Schema
+            </button>
+          </div>
+        </div>
+
+        <div class=ss-panel id=ss-panel-preview role=tabpanel aria-labelledby=ss-tab-preview hidden>
+          <p class=ss-status-copy>Your business schema describes:</p>
+          <div class=ss-rows style="margin-top:10px">
+            <div class=ss-field><span class=ss-field-k>Business name</span><span class=ss-field-v>Example Client Brand</span></div>
+            <div class=ss-field><span class=ss-field-k>Website</span><span class=ss-field-v>https://examplebrand.com/</span></div>
+            <div class=ss-field><span class=ss-field-k>Logo</span><span class=ss-field-v>examplebrand.com/assets/logo.png</span></div>
+            <div class=ss-field><span class=ss-field-k>Founder</span><span class=ss-field-v>Jordan Vance, Founder</span></div>
+            <div class=ss-field><span class=ss-field-k>Services</span><span class=ss-field-v>AI Search &amp; Entity Optimization, Local Search Setup, Brand Consistency Review</span></div>
+            <div class=ss-field><span class=ss-field-k>Business relationships</span><span class=ss-field-v>Dallas office, Google Business Profile, LinkedIn company profile</span></div>
+          </div>
+          <p class=ss-note>Preview only. The live file is generated from the verified facts you enter in the builder, not from this example.</p>
+        </div>
+
+        <div class=ss-panel id=ss-panel-json role=tabpanel aria-labelledby=ss-tab-json hidden>
+          <p class=ss-status-copy>View the technical code generated for your website.</p>
+          <button type=button class="ss-btn" data-ss-showjson aria-expanded=false aria-controls=ss-code-wrap>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden=true><path d="m8 7-5 5 5 5M16 7l5 5-5 5"></path></svg>
+            Show JSON-LD Code
+          </button>
+          <div class=ss-code-wrap id=ss-code-wrap hidden>
+            <pre class=ss-code id=ss-json></pre>
+          </div>
+          <p class=ss-note>Copy or download this fragment, then implement it with your developer or in your site's head section. It describes the example business only.</p>
+        </div>
+      </article>
+    </div>
+
+    <div class=ss-grid>
+      <article class=ss-card id=ss-connections aria-labelledby=ss-conn-title>
+        <div class=ss-card-head>
+          <div class=ss-card-title>
+            <span class=ss-icon aria-hidden=true><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 14.5 14.5 9.5"></path><path d="M7.4 17.3 5.6 19a3.4 3.4 0 0 1-4.8-4.8l3-3a3.4 3.4 0 0 1 4.8 0"></path><path d="M16.6 6.7 18.4 5a3.4 3.4 0 0 1 4.8 4.8l-3 3a3.4 3.4 0 0 1-4.8 0"></path></svg></span>
+            <div>
+              <h2 id=ss-conn-title>How Your Business Information Connects</h2>
+              <p class=ss-card-sub>Explore the key connections for your business.</p>
+            </div>
+          </div>
+          <button type=button class=ss-btn data-ss-scroll-graph>View All Connections</button>
+        </div>
+        <div class=ss-conn-body>
+          <div class=ss-conn-grid>
+            <article class=ss-conn>
+              <div class=ss-conn-top>
+                <span class="ss-icon is-location" aria-hidden=true><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z"></path><circle cx="12" cy="10" r="2.6"></circle></svg></span>
+                <p class=ss-conn-name>Dallas Flagship Office</p>
+              </div>
+              <p class=ss-conn-rel>Business location</p>
+              <button type=button class=ss-conn-more data-ss-node=local>View details &rarr;</button>
+            </article>
+            <article class=ss-conn>
+              <div class=ss-conn-top>
+                <span class="ss-icon is-service" aria-hidden=true><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"></circle><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6"></path></svg></span>
+                <p class=ss-conn-name>AI Search &amp; Entity Optimization</p>
+              </div>
+              <p class=ss-conn-rel>Business service</p>
+              <button type=button class=ss-conn-more data-ss-node=service>View details &rarr;</button>
+            </article>
+            <article class=ss-conn>
+              <div class=ss-conn-top>
+                <span class="ss-icon is-profile" aria-hidden=true><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.2 13.8a4 4 0 0 0 5.7 0l2.2-2.2a4 4 0 1 0-5.7-5.7l-1.1 1.1"></path><path d="M13.8 10.2a4 4 0 0 0-5.7 0l-2.2 2.2a4 4 0 1 0 5.7 5.7l1.1-1.1"></path></svg></span>
+                <p class=ss-conn-name>LinkedIn Company Profile</p>
+              </div>
+              <p class=ss-conn-rel>Matching business profile</p>
+              <button type=button class=ss-conn-more data-ss-node=linkedin>View details &rarr;</button>
+            </article>
+          </div>
+        </div>
+      </article>
+
+      <article class=ss-card aria-labelledby=ss-adv-title>
+        <div class=ss-card-head>
+          <div class=ss-card-title>
+            <span class=ss-icon aria-hidden=true><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"></path></svg></span>
+            <div>
+              <h2 id=ss-adv-title>Advanced Technical Details</h2>
+              <p class=ss-card-sub>View the JSON-LD code and additional entity information.</p>
+            </div>
+          </div>
+          <button type=button class=ss-btn data-ss-adv aria-expanded=false aria-controls=ss-adv-panel>Show Details</button>
+        </div>
+        <div class=ss-adv-body>
+          <div class=ss-adv-panel id=ss-adv-panel hidden>
+            <p class=ss-kicker>Entity identifiers (@id)</p>
+            <ul class=ss-rows>
+              <li><span class=ss-rows-label><code>https://examplebrand.com/#organization</code></span></li>
+              <li><span class=ss-rows-label><code>https://examplebrand.com/locations/dallas/#localbusiness</code></span></li>
+              <li><span class=ss-rows-label><code>https://examplebrand.com/#founder</code></span></li>
+              <li><span class=ss-rows-label><code>https://examplebrand.com/services/entity-booster/#service</code></span></li>
+            </ul>
+            <p class=ss-kicker style="margin-top:14px">Full JSON-LD graph</p>
+            <pre class=ss-code id=ss-adv-json></pre>
+          </div>
+          <p class=ss-hint>This technical data helps search engines understand your business in more detail. You do not need to read it to use this page.</p>
+        </div>
+      </article>
     </div>
   </div>
 </section>
 
+<div class=ss-modal id=ss-explain hidden role=dialog aria-modal=true aria-labelledby=ss-explain-title>
+  <div class=ss-modal-card>
+    <div class=ss-modal-head>
+      <div>
+        <p class=ss-kicker>PLAIN ENGLISH</p>
+        <h2 id=ss-explain-title>Explain This to Me</h2>
+      </div>
+      <button type=button class=ss-modal-close data-ss-close aria-label="Close explanations">&times;</button>
+    </div>
+    <p class=ss-status-copy>Short answers to the questions this page raises.</p>
+    <div class=ss-qa>
+      <details>
+        <summary>What is an entity?</summary>
+        <p class=ss-qa-a>An entity is one recognisable thing: your business, one of its offices, a service, a person, or a profile you own. Search engines try to identify each one and work out how they relate.</p>
+      </details>
+      <details>
+        <summary>Why is my LinkedIn profile connected to my business?</summary>
+        <p class=ss-qa-a>Because it represents the same company. Declaring that link helps search systems treat the profile as belonging to your business instead of guessing from a matching name.</p>
+      </details>
+      <details>
+        <summary>What does &ldquo;matches this business&rdquo; mean?</summary>
+        <p class=ss-qa-a>It is the plain-language version of the schema property <code>sameAs</code>. It tells search engines that two pages describe the same real-world business.</p>
+      </details>
+      <details>
+        <summary>Why does my business need schema?</summary>
+        <p class=ss-qa-a>Schema gives search engines a structured description of your business instead of leaving them to infer it from page text. It can help them interpret your information correctly.</p>
+      </details>
+      <details>
+        <summary>Does this improve my visibility in ChatGPT?</summary>
+        <p class=ss-qa-a>It can help AI platforms interpret your business information, but no one can guarantee that ChatGPT, Gemini or another platform will use it or recommend you. Treat it as one input, not a promise.</p>
+      </details>
+      <details>
+        <summary>What should I fix first?</summary>
+        <p class=ss-qa-a>Start with the items marked &ldquo;needs review&rdquo;: business details and business relationships. Those are where missing or inconsistent information costs you the most clarity.</p>
+      </details>
+    </div>
+  </div>
+</div>
 
 
 <section class=st-section id=why-ai-ignores>
@@ -149,7 +385,7 @@
   <div class=st-wrap>
     <div class=st-section-head>
       <p class=st-eyebrow>WHAT WE CHECK AND CONNECT</p>
-      <h2>How your business information connects</h2>
+      <h2>The four things the builder connects</h2>
       <p>You supply the facts. The builder assembles them into one JSON-LD file, validates it, and gives you implementation instructions. You review and publish it yourself.</p>
     </div>
     <div class="st-grid-2 ea-do-grid">
@@ -309,100 +545,7 @@
   </div>
 </section>
 
-<section class=st-section id=entity-audit aria-label="Interactive entity map example">
-  <div class=st-wrap>
-    <div class=st-section-head>
-      <p class=st-eyebrow>TECHNICAL DETAIL</p>
-      <h2>See how a connected business information map is structured</h2>
-      <p>For developers and technical marketers: this interactive example shows how one JSON-LD graph can describe a brand, its locations, people and profiles. Example data only. Structured data can help search systems interpret these relationships; it does not guarantee that any AI platform will use them or recommend the business.</p>
-    </div>
-    <div class=ea-example>
 
-          <div class=ea-example-inner>
-            <div class=kg-demo id=kg-entity-map>
-              <p class=kg-note><strong>Interactive preview:</strong> toggle fragmented markup and a unified <code>@graph</code>, then click any node to inspect its JSON-LD and AI traversal notes. Illustrative example data only.</p>
-
-              <div class=kg-toolbar>
-                <div class=kg-modes role=group aria-label="Schema mode">
-                  <button type=button class=kg-mode id=kg-btn-before aria-pressed=false>
-                    <span class="kg-dot is-amber" aria-hidden=true></span>
-                    <span>Fragmented schema</span>
-                    <span class=kg-mode-sub>before</span>
-                  </button>
-                  <button type=button class="kg-mode is-active" id=kg-btn-after aria-pressed=true>
-                    <span class="kg-dot is-blue" aria-hidden=true></span>
-                    <span>Unified @graph</span>
-                    <span class=kg-mode-sub>after</span>
-                  </button>
-                </div>
-                <span class=kg-badge id=kg-edge-badge>9 example links</span>
-              </div>
-
-              <div class=kg-status>
-                <span class=kg-status-dot aria-hidden=true></span>
-                <span id=kg-status-text aria-live=polite><strong>Unified @graph active:</strong> one graph connects the brand, locations, people and profiles through consistent identifiers. Example data only.</span>
-              </div>
-
-              <div class=kg-grid>
-                <div class=kg-graph-card>
-                  <div class=kg-graph-head>
-                    <span>How the information connects</span>
-                    <div class=kg-legend>
-                      <span><i class="kg-dot is-blue" aria-hidden=true></i>Core entity</span>
-                      <span><i class="kg-dot is-cyan" aria-hidden=true></i>External anchor</span>
-                    </div>
-                  </div>
-                  <div class=kg-graph id=kg-graph role=group aria-label="Interactive entity graph">
-                    <svg id=kg-edges aria-hidden=true></svg>
-                    <div id=kg-nodes></div>
-                    <div class=kg-graph-foot>
-                      <span class=kg-entity-home>Primary record: <code>https://examplebrand.com/#organization</code></span>
-                      <button type=button class=kg-focus id=kg-focus>Focus hub node</button>
-                    </div>
-                  </div>
-                </div>
-
-                <div class=kg-inspector-stack>
-                  <div class=kg-inspector>
-                    <div class=kg-inspector-top>
-                      <div>
-                        <div class=kg-meta>
-                          <span class=kg-type id=kg-type>Organization</span>
-                          <span class=kg-state id=kg-state>Primary business record</span>
-                        </div>
-                        <h2 class=kg-title id=kg-title>Example Client Brand</h2>
-                      </div>
-                      <button type=button class=kg-copy id=kg-copy>Copy example JSON-LD</button>
-                    </div>
-
-                    <div class=kg-uri-box>
-                      <span class=kg-label>Main identifier (@id)</span>
-                      <code id=kg-uri>https://examplebrand.com/#organization</code>
-                    </div>
-
-                    <div class=kg-ai-box>
-                      <span class=kg-ai-title>How this record is described</span>
-                      <p id=kg-ai-notes>Acts as the root business record. One consistent @id gives search systems a single node for the brand, while subOrganization, founder, and sameAs edges describe how locations, people, and verified profiles relate to it. Schema markup helps search systems interpret those relationships; it does not control how any AI platform answers a query.</p>
-                    </div>
-
-                    <div class=kg-json-head>
-                      <span>Schema.org JSON-LD fragment</span>
-                      <span class=kg-valid id=kg-valid>✓ Valid @graph node</span>
-                    </div>
-                    <pre class=kg-json id=kg-json></pre>
-                  </div>
-
-                  <div class=kg-edges-card>
-                    <h3>Connections from the selected item</h3>
-                    <div id=kg-edge-list></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-  </div>
-</section>
 
 <section class=st-section id=implementation>
   <div class=st-wrap>
@@ -525,7 +668,7 @@
 </form>
 
 
-<script defer src="/assets/ai-entity-map-demo.js?v=entity8"></script>
+<script defer src="/assets/schema-studio.js?v=1"></script>
 <script defer src=/assets/supabase.js></script>
 <script defer src="/assets/entity-authority-tool.js?v=entity8"></script>
 </body>
