@@ -2,7 +2,7 @@
   "version": 1,
   "pages": {
     "https://aeogeosearch.com/": {
-      "hash": "84195b4856e6e64e4bce0b2ceb8dab1193f21bc3d23cb0276e4832df12a0e6d0",
+      "hash": "ab11c6dc72879b95ad1d481d72b9131604113413b9694e6cf082cb371a58d61b",
       "lastmod": "2026-12-04"
     },
     "https://aeogeosearch.com/about": {
@@ -10,11 +10,11 @@
       "lastmod": "2026-12-04"
     },
     "https://aeogeosearch.com/services": {
-      "hash": "999f25b86c8f9f8e2b29f1c8e3e10937b1f31a1b034ad2394b94e75f71911681",
+      "hash": "f7fdb72c114c38e09a12f08420221cb34f246e17d7a01742dfcf90a56e3e9a23",
       "lastmod": "2026-12-04"
     },
     "https://aeogeosearch.com/pricing": {
-      "hash": "d458bcfea30e841a2aa9e2d73fc1d9a91e8ea3047a8361175d358a3167d2202d",
+      "hash": "548d83b43266ee4e01dde8e7fc6d7535ac5d95300fde80cd72cb36b5f9039446",
       "lastmod": "2026-12-04"
     },
     "https://aeogeosearch.com/what-is-aeom": {
@@ -66,8 +66,8 @@
       "lastmod": "2026-12-04"
     },
     "https://aeogeosearch.com/terms-of-service": {
-      "hash": "69cde2e9daab433f5faaf45a5c379cb911045e14d553df7a92b5430788b06677",
-      "lastmod": "2026-12-01"
+      "hash": "12e06a750b5a7ea8e72e48e9ef26b06f83ae670e6a93ca4d50a6ed806c05f955",
+      "lastmod": "2026-12-04"
     },
     "https://aeogeosearch.com/privacy-policy": {
       "hash": "b88ff22c3d3d9c115a7d39ef6f3891e54f4ab0abcac3aa27a463587285b10298",
@@ -142,11 +142,11 @@
       "lastmod": "2026-12-03"
     },
     "https://aeogeosearch.com/directory-listing-kit/": {
-      "hash": "2d513ea497b84f90bb43fffc6b0043d53dee09be50bb17eab2213da477ebcd48",
+      "hash": "d4749f03555281da80c74106bc837546675642278ebd746ec30e49a64e372eef",
       "lastmod": "2026-12-04"
     },
     "https://aeogeosearch.com/ai-visibility-schema-studio": {
-      "hash": "b2bcf83a7469dcba349de5aea1e72dd1305b5b8c6f027b770a15d0b1826fc70c",
+      "hash": "d1b0b08e384183046bf232322c413bdba0a5f896e3ab0fc1a39693e5f83374d4",
       "lastmod": "2026-12-04"
     },
     "https://aeogeosearch.com/resources/schema-org-ai-search/": {
