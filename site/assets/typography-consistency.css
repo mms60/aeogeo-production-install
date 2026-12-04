@@ -1403,3 +1403,10 @@ html body .cd-price-amount{
     line-height:1.5!important;
   }
 }
+
+/* The content checker's two service cards carried 30px amounts, above the 24px
+   cap the rest of the site's product cards use. */
+html body .cc-page #order .cc-price > .cc-amount{
+  font-size:1.5rem!important;
+  line-height:1.2!important;
+}
