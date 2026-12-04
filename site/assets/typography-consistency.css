@@ -625,4 +625,28 @@ html body main#home.home:is(main) :is(h3):not(header *,footer *){font-size:var(-
     ){
     font-size:1rem!important;
   }
+
+  /* The Knowledge Library section pills carry a 14px label and 16px side
+     padding. "04 Technical AI Search Optimization" then needed 279px of a
+     280px column, so it dropped two words onto a second line. */
+  html body main:not(#home):not(#home) a[class*="rounded-full"][class*="bg-navy-900/60"]{
+    padding:8px 12px!important;
+    font-size:.8125rem!important;
+  }
+
+  /* A bare URL in inline code cannot wrap: https://yourdomain.com/llms.txt
+     was 310px wide inside a 280px article column. */
+  html body main:not(#home):not(#home) article.glass :is(p,li) code{
+    overflow-wrap:anywhere!important;
+  }
+
+  /* The robots.txt generator keeps its search field and two buttons on one
+     row. Squeezed into a 280px card the field collapsed to its icon, so the
+     field gets a line of its own and the buttons share the next one. */
+  [data-robots-search]{
+    flex-wrap:wrap!important;
+  }
+  [data-robots-search-field]{
+    flex:1 1 100%!important;
+  }
 }
