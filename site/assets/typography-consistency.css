@@ -273,17 +273,20 @@ main section.max-w-5xl .glass p[class*="text-6xl"]{
   line-height:1.15!important;
 }
 
-/* Self-service cards ($47 to $1,199) keep one scale step below the managed plan
-   cards: the 30px amount belongs to a $349 to $1,199 plan, not to a $47 kit, and
-   the smaller amount lets each card sit in the same grid without towering over
-   the section heading. */
+/* The /pricing page reads its amounts at card-title size. Every card there used
+   a display amount ($349, $47, $1,500) that outweighed the plan name above it
+   and made a page of nine sections shout; the amount now matches the card's own
+   heading and the weight and colour carry the emphasis instead. */
+html body #geo-pricing-rewrite#geo-pricing-rewrite article > p[class*="text-3xl"],
+html body #geo-pricing-rewrite#geo-pricing-rewrite article > p[class*="text-2xl"][class*="text-royal-400"]{
+  font-size:20px!important;
+  line-height:1.3!important;
+}
+/* The self-service grid also steps its card title down, so the whole card reads
+   smaller than the managed plan it sits under. */
 html body #geo-pricing-rewrite#geo-pricing-rewrite #diy-software article > h3{
   font-size:18px!important;
   line-height:1.35!important;
-}
-html body #geo-pricing-rewrite#geo-pricing-rewrite #diy-software article > p[class*="text-royal-400"]{
-  font-size:24px!important;
-  line-height:1.2!important;
 }
 
 /* Footer legal links: keep Accessibility, Privacy Policy and Terms on one row. */
@@ -1315,5 +1318,15 @@ html body [data-aeogeo-answer-summary]{
   }
   html body [data-preview-tab] svg{
     display:none!important;
+  }
+}
+
+/* Pricing rows: card titles wrap to one or two lines, which put the amounts on
+   different baselines across a three-card row. Reserving two title lines on
+   tablet and up keeps every amount in the row on the same line without changing
+   the plan cards, whose names are always one line. */
+@media (min-width:640px){
+  html body #geo-pricing-rewrite#geo-pricing-rewrite article:not([id^="plan-"]) > h3{
+    min-height:2.7em!important;
   }
 }
