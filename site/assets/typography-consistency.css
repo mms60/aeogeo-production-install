@@ -1407,6 +1407,13 @@ html body .cd-price-amount{
     font-size:.875rem!important;
     line-height:1.55!important;
   }
+  html body #home#home .ed-aeom-result{
+    margin-top:2rem!important;
+    max-width:68ch!important;
+    color:#c0d1ed!important;
+    font-size:.9375rem!important;
+    line-height:1.7!important;
+  }
   html body #home#home .ed-signals li{
     font-size:.875rem!important;
     line-height:1.45!important;
