@@ -3518,3 +3518,153 @@
     }
   }
 }
+
+/* Plan tiers: two segment groups, three concrete cards each. */
+@layer theme {
+  html body #home#home .ed-tiers {
+    display: grid !important;
+    gap: 2.75rem !important;
+    margin-top: 2.25rem !important;
+  }
+  html body #home#home .ed-tier-head {
+    align-items: flex-end !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px 32px !important;
+    justify-content: space-between !important;
+    margin-bottom: 1.15rem !important;
+  }
+  html body #home#home .ed-tier-head h3 {
+    font-size: 1.5rem !important;
+    line-height: 1.25 !important;
+    margin: 0 !important;
+  }
+  html body #home#home .ed-tier-head p {
+    color: #c0d1ed !important;
+    font-size: 0.875rem !important;
+    line-height: 1.6 !important;
+    margin: 0 !important;
+    max-width: 58ch !important;
+  }
+  html body #home#home .ed-tier-grid {
+    align-items: stretch !important;
+    display: grid !important;
+    gap: 16px !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  html body #home#home .ed-tier-card {
+    background: #0d1b36 !important;
+    height: 100% !important;
+    border: 1px solid #2b4368 !important;
+    border-radius: 14px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 20px !important;
+  }
+  html body #home#home .ed-tier-card h4 {
+    color: #ffffff !important;
+    font-family: var(--ed-display) !important;
+    font-size: 1rem !important;
+    font-weight: 700 !important;
+    line-height: 1.35 !important;
+    margin: 0 !important;
+  }
+  html body #home#home .ed-tier-price {
+    align-items: baseline !important;
+    display: flex !important;
+    gap: 6px !important;
+    margin: 8px 0 0 !important;
+  }
+  html body #home#home .ed-tier-price strong {
+    color: #ffffff !important;
+    font-family: var(--ed-display) !important;
+    font-size: 1.5rem !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.02em !important;
+    line-height: 1.2 !important;
+  }
+  html body #home#home .ed-tier-price span {
+    color: #9abbff !important;
+    font-size: 0.75rem !important;
+    font-weight: 600 !important;
+    line-height: 1.4 !important;
+  }
+  html body #home#home .ed-tier-desc {
+    color: #c0d1ed !important;
+    font-size: 0.8125rem !important;
+    line-height: 1.6 !important;
+    margin: 12px 0 0 !important;
+  }
+  html body #home#home .ed-tier-list {
+    display: grid !important;
+    gap: 7px !important;
+    list-style: none !important;
+    margin: 14px 0 0 !important;
+    padding: 0 !important;
+  }
+  html body #home#home .ed-tier-list li {
+    align-items: flex-start !important;
+    color: #c0d1ed !important;
+    display: flex !important;
+    font-size: 0.75rem !important;
+    gap: 8px !important;
+    line-height: 1.55 !important;
+  }
+  html body #home#home .ed-tier-list svg {
+    --ed-icon: #34d399;
+    color: #34d399 !important;
+    flex: 0 0 auto !important;
+    height: 14px !important;
+    margin-top: 2px !important;
+    width: 14px !important;
+  }
+  html body #home#home .ed-tier-note {
+    border-top: 1px solid #1e3455 !important;
+    color: #8fa9cc !important;
+    font-size: 0.75rem !important;
+    line-height: 1.6 !important;
+    margin: 14px 0 0 !important;
+    padding-top: 12px !important;
+  }
+  html body #home#home .ed-tier-note a,
+  html body #home#home .ed-tiers-note a {
+    color: #9abbff !important;
+    font-weight: 600 !important;
+    text-decoration: underline !important;
+    text-underline-offset: 3px !important;
+  }
+  html body #home#home .ed-tier-cta {
+    margin: 16px 0 0 !important;
+  }
+  html body #home#home .ed-tier-cta a {
+    align-items: center !important;
+    color: #9abbff !important;
+    display: inline-flex !important;
+    font-size: 0.8125rem !important;
+    font-weight: 700 !important;
+    gap: 6px !important;
+    line-height: 1.4 !important;
+    text-decoration: none !important;
+  }
+  html body #home#home .ed-tier-cta a svg {
+    height: 14px !important;
+    width: 14px !important;
+  }
+  html body #home#home .ed-tiers-note {
+    color: #c0d1ed !important;
+    font-size: 0.875rem !important;
+    line-height: 1.7 !important;
+    margin: 2.25rem 0 0 !important;
+    max-width: 74ch !important;
+  }
+
+  @media (max-width: 1023px) {
+    html body #home#home .ed-tier-grid {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+    html body #home#home .ed-tier-head {
+      align-items: flex-start !important;
+      flex-direction: column !important;
+    }
+  }
+}
