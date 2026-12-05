@@ -809,18 +809,12 @@ html body #home#home #faq summary{
 /* Big numbers and the case-study quote */
 html body #home#home .ed-plan-price strong,
 html body #home#home .ed-plan-price,
-html body #home#home .ed-outcome-values strong,
 html body #home#home .ed-price-box strong{
   font-family:var(--type-display)!important;
   font-size:2.25rem!important;
   line-height:1!important;
   font-weight:700!important;
   letter-spacing:-.02em!important;
-}
-html body #home#home .ed-stats .ed-stat-title,
-html body #home#home .ed-stat-title{
-  font-size:1.875rem!important;
-  line-height:1.15!important;
 }
 html body #home#home figure.ed-case-quote blockquote,
 html body #home#home figure.ed-case-quote blockquote *{
@@ -1388,8 +1382,11 @@ html body .cd-price-amount{
     line-height:1.5!important;
   }
   html body #home#home .ed-outcome-values strong{
+    font-family:var(--type-display)!important;
     font-size:1.5rem!important;
     line-height:1.2!important;
+    font-weight:700!important;
+    letter-spacing:-.02em!important;
   }
 }
 
