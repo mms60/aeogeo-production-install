@@ -813,7 +813,7 @@ html body #home#home .ed-hero > p{
 }
 
 /* Card body, feature lists, FAQ answers and tables: 14px */
-html body #home#home :is(.ed-card,.ed-plan,.ed-faq,.ed-suite-card,.ed-addon,.ed-buyer,.ed-path,.ed-mini,.ed-form-mini,.ed-case-main,.ed-case-steps,.ed-checks,.ed-table) :is(p,li,strong,td,dd){
+html body #home#home :is(.ed-card,.ed-plan,.ed-faq,.ed-suite-card,.ed-addon,.ed-buyer,.ed-path,.ed-mini,.ed-form-mini,.ed-checks,.ed-table) :is(p,li,strong,td,dd){
   font-size:.875rem!important;
   line-height:1.8!important;
 }
@@ -838,15 +838,6 @@ html body #home#home .ed-price-box strong{
   font-weight:700!important;
   letter-spacing:-.02em!important;
 }
-html body #home#home figure.ed-case-quote blockquote,
-html body #home#home figure.ed-case-quote blockquote *{
-  font-family:var(--type-display)!important;
-  font-size:1.5rem!important;
-  line-height:1.45!important;
-  font-weight:600!important;
-  letter-spacing:-.01em!important;
-}
-
 /* UI: buttons, links and tabs at 14px bold */
 html body #home#home .ed-btn,
 html body #home#home .ed-hero-actions a,
@@ -900,16 +891,12 @@ html body #home#home .ed-signals-title,
 html body #home#home .ed-signals span,
 html body #home#home .ed-answer-top span,
 html body #home#home .ed-outcome > span,
-html body #home#home .ed-outcome-head span,
-html body #home#home .ed-outcome-values span,
 html body #home#home .ed-price-box span,
 html body #home#home .ed-table thead th,
 html body #home#home .ed-table th,
 html body #home#home .ed-kicker,
 html body #home#home .ed-plan-note,
 html body #home#home .ed-plan-note a,
-html body #home#home .ed-case-client,
-html body #home#home .ed-case-client strong,
 html body #home#home .ed-meta,
 html body #home#home .ed-eyebrow,
 html body #home#home .ed-note,
@@ -1433,13 +1420,6 @@ html body .cd-price-amount{
   html body #home#home .ed-compare h3{
     font-size:1rem!important;
     line-height:1.5!important;
-  }
-  html body #home#home .ed-outcome-values strong{
-    font-family:var(--type-display)!important;
-    font-size:1.5rem!important;
-    line-height:1.2!important;
-    font-weight:700!important;
-    letter-spacing:-.02em!important;
   }
 }
 
