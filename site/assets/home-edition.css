@@ -2999,3 +2999,19 @@
     }
   }
 }
+
+/* Keep the scroll-to-top control out of the single-column closing CTA copy. */
+@media (max-width: 63.99rem) {
+  html body #home#home .ed-close-inner {
+    padding-right: calc(3.75rem + env(safe-area-inset-right, 0px)) !important;
+  }
+}
+
+/* On desktop the CTA actions reach the bottom-right corner before the centered
+   layout clears the fixed 48px control. Reserve just enough room, tapering to
+   zero once the natural margin is wide enough. */
+@media (min-width: 64rem) {
+  html body #home#home .ed-close-inner {
+    padding-right: clamp(0px, calc(43.5rem - 50vw), 5rem) !important;
+  }
+}
