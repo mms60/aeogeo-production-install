@@ -2957,6 +2957,10 @@
       flex-direction: row !important;
       flex-wrap: wrap !important;
     }
+    html body #home#home .ed-close-contact {
+      flex: 1 0 100% !important;
+      text-align: center !important;
+    }
   }
   html body #home#home .ed-audit-insights {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
