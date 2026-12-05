@@ -612,7 +612,7 @@ html body :is(main,#root) :is(.plan-pill,.result-badge,.ahe-live,.ss-ov-meta,.si
   line-height:1.5!important;
 }
 html body :is(main,#root) :is(.ahe-card-sub,.st-card-sub,.ss-card-sub){font-size:var(--type-small-size)!important;line-height:1.8!important}
-html body :is(main,#root) :is(.ahe-cost-number,.ss-big-number,.big-number){font-size:2.25rem!important;line-height:1!important}
+html body :is(main,#root) :is(.ahe-cost-number,.ss-big-number,.big-number){font-size:1.5rem!important;line-height:1.2!important}
 html body :is(main,#root) :is(.ss-ov-name,.st-card-title){font-size:var(--type-h3)!important;line-height:1.3!important}
 html body :is(main,#root) :is(a,button):is(.btn,.btn-primary,.btn-secondary,.outlinebtn,.solidbtn,.st-button,.st-text-link,.cta,.cta-link){
   font-size:var(--type-small-size)!important;
@@ -1025,7 +1025,7 @@ html body :is(a,button):is(.btn,.btn-primary,.btn-secondary,.outlinebtn,.solidbt
 
 /* The last three numbers that sat off the scale */
 html body .proof-strip strong{font-size:1.5rem!important;line-height:1.2!important}
-html body .ahe-net-number{font-size:1.875rem!important;line-height:1.1!important}
+html body .ahe-net-number{font-size:1.5rem!important;line-height:1.2!important}
 html body #business-graph .ss-ov-name{font-size:1.25rem!important;line-height:1.3!important}
 
 /* The 4 Ps explainer on the competitor report: body copy, not a caption */
@@ -1420,4 +1420,17 @@ html body .cc-page #order .cc-price > .cc-amount{
     line-height:1.6!important;
     color:var(--ed-ink-soft)!important;
   }
+}
+
+/* Step marks and index numerals in the service, AEOM, directory kit and audit
+   cards were set at 30px to 36px, so a decorative number outranked the 20px
+   card title it labelled. They now sit on the 24px figure step, the same one
+   the homepage outcome figures and the report amounts use. */
+html body .text-royal-500\/20,
+html body .text-royal-500\/25,
+html body p.font-display.text-4xl.font-extrabold.text-royal-400,
+html body .step-num,
+html body .sample-summary .ring strong{
+  font-size:1.5rem!important;
+  line-height:1.2!important;
 }
