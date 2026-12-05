@@ -1440,3 +1440,13 @@ html body .sample-summary .ring strong{
   font-size:1.5rem!important;
   line-height:1.2!important;
 }
+
+/* The Free AI Visibility Snapshot prints its readiness score with a viewport
+   clamp (56px on desktop, 40px on a phone), which is not a step on the scale and
+   made the number larger than the page's headline on a phone and larger than the
+   section heading it reports on. It now sits on the section heading step, so it
+   still leads the result card without outranking the page. */
+html body #snapshot-result div[style*="clamp(2.5rem, 7vw, 3.5rem)"]{
+  font-size:var(--type-h2)!important;
+  line-height:1.15!important;
+}
