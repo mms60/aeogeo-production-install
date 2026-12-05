@@ -1675,6 +1675,11 @@
   padding: 1.75rem;
 }
 
+#home .ed-path h3 + p,
+#home .ed-path p + p {
+  margin-top: 0.75rem;
+}
+
 #home .ed-path h3 {
   margin-top: 1rem;
 }
