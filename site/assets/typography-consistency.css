@@ -1114,6 +1114,30 @@ html body .ss-ov-counts.ss-ov-counts strong{
 }
 }
 
+/* ---------------------------------------------------------------------------
+   SCHEMA STUDIO HERO TITLE
+
+   /ai-visibility-schema-studio pinned its own h1 at 30px, then 38px from
+   640px, in a layered !important rule carried by the page stylesheet. A layered
+   !important declaration outranks every unlayered one, so this file's H1 rules
+   could not reach it and the page title read a step short of every other
+   internal page. It follows the shared scale again: 38, then 48 from 640px and
+   60 from 1024px, with the 32px floor under 360px kept.
+--------------------------------------------------------------------------- */
+@layer theme{
+html body #schema-studio-hero#schema-studio-hero#schema-studio-hero h1:not(header *,footer *){
+  font-size:var(--type-h1)!important;
+  line-height:1.12!important;
+  letter-spacing:-.03em!important;
+}
+@media (max-width:360px){
+  html body #schema-studio-hero#schema-studio-hero#schema-studio-hero#schema-studio-hero h1:not(header *,footer *){
+    font-size:2rem!important;
+    line-height:1.1!important;
+  }
+}
+}
+
 /* Entity form step counters and repeater headings sit on the 12px step */
 @layer theme{
 html body .ea-fieldset[class] legend :is(em,span,small),
