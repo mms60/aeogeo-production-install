@@ -180,7 +180,7 @@ async function scan(event, body) {
       }
     }).catch(() => {});
     return reply(503, {
-      error: 'The scan could not be started. Please retry.',
+      error: failureMessage('CONTENT_DECAY_DISPATCH_FAILED'),
       code: 'CONTENT_DECAY_DISPATCH_FAILED'
     });
   }
