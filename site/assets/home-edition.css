@@ -3658,6 +3658,33 @@
     max-width: 74ch !important;
   }
 
+  html body #home#home .ed-audit-insights {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.55rem 1.5rem !important;
+    margin: 1rem 0 0 !important;
+    max-width: 48rem !important;
+  }
+  html body #home#home .ed-audit-paths {
+    margin-top: 2.5rem !important;
+  }
+  html body #home#home .ed-audit-path .ed-path-actions {
+    margin-top: auto !important;
+    padding-top: 1.5rem !important;
+  }
+  html body #home#home .ed-audit-path .ed-path-actions .ed-btn {
+    justify-content: center !important;
+    width: 100% !important;
+  }
+  html body #home#home .ed-audit-paths + .ed-audit {
+    margin-top: 3rem !important;
+  }
+
+  @media (max-width: 639px) {
+    html body #home#home .ed-audit-insights {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+  }
+
   @media (max-width: 1023px) {
     html body #home#home .ed-tier-grid {
       grid-template-columns: minmax(0, 1fr) !important;
