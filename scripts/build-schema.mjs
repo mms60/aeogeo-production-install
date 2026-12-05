@@ -75,7 +75,7 @@ const ORGANIZATION = {
   image: `${ORIGIN}/images/bg-ai-circles.webp`,
   email: 'aeogeosearch@atomicmail.io',
   telephone: '+1-469-905-2836',
-  priceRange: '$49-$1500',
+  priceRange: '$49-$4,500+',
   geo: { '@type': 'GeoCoordinates', latitude: 33.1675, longitude: -96.7266 },
   address: {
     '@type': 'PostalAddress',
@@ -291,10 +291,10 @@ function mergeLocationNode(html) {
         const graph = data['@graph'] || [data];
         const place = graph.find((node) => node && node['@id'] === LOCAL_BUSINESS_ID);
         const brand = graph.find((node) => node && ['Organization', 'ProfessionalService', 'LocalBusiness'].includes(node['@type']) && node['@id'] !== LOCAL_BUSINESS_ID);
-        // Only the leftover node, or a brand node that still links it, needs a
-        // rewrite. A brand node that already owns its geo/priceRange is done,
-        // so the pass terminates.
-        return Boolean(place || (brand && brand.location));
+        // Only the leftover node, a brand node that still links it, or a brand
+        // node carrying an outdated published price range needs a rewrite.
+        // Once the range matches, the pass terminates.
+        return Boolean(place || (brand && (brand.location || brand.priceRange !== ORGANIZATION.priceRange)));
       } catch {
         return false;
       }
@@ -312,9 +312,14 @@ function mergeLocationNode(html) {
     const placeIndex = graph.findIndex((node) => node && node['@id'] === LOCAL_BUSINESS_ID);
     const place = placeIndex === -1 ? null : graph[placeIndex];
     if (brand) {
-      for (const key of ['priceRange', 'geo', 'address']) {
+      for (const key of ['geo', 'address']) {
         if (!brand[key] && place && place[key]) brand[key] = place[key];
         if (!brand[key] && ORGANIZATION[key]) brand[key] = JSON.parse(JSON.stringify(ORGANIZATION[key]));
+      }
+      // Every page's brand node must publish the same range, even when an
+      // older block already carries a value. Do not preserve stale ranges.
+      if (brand.priceRange !== ORGANIZATION.priceRange) {
+        brand.priceRange = ORGANIZATION.priceRange;
       }
       // `location` is a Place reference; the brand node now owns the location
       // itself, so a self-reference (or one to the removed node) must go.
