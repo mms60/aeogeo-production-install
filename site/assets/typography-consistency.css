@@ -164,7 +164,7 @@ html body :is(
   p[class~="uppercase"][class~="text-royal-300"],
   :is(h1,h2,h3,h4,h5,h6)[class~="uppercase"]:is([class~="text-royal-400"],[class~="text-royal-300"]),
   span[class~="uppercase"][class~="text-royal-400"]:not([class*="rounded-full"]),
-  .ed-eyebrow,.ed-kicker
+  .ed-kicker
 ){
   color:#34d399!important;
   -webkit-text-fill-color:#34d399!important;
@@ -561,11 +561,8 @@ html body#legal-doc#legal-doc.legal-page main :is(p,li){
    once plainly, once with an ID+class prefix that outranks #home's own
    per-utility !important sizes. */
 :is(.text-\[11px\],.text-\[0\.78rem\],.text-\[0\.68rem\],.text-\[0\.62rem\],.text-\[0\.7rem\],.text-\[0\.72rem\],.text-\[9px\],.text-\[10px\],.text-\[8px\],.text-\[10\.5px\],.text-\[0\.74rem\]){font-size:var(--type-micro-size)!important;line-height:1.5!important}
-html body main#home.home :is(.text-\[11px\],.text-\[0\.78rem\],.text-\[0\.68rem\],.text-\[0\.62rem\],.text-\[0\.7rem\],.text-\[0\.72rem\],.text-\[9px\],.text-\[10px\],.text-\[8px\],.text-\[10\.5px\],.text-\[0\.74rem\]){font-size:var(--type-micro-size)!important;line-height:1.5!important}
 :is(.text-\[13px\],.text-\[15px\],.text-\[0\.95rem\],.text-\[0\.92rem\]){font-size:var(--type-small-size)!important;line-height:1.8!important}
-html body main#home.home :is(.text-\[13px\],.text-\[15px\],.text-\[0\.95rem\],.text-\[0\.92rem\]){font-size:var(--type-small-size)!important;line-height:1.8!important}
 :is(.text-\[0\.97rem\]){font-size:var(--type-body-size)!important;line-height:1.7!important}
-html body main#home.home :is(.text-\[0\.97rem\]){font-size:var(--type-body-size)!important;line-height:1.7!important}
 
 /* Lead paragraphs read one step above body copy: 18px. */
 html body :is(main,#root,#home) p[class*="text-lg"]:not([class*="font-display"]){font-size:var(--type-lead-size)!important;line-height:1.85!important}
@@ -789,15 +786,7 @@ html body #home#home .ed-track-sub{
   line-height:1.4!important;
   letter-spacing:.02em!important;
 }
-html body #home#home .ed-track-head,
-html body #home#home .ed-track-head strong{
-  font-size:1.5rem!important;
-  line-height:1.2!important;
-}
-@media (min-width:640px){
-  html body #home#home .ed-track-head,
-  html body #home#home .ed-track-head strong{font-size:1.875rem!important}
-}
+
 
 /* Body copy: 16px with the site's 1.85 leading */
 html body #home#home :is(p,li,dt,dd,td,figcaption,blockquote){
@@ -813,7 +802,7 @@ html body #home#home .ed-hero > p{
 }
 
 /* Card body, feature lists, FAQ answers and tables: 14px */
-html body #home#home :is(.ed-card,.ed-plan,.ed-faq,.ed-suite-card,.ed-addon,.ed-buyer,.ed-path,.ed-mini,.ed-form-mini,.ed-checks,.ed-table) :is(p,li,strong,td,dd){
+html body #home#home :is(.ed-card,.ed-plan,.ed-faq,.ed-suite-card,.ed-addon,.ed-path,.ed-mini,.ed-form-mini,.ed-checks) :is(p,li,strong,td,dd){
   font-size:.875rem!important;
   line-height:1.8!important;
 }
@@ -892,28 +881,19 @@ html body #home#home .ed-signals span,
 html body #home#home .ed-answer-top span,
 html body #home#home .ed-outcome > span,
 html body #home#home .ed-price-box span,
-html body #home#home .ed-table thead th,
-html body #home#home .ed-table th,
 html body #home#home .ed-kicker,
 html body #home#home .ed-plan-note,
 html body #home#home .ed-plan-note a,
-html body #home#home .ed-meta,
-html body #home#home .ed-eyebrow,
-html body #home#home .ed-note,
-html body #home#home .ed-footnote{
+html body #home#home .ed-note{
   font-size:.75rem!important;
   line-height:1.5!important;
   letter-spacing:.04em!important;
 }
-html body #home#home .ed-table thead th,
-html body #home#home .ed-table th{letter-spacing:.06em!important}
 
 /* Price context, comparison-table links and the preview footer read at the
    14px UI step, bold, so a number never drops to 13px */
 html body #home#home .ed-preview-foot,
-html body #home#home .ed-preview-foot *,
-html body #home#home .ed-table a,
-html body #home#home .ed-table td a{
+html body #home#home .ed-preview-foot *{
   font-size:.875rem!important;
   line-height:1.6!important;
 }
@@ -929,10 +909,7 @@ html body #home#home .ed-lede{
 
 /* Card copy that sits outside the card containers above */
 html body #home#home .ed-checks li,
-html body #home#home .ed-path-best,
-html body #home#home .ed-path-steps li,
-html body #home#home .ed-path-steps li strong,
-html body #home#home .ed-buyer p{
+html body #home#home .ed-path-best{
   font-size:.875rem!important;
   line-height:1.8!important;
 }

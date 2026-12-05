@@ -125,11 +125,6 @@
   color: var(--ed-brand-300) !important;
 }
 
-#home .ed-small {
-  font-size: 0.8125rem;
-  line-height: 1.6;
-  color: var(--ed-ink-soft) !important;
-}
 
 #home .ed-btn {
   display: inline-flex;
@@ -235,69 +230,6 @@
   color: var(--ed-ink) !important;
   font-weight: 600;
 }
-/* Tool rows in the DIY card are whole-line links, so the card stays skimmable
-   while every row reads as one destination. */
-#home .ed-path-tools li a {
-  color: inherit !important;
-  text-decoration: none;
-  border-bottom: 1px solid transparent;
-}
-#home .ed-path-tools li a:hover {
-  color: var(--ed-ink) !important;
-  border-bottom-color: var(--ed-mint);
-}
-#home .ed-path-tools li a:focus-visible {
-  outline: 2px solid var(--ed-mint);
-  outline-offset: 3px;
-  border-radius: 3px;
-}
-#home .ed-path-steps {
-  counter-reset: ed-step;
-  display: grid;
-  gap: 0.5rem;
-  margin: 0.7rem 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.9375rem;
-  line-height: 1.55;
-  color: var(--ed-ink-soft) !important;
-}
-#home .ed-path-steps li {
-  counter-increment: ed-step;
-  position: relative;
-  padding-left: 2rem;
-}
-#home .ed-path-steps li::before {
-  content: counter(ed-step);
-  position: absolute;
-  left: 0;
-  top: 0.1rem;
-  display: grid;
-  place-items: center;
-  width: 1.35rem;
-  height: 1.35rem;
-  border-radius: 999px;
-  border: 1px solid rgba(110, 231, 183, 0.45);
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--ed-mint) !important;
-}
-#home .ed-path-steps strong {
-  color: var(--ed-ink) !important;
-  font-weight: 600;
-}
-/* At 320 the card column is 216px and the option pill wrapped onto two lines. */
-@layer theme {
-  @media (max-width: 360px) {
-    html body #home #two-paths .ed-path .ed-pill {
-      font-size: 10px !important;
-      letter-spacing: 0.05em !important;
-      padding: 0.3rem 0.55rem !important;
-    }
-  }
-}
-
 #home .ed-pill {
   display: inline-flex;
   align-items: center;
@@ -578,9 +510,6 @@
   color: var(--ed-ink) !important;
 }
 
-#home .ed-path .ed-checks {
-  margin-top: 1.4rem;
-}
 
 #home .ed-track {
   display: flex;
@@ -1000,148 +929,6 @@
   font-size: 0.875rem;
 }
 
-#home .ed-table-wrap {
-  margin-top: 2rem;
-  overflow-x: auto;
-  border: 1px solid var(--ed-line-soft);
-  border-radius: var(--ed-radius);
-  background: var(--ed-navy-900);
-}
-
-#home .ed-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.875rem;
-}
-
-#home .ed-table th, #home .ed-table td {
-  padding: 0.95rem 1.15rem;
-  text-align: left;
-  vertical-align: top;
-  border-bottom: 1px solid var(--ed-line-soft);
-}
-
-#home .ed-table thead th {
-  background: rgb(8 21 48 / 0.9);
-  font-family: var(--ed-display);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  color: #fff !important;
-}
-
-#home .ed-table thead th span {
-  display: block;
-  margin-top: 0.2rem;
-  font-family: var(--ed-body);
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--ed-brand-300) !important;
-}
-
-#home .ed-table tbody th {
-  font-weight: 600;
-  color: var(--ed-ink) !important;
-  white-space: nowrap;
-}
-
-#home .ed-table tbody td {
-  color: var(--ed-ink-soft) !important;
-}
-
-#home .ed-table tbody tr:last-child th, #home .ed-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-#home .ed-steps {
-  display: grid;
-  gap: 1.25rem;
-  margin-top: 2.25rem;
-}
-
-#home .ed-step {
-  padding: 1.35rem 1.5rem;
-  border: 1px solid var(--ed-line-soft);
-  border-radius: 14px;
-  background: rgb(8 21 48 / 0.75);
-}
-
-#home .ed-step h3 {
-  font-size: 1rem;
-}
-
-#home .ed-step p {
-  margin-top: 0.5rem;
-  font-size: 0.875rem;
-  line-height: 1.65;
-  color: var(--ed-ink-soft) !important;
-}
-
-#home .ed-quote {
-  margin-top: 2rem;
-  padding: 1.75rem;
-  border: 1px solid rgb(110 168 255 / 0.35);
-  border-radius: var(--ed-radius);
-  background: linear-gradient(150deg, #123055, var(--ed-navy-900));
-}
-
-#home .ed-quote blockquote {
-  font-family: var(--ed-display);
-  font-size: clamp(1.25rem, 2vw, 1.5rem);
-  font-weight: 600;
-  line-height: 1.35;
-  color: #fff !important;
-}
-
-#home .ed-quote figcaption {
-  margin-top: 0.75rem;
-  font-size: 0.8125rem;
-  color: var(--ed-ink-soft) !important;
-}
-
-#home .ed-metrics {
-  display: grid;
-  gap: 1rem;
-  margin-top: 2rem;
-}
-
-#home .ed-metric {
-  padding: 1.25rem;
-  border: 1px solid var(--ed-line-soft);
-  border-radius: 14px;
-  background: rgb(8 21 48 / 0.8);
-}
-
-#home .ed-metric span {
-  display: block;
-  font-size: 0.6875rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ed-ink-soft) !important;
-}
-
-#home .ed-metric strong {
-  display: block;
-  margin-top: 0.4rem;
-  font-family: var(--ed-display);
-  font-size: 1.75rem;
-  color: var(--ed-mint) !important;
-}
-
-#home .ed-metric em {
-  display: block;
-  margin-top: 0.3rem;
-  font-size: 0.8125rem;
-  font-style: normal;
-  color: var(--ed-ink-soft) !important;
-}
-
-#home .ed-disclaimer {
-  margin-top: 1.5rem;
-  font-size: 0.75rem;
-  line-height: 1.7;
-  color: #8fa6c9 !important;
-}
-
 
 #home .ed-audit {
   display: grid;
@@ -1149,40 +936,6 @@
   align-items: start;
 }
 
-#home .ed-buyers {
-  display: grid;
-  gap: 1rem;
-  margin-top: 1.75rem;
-}
-
-#home .ed-buyer {
-  padding: 1.15rem 1.25rem;
-  border: 1px solid var(--ed-line-soft);
-  border-radius: 14px;
-  background: rgb(8 21 48 / 0.7);
-}
-
-#home .ed-buyer h3 {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.875rem;
-  color: var(--ed-ice) !important;
-}
-
-#home .ed-buyer h3 svg {
-  width: 0.95rem;
-  height: 0.95rem;
-  color: var(--ed-brand-300) !important;
-  flex: none;
-}
-
-#home .ed-buyer p {
-  margin-top: 0.45rem;
-  font-size: 0.8125rem;
-  line-height: 1.6;
-  color: var(--ed-ink-soft) !important;
-}
 
 #home .ed-scorecard {
   margin: 2rem 0 0;
@@ -1234,87 +987,6 @@
   color: var(--ed-ink-soft) !important;
 }
 
-#home .ed-field {
-  display: grid;
-  gap: 0.4rem;
-  margin-top: 1rem;
-}
-
-#home .ed-field > span {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--ed-ice) !important;
-}
-
-#home .ed-field input {
-  width: 100%;
-  padding: 0.8rem 1rem;
-  border: 1px solid var(--ed-line);
-  border-radius: 10px;
-  background: var(--ed-navy-950);
-  font-family: var(--ed-body);
-  font-size: 0.875rem;
-  color: #fff !important;
-}
-
-#home .ed-field input::placeholder {
-  color: #7288ab !important;
-}
-
-#home .ed-field input:focus {
-  outline: none;
-  border-color: var(--ed-brand-400);
-  box-shadow: 0 0 0 3px rgb(110 168 255 / 0.22);
-}
-
-#home .ed-field-row {
-  display: grid;
-  gap: 1rem;
-}
-
-#home .ed-market {
-  display: grid;
-  gap: 0.5rem;
-  margin-top: 0.45rem;
-}
-
-#home .ed-market label {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  padding: 0.7rem 0.75rem;
-  border: 1px solid var(--ed-line);
-  border-radius: 10px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--ed-ink-soft) !important;
-  cursor: pointer;
-}
-
-#home .ed-market label svg {
-  width: 0.95rem;
-  height: 0.95rem;
-}
-
-#home .ed-market input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-#home .ed-market input:checked + span {
-  color: #fff !important;
-}
-
-#home .ed-market label:has(input:checked) {
-  border-color: transparent;
-  background: var(--ed-brand-600);
-  color: #fff !important;
-}
 
 #home .ed-form .ed-btn {
   margin-top: 1.25rem;
@@ -1473,17 +1145,10 @@
   flex: none;
 }
 
-#home .ed-metrics, #home .ed-minis, #home .ed-form-minis, #home .ed-buyers {
+#home .ed-minis, #home .ed-form-minis {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-#home .ed-field-row {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-#home .ed-market {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
 
 }
 
@@ -1519,13 +1184,6 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-#home .ed-steps {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-#home .ed-metrics {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
 
 #home .ed-audit {
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
@@ -1551,9 +1209,6 @@
   width: 100%;
 }
 
-#home .ed-table thead th, #home .ed-table td, #home .ed-table tbody th {
-  padding: 0.75rem 0.85rem;
-}
 
 }
 
@@ -1585,15 +1240,6 @@
   padding-top: 1.25rem;
 }
 
-#home .ed-suite-card .ed-link + .ed-link {
-  margin-top: 0.55rem;
-  padding-top: 0;
-  font-size: 0.875rem;
-}
-
-#home .ed-table .ed-link {
-  font-size: 0.875rem;
-}
 
 #home .ed-guides {
   max-width: 50rem;
@@ -1688,9 +1334,6 @@
   color: var(--ed-ink-soft) !important;
 }
 
-#home .ed-path-actions .ed-link {
-  font-size: 0.75rem;
-}
 
 #home .ed-stats {
   display: grid;
@@ -1785,11 +1428,11 @@
   color: var(--ed-mint) !important;
 }
 
-#home .ed-suite-num, #home .ed-scorecard-num, #home .ed-step span[aria-hidden] {
+#home .ed-suite-num, #home .ed-scorecard-num {
   color: var(--ed-brand-300) !important;
 }
 
-#home .ed-price-box em, #home .ed-price-box .ed-save {
+#home .ed-price-box em {
   color: var(--ed-mint) !important;
 }
 
@@ -1898,15 +1541,8 @@
   line-height: 1.4;
 }
 
-#home .ed-buyers h3 {
-  font-size: 1rem !important;
-}
 
-#home .ed-steps h3 {
-  font-size: 1rem !important;
-}
-
-#home .ed-suite-card p, #home .ed-minis p, #home .ed-buyers p {
+#home .ed-suite-card p, #home .ed-minis p {
   font-size: 0.8125rem !important;
   line-height: 1.55 !important;
 }
@@ -2001,8 +1637,6 @@
 }
 
 #home .ed-scorecard h3,
-#home .ed-buyers h3,
-#home .ed-step h3,
 #home .ed-minis h3 {
   font-size: 1rem;
   line-height: 1.4;
@@ -2054,8 +1688,7 @@
 #home .ed-path,
 #home .ed-addon,
 #home .ed-suite-card,
-#home .ed-scorecard,
-#home .ed-buyers article {
+#home .ed-scorecard {
   background: linear-gradient(140deg, #112342 0%, #0c1930 100%);
   border: 1px solid #2b4368;
 }
@@ -2064,8 +1697,7 @@
 #home .ed-path:hover,
 #home .ed-addon:hover,
 #home .ed-suite-card:hover,
-#home .ed-scorecard:hover,
-#home .ed-buyers article:hover {
+#home .ed-scorecard:hover {
   border-color: #4b6ea8;
 }
 
@@ -2085,45 +1717,9 @@
   background-color: #4a78f4;
 }
 
-#home .ed-btn-secondary {
-  background-color: rgba(10, 22, 52, 0.75);
-  border: 1px solid #6485bd;
-  color: #e8eeff;
-}
-
-#home .ed-btn-secondary:hover {
-  background-color: rgba(22, 41, 107, 0.65);
-  border-color: #9abbff;
-  color: #fff;
-}
 
 /* Outcome badges, per CaseStudyAndAeomSection: emerald-300 on a 15% emerald
    pill for the growth figures, and the royal/ice pill for the ranking. */
-#home .ed-metric strong {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 999px;
-  padding: 2px 10px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1.5;
-  color: #6ee7b7;
-  background: rgba(16, 185, 129, 0.15);
-}
-
-#home .ed-metric:nth-child(3) strong {
-  color: #abc7ff;
-  background: rgba(55, 102, 233, 0.25);
-}
-
-#home .ed-metric em {
-  font-size: 1.25rem;
-  font-style: normal;
-  font-weight: 800;
-  line-height: 1.3;
-  color: #fff;
-  letter-spacing: -0.01em;
-}
 
 
 /* Two-paths section, per TwoPathsSection: second card is the featured surface,
@@ -2142,11 +1738,6 @@
   box-shadow: 0 20px 50px -15px rgba(55, 102, 233, 0.28);
 }
 
-#home .ed-paths .ed-path ul {
-  margin-block: 1.5rem;
-  display: grid;
-  gap: 0.75rem;
-}
 
 #home .ed-paths .ed-path ul li,
 #home .ed-paths .ed-path-best {
@@ -2157,34 +1748,7 @@
 /* Audit request form, per AuditLeadMagnetSection: 12px labels, 14px fields on
    #050b1f with a #3b5680 border, 12px radius, 16/12 padding; full-width
    rounded submit at 14px bold. */
-#home .ed-form label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #d3e0ff;
-}
 
-#home .ed-form input,
-#home .ed-form select,
-#home .ed-form textarea {
-  font-size: 0.875rem;
-  color: #fff;
-  background: #050b1f;
-  border: 1px solid #3b5680;
-  border-radius: 0.75rem;
-  padding: 0.75rem 1rem;
-}
-
-#home .ed-form input::placeholder,
-#home .ed-form textarea::placeholder {
-  color: #7f9bc8;
-}
-
-#home .ed-form input:focus,
-#home .ed-form select:focus,
-#home .ed-form textarea:focus {
-  border-color: #6ea8ff;
-  outline: none;
-}
 
 #home .ed-form .ed-btn {
   width: 100%;
@@ -2201,61 +1765,8 @@
   color: #b9ccff;
 }
 
-/* Tools scan form, per DiyToolsSection: same field recipe, submit px-7 py-3.5. */
-#home .ed-tool-form input,
-#home .ed-tools form input {
-  font-size: 0.875rem;
-  color: #fff;
-  background: #050b1f;
-  border: 1px solid #3b5680;
-  padding: 0.875rem 1.25rem;
-  border-radius: 0.75rem;
-}
-
-#home .ed-tool-form .ed-btn,
-#home .ed-tools form .ed-btn {
-  border-radius: 999px;
-  padding: 0.875rem 1.75rem;
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-
-#home form.ed-form button[type="submit"] {
-  font-size: 0.875rem !important;
-  font-weight: 700 !important;
-}
-
-/* Secondary text link beside the managed-plans CTA, per TwoPathsSection:
-   14px semibold in ice, underlined with a 4px offset, white on hover. */
-#home .ed-audit-link {
-  display: inline-flex;
-  align-items: center;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: #c4d8ff;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-#home .ed-audit-link:hover {
-  color: #fff;
-}
-
-#home .ed-paths .ed-audit-link,
-#home .ed-audit-link {
-  color: #c4d8ff !important;
-}
-
-#home .ed-paths .ed-audit-link:hover {
-  color: #ffffff !important;
-}
-
 /* Submit buttons must be pills at the reference heights: audit py-4 (~53px),
    tools py-3.5 (~49px), both 14px/700 full width for the audit form. */
-#home form.ed-form button[type="submit"] {
-  border-radius: 999px !important;
-  padding: 1rem 1.5rem !important;
-}
 
 #home #diagnostic-hub form button[type="submit"] {
   border-radius: 999px !important;
@@ -2275,47 +1786,10 @@
   padding: 0.875rem 1.25rem !important;
 }
 
-#home form.ed-form button[type="submit"] {
-  line-height: 1.5 !important;
-}
 
 /* Market selector as the reference's segmented control: two 12px bold pills,
    dark by default, royal fill when checked. */
-#home .ed-market {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.625rem;
-  margin-top: 0.375rem;
-}
 
-#home .ed-market label {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.625rem 0.75rem;
-  border: 1px solid #354e77;
-  border-radius: 0.75rem;
-  background: #071127;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: #c4d8ff;
-  cursor: pointer;
-}
-
-#home .ed-market label:has(input:checked) {
-  border-color: #6ea8ff;
-  background: #3766e9;
-  color: #fff;
-}
-
-#home .ed-market input[type="radio"] {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-}
 
 #home #diagnostic-hub form button[type="submit"] {
   line-height: 1.5 !important;
@@ -2346,12 +1820,6 @@
   gap: 0.75rem;
 }
 
-#home .ed-path-actions .ed-audit-link {
-  white-space: nowrap;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 /* "Verified Entity" is a green accent in the reference answer card. */
 #home .ed-verified {
@@ -2389,13 +1857,6 @@
   padding-inline: 1.25rem;
 }
 
-#home #process .eyebrow {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  color: #6ee7b7;
-}
 
 #home #process h2 {
   margin-top: 0.75rem;
@@ -2406,12 +1867,6 @@
   color: #fff;
 }
 
-#home #process .max-w-3xl > p:not(.eyebrow) {
-  margin-top: 1.25rem;
-  font-size: 1rem;
-  line-height: 1.625;
-  color: #d3e0ff;
-}
 
 #home #process ol {
   margin-top: 3rem;
@@ -2463,7 +1918,6 @@
 /* AEOM steps + notes, and the two-paths CTA row */
 
 
-
 /* Reserve the badge slot so all three plan titles align */
 
 
@@ -2474,9 +1928,6 @@
 
 
 /* The compiled sheet forces white text-fill, which paints over every green accent */
-
-
-/* Buyer cards inside the audit section, back to reference sizes */
 
 
 /* Sprite icons inherit colour from <use>, not from the <svg>, so it has to be set there */
@@ -2492,9 +1943,6 @@
 
 
 /* Eyebrow and heading spacing, missing in every section */
-
-
-/* Buyer cards: smaller than the reference, as requested */
 
 
 /* More air under every eyebrow */
@@ -2590,11 +2038,6 @@
     align-items: center !important;
     flex-wrap: nowrap !important;
     gap: 0.75rem !important;
-  }
-  html body #home .ed-path .ed-path-actions .ed-audit-link {
-    font-size: 0.8125rem !important;
-    max-height: 1.5rem !important;
-    white-space: nowrap !important;
   }
   html body #home .ed-path .ed-path-actions > * {
     align-self: center !important;
@@ -2764,9 +2207,6 @@
     line-height: 1.65 !important;
     margin: 0 0 4px !important;
   }
-  html body #home .ed-aeom-step .ed-link {
-    font-size: 14px !important;
-  }
   html body #home .ed-aeom-notes {
     display: grid !important;
     gap: 16px !important;
@@ -2825,17 +2265,8 @@
     width: 100% !important;
   }
 }
-@media (max-width: 640px) {
-  html body #home .ed-table-wrap {
-    -webkit-overflow-scrolling: touch !important;
-    max-width: 100% !important;
-  }
-}
-@media (max-width: 640px) {
-  html body #home .ed-table {
-    min-width: 560px !important;
-  }
-}
+
+
 @media (max-width: 640px) {
   html body #home .ed-path-actions {
     flex-direction: column !important;
@@ -2854,11 +2285,7 @@
     gap: 4px !important;
   }
 }
-@media (max-width: 640px) {
-  html body #home .ed-path-more span[aria-hidden] {
-    display: none !important;
-  }
-}
+
   html body #home #lp-panel-national .ed-plan h3 {
     min-height: 64px !important;
   }
@@ -2880,7 +2307,7 @@
     background-image: linear-gradient(to right, #6ea8ff, #b9ccff, #ffffff) !important;
     color: transparent !important;
   }
-  html body #home .ed-path li svg, html body #home svg.ed-check-icon, html body #home .ed-preview .ed-verified, html body #home .ed-aeom-note use, html body #home .ed-buyer use, html body #home .ed-checks use, html body #home .ed-metric use, html body #home .ed-path .ed-checks use, html body #home .ed-signals use, html body #home .ed-trust use {
+  html body #home .ed-path li svg, html body #home .ed-preview .ed-verified, html body #home .ed-aeom-note use, html body #home .ed-checks use, html body #home .ed-path .ed-checks use, html body #home .ed-signals use, html body #home .ed-trust use {
     color: #34d399 !important;
   }
   html body #home .ed-aeom-note > svg {
@@ -2897,9 +2324,6 @@
   html body #home .ed-path .ed-checks li, html body #home .ed-path .ed-checks li span, html body #home .ed-path .ed-path-best {
     font-size: 14px !important;
     line-height: 1.6 !important;
-  }
-  html body #home .ed-path .ed-pill, html body #home .ed-path .ed-small {
-    font-size: 12px !important;
   }
   html body #home .ed-path .ed-path-more, html body #home .ed-path .ed-path-more a {
     font-size: 13px !important;
@@ -2923,22 +2347,6 @@
     -webkit-text-fill-color: currentColor !important;
     color: #34d399 !important;
   }
-  html body #home .ed-buyer {
-    padding: 12px 14px !important;
-  }
-  html body #home .ed-buyer h3 {
-    font-size: 12px !important;
-    font-weight: 600 !important;
-    letter-spacing: 0.01em !important;
-  }
-  html body #home .ed-buyer h3 svg {
-    height: 12px !important;
-    width: 12px !important;
-  }
-  html body #home .ed-buyer p {
-    font-size: 11px !important;
-    line-height: 1.55 !important;
-  }
   html body #home .ed-kicker, html body #home .ed-kicker--mint {
     -webkit-text-fill-color: currentColor !important;
     color: #34d399 !important;
@@ -2960,7 +2368,7 @@
     border-color: rgba(52, 211, 153, 0.45) !important;
     color: #34d399 !important;
   }
-  html body #home .ed-buyer svg, html body #home .ed-signals svg, html body #home .ed-trust svg, html body #home .ed-suite-card .ed-pill svg {
+  html body #home .ed-signals svg, html body #home .ed-trust svg, html body #home .ed-suite-card .ed-pill svg {
     --ed-icon: #34d399;
   }
   html body #home .ed-addon h3 {
@@ -2989,15 +2397,6 @@
   }
   html body #home .ed-plan .ed-plan-note {
     margin-top: 0.9rem !important;
-  }
-  html body #home .ed-table tbody tr {
-    background: rgb(110 168 255 / 0.24) !important;
-  }
-  html body #home .ed-table tbody tr:nth-child(even) {
-    background: rgb(110 168 255 / 0.14) !important;
-  }
-  html body #home .ed-table thead th {
-    background: rgb(110 168 255 / 0.34) !important;
   }
   html body #home .ed-suite-kicker {
     margin: clamp(2.5rem, 4vw, 3rem) 0 1.5rem !important;
