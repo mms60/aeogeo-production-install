@@ -745,6 +745,23 @@ html body #home#home h1 span{
   html body #home#home h1{font-size:3.75rem!important}
 }
 
+/* The hero trust bullets run one per row. The two-column list gave the second
+   bullet 313px for a 324px line, so it wrapped and read as two; one row each,
+   on the 14px small step and the 12px step under 360px, keeps every bullet on
+   the single line it is written as. */
+html body #home#home .ed-trust{
+  grid-template-columns:minmax(0,1fr)!important;
+}
+html body #home#home .ed-trust li{
+  font-size:var(--type-small-size)!important;
+  line-height:1.5!important;
+}
+@media (max-width:360px){
+  html body #home#home .ed-trust li{
+    font-size:var(--type-micro-size)!important;
+  }
+}
+
 /* H2 section titles */
 html body #home#home h2{
   font-size:1.875rem!important;
