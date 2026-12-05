@@ -2555,6 +2555,25 @@
   html body #home .ed-plan .ed-checks {
     gap: 1rem !important;
   }
+  html body #home .ed-plan .ed-plan-included {
+    margin-top: 1.15rem !important;
+    font-family: var(--ed-display) !important;
+    font-size: 0.875rem !important;
+    font-weight: 700 !important;
+    line-height: 1.4 !important;
+    color: #fff !important;
+  }
+  html body #home .ed-plan .ed-plan-detail {
+    display: block !important;
+    margin-top: 0.2rem !important;
+    color: #b9ccff !important;
+  }
+  html body #home .ed-plan .ed-plan-fineprint {
+    margin-top: 1rem !important;
+    font-size: 0.75rem !important;
+    line-height: 1.6 !important;
+    color: #b9ccff !important;
+  }
   html body #home .ed-plan-cta .ed-btn {
     font-size: 0.875rem !important;
   }

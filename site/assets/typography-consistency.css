@@ -822,6 +822,11 @@ html body #home#home #faq summary{
   font-size:.875rem!important;
   line-height:1.8!important;
 }
+/* The pilot card's limitation note is fine print, one step under card body */
+html body #home#home .ed-plan .ed-plan-fineprint{
+  font-size:.75rem!important;
+  line-height:1.6!important;
+}
 
 /* Big numbers and the case-study quote */
 html body #home#home .ed-plan-price strong,
