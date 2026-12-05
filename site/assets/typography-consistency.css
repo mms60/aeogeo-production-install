@@ -1410,3 +1410,14 @@ html body .cc-page #order .cc-price > .cc-amount{
   font-size:1.5rem!important;
   line-height:1.2!important;
 }
+
+/* The audit card lists what the self-serve scan produces. It reads at the
+   card's own 12px note size, not the homepage's 16px list size, so the card
+   stays one block of small print around the button. */
+@layer theme{
+  html body #home#home .ed-form .ed-form-facts li{
+    font-size:.75rem!important;
+    line-height:1.6!important;
+    color:var(--ed-ink-soft)!important;
+  }
+}

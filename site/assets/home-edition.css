@@ -3139,3 +3139,29 @@
   }
 }
 }
+
+/* The audit card replaced a lead form with the self-serve tool, so the card
+   lists the four facts a reader needs before starting a scan. */
+#home .ed-form-facts {
+  display: grid;
+  gap: 0.45rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+#home .ed-form-facts li {
+  position: relative;
+  padding-left: 1.05rem;
+}
+
+#home .ed-form-facts li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #6ea8ff;
+}
