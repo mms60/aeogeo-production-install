@@ -208,7 +208,7 @@
 }
 
 .ahe-cost.ai { border-color: #4f7df966; background: #122a55; }
-.ahe-cost-label { display: flex; align-items: center; gap: 8px; color: #c7d6ed; font-size: .75rem; }
+.ahe-cost-label { display: flex; align-items: center; gap: 8px; color: #c7d6ed; font-size: .875rem; }
 .ahe-cost-number { margin-top: 9px; color: #fff; font-family: var(--type-display, 'Sora'), sans-serif; font-size: clamp(1.6rem, 3vw, 2.1rem); font-weight: 800; line-height: 1.1; }
 .ahe-cost-sub { margin-top: 5px; color: #91a6c9; font-size: .75rem; }
 
@@ -226,7 +226,7 @@
 }
 
 .ahe-net.added { border-color: #f8717144; background: #f871710d; }
-.ahe-net-label { color: #c7d6ed; font-size: .75rem; }
+.ahe-net-label { color: #c7d6ed; font-size: .875rem; }
 .ahe-net-number { color: var(--green, #34d399); font-family: var(--type-display, 'Sora'), sans-serif; font-size: 1.6rem; font-weight: 800; line-height: 1.15; }
 .ahe-net.added .ahe-net-number { color: #fca5a5; }
 .ahe-net-caption { width: 100%; color: #91a6c9; font-size: .75rem; }
@@ -242,9 +242,9 @@
   background: #4f7df90a;
 }
 
-.ahe-break strong { margin-left: auto; color: #fff; font-family: var(--type-display, 'Sora'), sans-serif; font-size: 1rem; white-space: nowrap; }
+.ahe-break strong { margin-left: auto; color: #fff; font-family: var(--type-display, 'Sora'), sans-serif; font-size: 1.25rem; font-weight: 700; line-height: 1.15; white-space: nowrap; }
 .ahe-break-copy { min-width: 0; }
-.ahe-break-label { color: #c7d6ed; font-size: .75rem; }
+.ahe-break-label { color: #c7d6ed; font-size: .875rem; }
 .ahe-break-note { color: #91a6c9; font-size: .75rem; }
 
 .ahe-chart-block { margin-top: 20px; }

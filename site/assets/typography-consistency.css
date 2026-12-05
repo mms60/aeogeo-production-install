@@ -612,7 +612,7 @@ html body :is(main,#root) :is(.plan-pill,.result-badge,.ahe-live,.ss-ov-meta,.si
   line-height:1.5!important;
 }
 html body :is(main,#root) :is(.ahe-card-sub,.st-card-sub,.ss-card-sub){font-size:var(--type-small-size)!important;line-height:1.8!important}
-html body :is(main,#root) :is(.ahe-cost-number,.ss-big-number,.big-number){font-size:1.5rem!important;line-height:1.2!important}
+html body :is(main,#root) :is(.ahe-cost-number,.ss-big-number,.big-number){font-size:1.25rem!important;line-height:1.15!important}
 html body :is(main,#root) :is(.ss-ov-name,.st-card-title){font-size:var(--type-h3)!important;line-height:1.3!important}
 html body :is(main,#root) :is(a,button):is(.btn,.btn-primary,.btn-secondary,.outlinebtn,.solidbtn,.st-button,.st-text-link,.cta,.cta-link){
   font-size:var(--type-small-size)!important;
@@ -991,8 +991,6 @@ html body .scope-grid span,
 html body .ss-ov-meta,
 html body .ss-ov-counts li span,
 html body #business-graph .ss-node-type,
-html body .ahe-net-label,
-html body .ahe-break-label,
 html body .ahe-breakdown-title span,
 html body svg text,
 html body .plan-pill,
@@ -1025,7 +1023,15 @@ html body :is(a,button):is(.btn,.btn-primary,.btn-secondary,.outlinebtn,.solidbt
 
 /* The last three numbers that sat off the scale */
 html body .proof-strip strong{font-size:1.5rem!important;line-height:1.2!important}
-html body .ahe-net-number{font-size:1.5rem!important;line-height:1.2!important}
+html body .ahe-net-number{font-size:1.25rem!important;line-height:1.15!important}
+
+/* The three figure titles on the cost tool share one size above the micro
+   labels around them, so the two cost cards and the savings banner read as
+   the same kind of number. */
+html body :is(.ahe-cost-label,.ahe-net-label,.ahe-break-label){
+  font-size:.875rem!important;
+  line-height:1.5!important;
+}
 html body #business-graph .ss-ov-name{font-size:1.25rem!important;line-height:1.3!important}
 
 /* The 4 Ps explainer on the competitor report: body copy, not a caption */
