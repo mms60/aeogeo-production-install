@@ -1,3 +1,15 @@
+# robots.txt and sitemap.xml are crawl inputs, not landing pages. Keep both
+# publicly readable while telling search engines not to index them as results.
+[[headers]]
+  for = "/sitemap.xml"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+
+[[headers]]
+  for = "/robots.txt"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+
 [build]
   publish = "site"
   functions = "netlify/functions"
