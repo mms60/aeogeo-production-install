@@ -1358,6 +1358,20 @@ html body .cd-price-amount{
   line-height:1.2!important;
 }
 
+/* The four GEO scorecard areas are supporting detail inside the audit card.
+   Their 20px labels and 16px descriptions competed with the section title;
+   keep the labels at 16px and the descriptions below body copy at 13px. */
+@layer theme{
+  html body #home#home .ed-scorecard h3{
+    font-size:1rem!important;
+    line-height:1.35!important;
+  }
+  html body #home#home .ed-scorecard p{
+    font-size:.8125rem!important;
+    line-height:1.6!important;
+  }
+}
+
 /* The three trust notes and the hero signal chips read at card-title weight
    (20px titles, 16px body and chips), which put supporting detail at the same
    size as the content it supports. One step down each keeps the hierarchy:
@@ -1456,4 +1470,16 @@ html body .sample-summary .ring strong{
 html body #snapshot-result div[style*="clamp(2.5rem, 7vw, 3.5rem)"]{
   font-size:var(--type-h2)!important;
   line-height:1.15!important;
+}
+
+/* Audit follow-up: these three eyebrows were picked up by local paragraph or
+   comparison rules at 16px, 13px and 14px. Keep the shared 12px/18px eyebrow
+   step; the comparison heading beneath "Strategic comparison" stays at 16px. */
+@layer theme{
+  html body #home#home .ed-compare > div > p.ed-kicker,
+  html body #home#home .ed-audit > div:last-child .ed-form > p.ed-kicker,
+  html body #home#home #faq .ed-head p.ed-kicker{
+    font-size:.75rem!important;
+    line-height:1.5!important;
+  }
 }

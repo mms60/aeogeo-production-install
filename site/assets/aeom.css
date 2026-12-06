@@ -1,0 +1,40 @@
+/* AEOM page content components. Palette and type scale match the existing site tokens. */
+.aeom-prose p + p{margin-top:1rem}
+.aeom-prose strong{color:var(--color-ice-200);font-weight:600}
+.aeom-prose a{color:var(--color-royal-400);text-underline-offset:3px;font-weight:500;text-decoration:underline #6ea8ff66}
+.aeom-prose a:hover{color:var(--color-ice-200)}
+
+.aeom-check{display:grid;gap:.55rem;margin-top:1rem;padding:0;list-style:none}
+.aeom-check li{position:relative;padding-left:1.25rem;font-size:.875rem;line-height:1.7;color:#b9ccffbf}
+.aeom-check li::before{content:"";position:absolute;left:0;top:.62em;width:.42rem;height:.42rem;border-radius:999px;background:#34d399;box-shadow:0 0 0 3px #34d3991f}
+
+.aeom-callout{border:1px solid #6ea8ff2e;background:#101f4d8c;border-radius:1rem;padding:1.1rem 1.25rem}
+.aeom-callout p{font-size:.875rem;line-height:1.7;color:#b9ccffcc}
+.aeom-callout strong{color:var(--color-ice-100);font-weight:600}
+.aeom-label{font-size:.6875rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#6ea8ff}
+
+/* Four-stage cycle graphic */
+.aeom-stage-graphic{margin:3.5rem 0 0;border-radius:1.5rem;overflow:hidden;background:#061a3d;box-shadow:0 30px 70px -30px #050b1f}
+.aeom-stage-graphic img{display:block;width:100%;height:auto}
+
+.aeom-table{width:100%;border-collapse:collapse;text-align:left;font-size:.875rem}
+.aeom-table th{padding:.9rem 1.25rem;background:#4f7df91a;font-size:.6875rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#d3e0ff}
+.aeom-table td{padding:.9rem 1.25rem;line-height:1.6;color:#b9ccffcc;vertical-align:top}
+.aeom-table tbody tr + tr{border-top:1px solid #b9ccff1a}
+.aeom-table td:first-child{font-weight:600;color:#e8eeff}
+
+.aeom-contact{padding-top:5rem}
+
+.aeom-faq{display:grid;gap:.75rem;margin-top:2.5rem}
+.aeom-faq details{border-radius:1rem;overflow:hidden}
+.aeom-faq summary{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;padding:1.15rem 1.4rem;cursor:pointer;list-style:none;font-family:var(--font-display);font-size:1rem;line-height:1.5;font-weight:600;color:#fff}
+.aeom-faq summary::-webkit-details-marker{display:none}
+.aeom-faq summary::after{content:"+";flex:none;color:#6ea8ff;font-family:var(--font-body);font-size:1.4rem;line-height:1.15;font-weight:400;transition:transform .2s ease}
+.aeom-faq details[open] summary::after{transform:rotate(45deg)}
+.aeom-faq summary:focus-visible{outline:2px solid #6ea8ff;outline-offset:-3px}
+.aeom-faq-body{padding:0 1.4rem 1.3rem;font-size:.875rem;line-height:1.75;color:#b9ccffcc}
+.aeom-faq details[open] .aeom-faq-body{border-top:1px solid #b9ccff14;padding-top:1rem}
+
+@media(max-width:639px){
+  .aeom-stage-graphic{margin-top:2.5rem;border-radius:1rem}
+}

@@ -7,6 +7,7 @@
 //   2. BreadcrumbList describing the page's place in the hierarchy
 //   3. a Person author (name + url) for E-E-A-T
 //   4. SoftwareApplication for tool pages, HowTo for step-by-step guides
+//   5. FAQPage for the AEOM page's visible question-and-answer section
 //
 // Existing nodes are patched in place (an Organization node only gains the
 // fields it is missing, and the SEO-map pages keep their own breadcrumbs and
@@ -236,6 +237,35 @@ function howToNode(html, canonical, name, description) {
       ...(section.text ? { text: section.text } : {}),
       url: `${canonical}#${section.stepName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`,
     })),
+  };
+}
+
+function faqNode(html, canonical) {
+  const start = html.search(/<section\b[^>]*\bid=["']?faq["']?/i);
+  if (start === -1) return null;
+  const end = html.indexOf('</section>', start);
+  if (end === -1) return null;
+  const section = html.slice(start, end);
+  const questions = [];
+  for (const match of section.matchAll(/<details\b[^>]*>([\s\S]*?)<\/details>/gi)) {
+    const inner = match[1];
+    const summary = inner.match(/<summary\b[^>]*>([\s\S]*?)<\/summary>/i);
+    if (!summary) continue;
+    const name = decode(summary[1]);
+    const text = decode(inner.replace(/<summary\b[^>]*>[\s\S]*?<\/summary>/i, '').replace(/<\/(?:p|div|li)>/gi, ' '));
+    if (!name || !text) continue;
+    questions.push({
+      '@type': 'Question',
+      name,
+      acceptedAnswer: { '@type': 'Answer', text },
+    });
+  }
+  if (!questions.length) return null;
+  return {
+    '@type': 'FAQPage',
+    '@id': `${canonical}#faq`,
+    url: canonical,
+    mainEntity: questions,
   };
 }
 
@@ -488,6 +518,10 @@ function expectedPage(file) {
   if (/knowledge-library\/how-to-/.test(url) && !nodes.some((node) => node['@type'] === 'HowTo')) {
     const howTo = howToNode(html, canonical, name, description);
     if (howTo) add.push(howTo);
+  }
+  if (url === `${ORIGIN}/what-is-aeom` && !nodes.some((node) => node['@type'] === 'FAQPage')) {
+    const faq = faqNode(html, canonical);
+    if (faq) add.push(faq);
   }
 
   if (add.length) {

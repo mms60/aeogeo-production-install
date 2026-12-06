@@ -214,3 +214,62 @@ test('the generated schema block matches scripts/build-schema.mjs', () => {
   });
   assert.match(result, /pages carry Organization, breadcrumbs, author and tool schema/);
 });
+
+// The published business range spans the cheapest paid service through the
+// highest published B2B starting rate. Keep this literal in sync with the
+// offers on /pricing; it is deliberately independent of the generator so a
+// silent change to the generator cannot update both sides of the comparison.
+const PUBLISHED_PRICE_RANGE = '$49-$4,500+';
+
+test('the homepage and every generated page publish the same price range', () => {
+  const problems = [];
+  let pagesWithOrganizations = 0;
+
+  for (const file of walk()) {
+    const relative = path.relative(SITE, file).split(path.sep).join('/');
+    const html = fs.readFileSync(file, 'utf8');
+    const nodes = [];
+
+    for (const match of html.matchAll(/<script\b[^>]*type=["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi)) {
+      try {
+        const data = JSON.parse(match[1]);
+        for (const node of data['@graph'] || [data]) if (node && typeof node === 'object') nodes.push(node);
+      } catch (error) {
+        problems.push(`${relative}: invalid JSON-LD (${error.message})`);
+      }
+    }
+
+    const organizations = nodes.filter((node) => node && ['Organization', 'ProfessionalService', 'LocalBusiness'].includes(node['@type']));
+    if (!organizations.length) continue;
+    pagesWithOrganizations += 1;
+
+    const brand = organizations.find((node) => node['@id'] !== LOCAL_BUSINESS_ID);
+    if (relative === 'index.html' && !brand) {
+      problems.push('index.html: homepage ProfessionalService node is missing');
+    }
+
+    // A range may only be the published one, wherever it appears. This catches
+    // a stale value on any duplicated organization or location node.
+    for (const node of organizations) {
+      if (node.priceRange !== undefined && node.priceRange !== PUBLISHED_PRICE_RANGE) {
+        problems.push(`${relative}: ${node['@type']} priceRange is ${JSON.stringify(node.priceRange)}, expected ${JSON.stringify(PUBLISHED_PRICE_RANGE)}`);
+      }
+    }
+
+    if (!brand) continue;
+    if (brand['@type'] === 'Organization') {
+      // A plain Organization may not carry priceRange; its linked location
+      // node is the one that must publish the range.
+      const place = organizations.find((node) => node['@id'] === LOCAL_BUSINESS_ID);
+      if (!place || place.priceRange !== PUBLISHED_PRICE_RANGE) {
+        problems.push(`${relative}: LocalBusiness priceRange must be ${JSON.stringify(PUBLISHED_PRICE_RANGE)}`);
+      }
+    } else if (brand.priceRange !== PUBLISHED_PRICE_RANGE) {
+      problems.push(`${relative}: ${brand['@type']} priceRange must be ${JSON.stringify(PUBLISHED_PRICE_RANGE)}`);
+    }
+  }
+
+  if (!pagesWithOrganizations) problems.push('no page with organization schema was found');
+
+  assert.deepEqual(problems, [], `Price-range drift:\n${problems.join('\n')}`);
+});

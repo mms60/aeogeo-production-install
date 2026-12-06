@@ -111,20 +111,6 @@ article[data-aeogeo-article-preview] h2 *{font-size:1rem!important;line-height:1
  .marketing-header>div>div.flex{gap:6px;flex-shrink:0}
  .marketing-header>div>div.flex>a[href^="tel:"],.marketing-header>div>div.flex>a[href^="mailto:"],.marketing-header>div>div.flex>button{width:40px;height:40px;min-width:40px;flex:none}
 }
-main section:has(+section[data-aeom-sources])>div.relative{padding-bottom:48px}
-[data-aeom-sources]{padding-top:0;padding-bottom:48px;min-width:0}
-[data-aeom-sources] section.glass{min-width:0;padding:32px}
-[data-aeom-sources] section.glass>div:first-child{align-items:flex-start;gap:12px}
-[data-aeom-sources] section.glass>div:first-child>span{flex:none}
-[data-aeom-sources] h2{min-width:0;line-height:1.5;overflow-wrap:anywhere}
-[data-aeom-sources] ol{display:grid;gap:16px;margin-top:20px;padding:0}
-[data-aeom-sources] li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;line-height:1.75}
-[data-aeom-sources] li>span:last-child,[data-aeom-sources] a{min-width:0;overflow-wrap:anywhere}
-@media(max-width:639px){
- main section:has(+section[data-aeom-sources])>div.relative{padding-bottom:32px}
- [data-aeom-sources]{padding-bottom:32px}
- [data-aeom-sources] section.glass{padding:20px}
-}
 /* Keep contact addresses inside Learn's call/email panel and footer at large text sizes. */
 body:has([data-aeogeo-learn]) a[href^="mailto:"]{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal}
 body:has([data-aeogeo-learn]) footer :is(div,ul,li){min-width:0;max-width:100%}
