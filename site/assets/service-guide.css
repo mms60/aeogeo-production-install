@@ -1,0 +1,383 @@
+/* Service Selection Guide (/services). Scoped under .sg- so it cannot leak
+   into the rest of the compiled page styles. */
+
+.sg-section {
+  background: #071127;
+  border-top: 1px solid rgba(55, 102, 233, 0.15);
+  color: #dce6f7;
+  padding: 96px 24px;
+}
+
+.sg-wrap {
+  margin: 0 auto;
+  max-width: 1160px;
+}
+
+.sg-head {
+  margin: 0 auto;
+  max-width: 760px;
+  text-align: center;
+}
+
+.sg-kicker {
+  color: #6ea8ff;
+  font-family: 'Sora', 'Inter', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.sg-title {
+  color: #fff;
+  font-family: 'Sora', 'Inter', sans-serif;
+  font-size: clamp(30px, 4vw, 44px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  margin: 18px 0 0;
+  text-wrap: balance;
+}
+
+.sg-sub {
+  color: #c0d1ed;
+  font-size: 16px;
+  line-height: 1.7;
+  margin: 18px auto 0;
+  max-width: 640px;
+}
+
+.sg-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  list-style: none;
+  margin: 22px 0 0;
+  padding: 0;
+}
+
+.sg-tag {
+  border: 1px solid rgba(110, 168, 255, 0.35);
+  border-radius: 999px;
+  color: #9abbff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  padding: 6px 13px;
+  text-transform: uppercase;
+}
+
+.sg-intro {
+  margin: 56px auto 0;
+  max-width: 780px;
+  text-align: center;
+}
+
+.sg-intro h3 {
+  color: #fff;
+  font-family: 'Sora', 'Inter', sans-serif;
+  font-size: clamp(19px, 2.2vw, 23px);
+  font-weight: 700;
+  margin: 0;
+}
+
+.sg-intro p {
+  color: #a9bfdd;
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 12px 0 0;
+}
+
+.sg-group {
+  margin-top: 56px;
+}
+
+.sg-group-head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 18px;
+}
+
+.sg-num {
+  color: #6ee7b7;
+  font-family: 'Sora', 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.sg-group-title {
+  color: #fff;
+  font-family: 'Sora', 'Inter', sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+.sg-group-tag {
+  background: rgba(55, 102, 233, 0.12);
+  border: 1px solid rgba(110, 168, 255, 0.28);
+  border-radius: 999px;
+  color: #9abbff;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  margin-left: auto;
+  padding: 6px 12px;
+  text-transform: uppercase;
+}
+
+.sg-table-wrap {
+  background: linear-gradient(160deg, #0d1b36, #091529);
+  border: 1px solid rgba(110, 168, 255, 0.18);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.sg-table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.sg-col-service { width: 21%; }
+.sg-col-who { width: 23%; }
+.sg-col-what { width: 28%; }
+.sg-col-when { width: 28%; }
+
+.sg-table thead th {
+  background: rgba(55, 102, 233, 0.12);
+  border-bottom: 1px solid rgba(110, 168, 255, 0.22);
+  color: #9abbff;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  padding: 14px 20px;
+  text-align: left;
+  text-transform: uppercase;
+  vertical-align: bottom;
+}
+
+.sg-table tbody th,
+.sg-table tbody td {
+  border-bottom: 1px solid rgba(110, 168, 255, 0.1);
+  font-size: 14px;
+  line-height: 1.6;
+  padding: 18px 20px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.sg-table tbody tr:last-child th,
+.sg-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.sg-table tbody tr:hover {
+  background: rgba(55, 102, 233, 0.06);
+}
+
+.sg-service {
+  color: #fff;
+  display: block;
+  font-family: 'Sora', 'Inter', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.sg-table tbody td {
+  color: #b6c8e2;
+}
+
+.sg-start {
+  background:
+    radial-gradient(120% 120% at 0% 0%, rgba(110, 231, 183, 0.08), rgba(9, 21, 41, 0) 55%),
+    #0b1730;
+  border: 1px solid rgba(110, 231, 183, 0.25);
+  border-radius: 18px;
+  margin-top: 56px;
+  padding: 32px;
+}
+
+.sg-start h4 {
+  color: #fff;
+  font-family: 'Sora', 'Inter', sans-serif;
+  font-size: clamp(18px, 2vw, 21px);
+  font-weight: 700;
+  margin: 0;
+}
+
+.sg-start p {
+  color: #a9bfdd;
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 12px 0 0;
+  max-width: 820px;
+}
+
+.sg-start-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 22px;
+}
+
+.sg-start-card {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(110, 168, 255, 0.22);
+  border-radius: 14px;
+  color: inherit;
+  display: block;
+  padding: 18px;
+  text-decoration: none;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.sg-start-card:hover,
+.sg-start-card:focus-visible {
+  border-color: rgba(110, 231, 183, 0.55);
+  transform: translateY(-2px);
+}
+
+.sg-start-name {
+  align-items: center;
+  color: #fff;
+  display: flex;
+  font-family: 'Sora', 'Inter', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  gap: 8px;
+}
+
+.sg-start-name svg {
+  color: #6ee7b7;
+  flex: none;
+  height: 16px;
+  width: 16px;
+}
+
+.sg-start-desc {
+  color: #a9bfdd;
+  display: block;
+  font-size: 13.5px;
+  line-height: 1.6;
+  margin-top: 8px;
+}
+
+.sg-close {
+  margin-top: 56px;
+  text-align: center;
+}
+
+.sg-close h3 {
+  color: #fff;
+  font-family: 'Sora', 'Inter', sans-serif;
+  font-size: clamp(22px, 3vw, 30px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.sg-close p {
+  color: #a9bfdd;
+  font-size: 15px;
+  line-height: 1.7;
+  margin: 12px 0 0;
+}
+
+@media (max-width: 900px) {
+  .sg-section {
+    padding: 72px 20px;
+  }
+
+  .sg-group-tag {
+    margin-left: 0;
+  }
+
+  .sg-table thead {
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+
+  .sg-table,
+  .sg-table tbody,
+  .sg-table tr,
+  .sg-table th,
+  .sg-table td {
+    display: block;
+    width: auto;
+  }
+
+  .sg-table-wrap {
+    background: none;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+  }
+
+  .sg-table tr {
+    background: #0d1b36;
+    border: 1px solid rgba(110, 168, 255, 0.18);
+    border-radius: 14px;
+    margin: 0 0 14px;
+    padding: 16px;
+  }
+
+  .sg-table tbody th,
+  .sg-table tbody td {
+    border: 0;
+    padding: 0;
+  }
+
+  .sg-table tbody tr:hover {
+    background: #0d1b36;
+  }
+
+  .sg-table tbody th {
+    margin-bottom: 10px;
+  }
+
+  .sg-table tbody td + td {
+    margin-top: 10px;
+  }
+
+  .sg-table tbody td::before {
+    color: #7f95b5;
+    content: attr(data-label);
+    display: block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    margin-bottom: 3px;
+    text-transform: uppercase;
+  }
+
+  .sg-start-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sg-start {
+    padding: 24px;
+  }
+}
+
+/* The tables carry a screen-reader caption; keep it out of the visual layout
+   without depending on a global helper class. */
+.sg-table caption {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}

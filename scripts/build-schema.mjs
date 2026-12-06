@@ -59,6 +59,7 @@ export const TOOL_PAGES = {
   '/quiz/': { free: true },
   '/geo-audit/': { free: true },
   '/ai-visibility-schema-studio': { free: false },
+  '/business-listing-builder/': { free: false, lowPrice: '67', highPrice: '497' },
 };
 
 // The brand node is a ProfessionalService on every page: a LocalBusiness
@@ -282,7 +283,12 @@ function applicationNode(canonical, name, description, config) {
       ? { isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } }
       : {
           isAccessibleForFree: false,
-          offers: { '@type': 'AggregateOffer', lowPrice: '49', highPrice: '1500', priceCurrency: 'USD' },
+          offers: {
+            '@type': 'AggregateOffer',
+            lowPrice: config.lowPrice || '49',
+            highPrice: config.highPrice || '1500',
+            priceCurrency: 'USD',
+          },
         }),
     publisher: { '@id': `${ORIGIN}/#organization` },
   };

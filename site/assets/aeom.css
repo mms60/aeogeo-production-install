@@ -1,8 +1,8 @@
 /* AEOM page content components. Palette and type scale match the existing site tokens. */
 .aeom-prose p + p{margin-top:1rem}
 .aeom-prose strong{color:var(--color-ice-200);font-weight:600}
-.aeom-prose a{color:var(--color-royal-400);text-underline-offset:3px;font-weight:500;text-decoration:underline #6ea8ff66}
-.aeom-prose a:hover{color:var(--color-ice-200)}
+.aeom-prose a,.aeom-link{color:var(--color-royal-400);text-underline-offset:3px;font-weight:500;text-decoration:underline #6ea8ff66}
+.aeom-prose a:hover,.aeom-link:hover{color:var(--color-ice-200)}
 
 .aeom-check{display:grid;gap:.55rem;margin-top:1rem;padding:0;list-style:none}
 .aeom-check li{position:relative;padding-left:1.25rem;font-size:.875rem;line-height:1.7;color:#b9ccffbf}
@@ -54,4 +54,44 @@
 @media(max-width:639px){
   .aeom-stage-graphic{margin-top:2.5rem;border-radius:1rem}
   .aeom-stage-dialog-scroll img{width:250vw;max-width:none}
+}
+
+/* Pillar 01-04 detail cards: the whole card is a link to the matching guide.
+   A stretched link on the card title makes the full card clickable while the
+   inline references inside the card stay on top and keep their own targets. */
+.pillar-detail {
+  position: relative;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.pillar-detail:hover {
+  border-color: rgb(110 168 255 / 0.45);
+  box-shadow: 0 18px 44px -24px rgb(43 79 192 / 0.65);
+}
+
+.pillar-detail-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.pillar-detail-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 1.5rem;
+}
+
+.pillar-detail:hover .pillar-detail-link {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.pillar-detail .aeom-link {
+  position: relative;
+  z-index: 1;
+}
+
+.pillar-detail:focus-within {
+  outline: 2px solid rgb(110 168 255 / 0.6);
+  outline-offset: 4px;
 }

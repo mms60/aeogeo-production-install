@@ -59,6 +59,8 @@ exports.handler = async event => {
   if (contentResult) return reply(200, {received: true, contentService: true});
   const guestResult = await product('guest_service', () => require("./lib/guest-service-checkout").configuredGuestServiceCheckout().webhook(e));
   if (guestResult) return reply(200, {received: true, guestService: true});
+  const listingResult = await product('business_listing', () => require("./lib/business-listing-webhook").configuredBusinessListingWebhook()(e));
+  if (listingResult) return reply(200, {received: true, businessListing: true});
   const serviceResult = await product('service', () => require("./lib/service-checkout").configuredServiceCheckout().webhook(e));
   if (serviceResult) return reply(200, {received: true, service: true});
   const entityPurchaseResult = await product('entity_purchase', () => require("./lib/entity-purchases").handleWebhook(e));

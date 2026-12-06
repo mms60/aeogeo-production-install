@@ -84,6 +84,8 @@
 /tools                 /tools.html            200
 /free-tools            /free-tools/            301
 /free-tools/           /free-tools/index.html  200
+/business-listing-builder  /business-listing-builder/  301
+/business-listing-builder/ /business-listing-builder/index.html 200
 
 # --- Old tools addresses: one canonical URL, /free-tools/ ----------------
 # Typed by hand, bookmarked or linked from older versions of the site. Each

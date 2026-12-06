@@ -10,6 +10,23 @@
   [headers.values]
     X-Robots-Tag = "noindex, nofollow, noarchive"
 
+# Other root-level crawler artifacts. They must stay publicly fetchable for
+# verification and machine reading, but none of them is a search result.
+[[headers]]
+  for = "/BingSiteAuth.xml"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+
+[[headers]]
+  for = "/llms.txt"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+
+[[headers]]
+  for = "/8e63d09f86525125461b411e6f7e1dec.txt"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+
 [build]
   publish = "site"
   functions = "netlify/functions"

@@ -19,8 +19,16 @@ main > .card:has(#service-price) {
   margin: 0 0 10px;
 }
 
-#service-title {
-  margin: 0 0 4px;
+/* typography-consistency.css pins h1 inside @layer theme with two ID-level
+   selectors and !important. Keep this page's heading rule in the same layer
+   and repeat the ID so its compact scale wins at every breakpoint. */
+@layer theme {
+  #service-title#service-title#service-title {
+    margin: 0 0 4px;
+    font-size: clamp(1.75rem, 3vw, 2rem) !important;
+    line-height: 1.2 !important;
+    letter-spacing: -0.02em;
+  }
 }
 
 /* The amount is the one number this page is about. The shared body-copy rule

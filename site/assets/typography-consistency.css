@@ -158,7 +158,7 @@ p.type-h2,h2.type-h2{
 
 /* Eyebrow labels: one color and one size on every page. */
 html body :is(
-  .eyebrow,.hr-eyebrow,.st-eyebrow,.cc-eyebrow,.route-eyebrow,.hz-eyebrow,.ea-card-eyebrow,.ahe-eyebrow,
+  .eyebrow,.hr-eyebrow,.st-eyebrow,.cc-eyebrow,.route-eyebrow,.hz-eyebrow,.ea-card-eyebrow,.ahe-eyebrow,.bl-eyebrow,
   .ea-output-kicker,.kicker,.cd-kicker,.route-role,.kit-hero-card-label,.hr-card-number,.tag,
   p[class~="uppercase"][class~="text-royal-400"],
   p[class~="uppercase"][class~="text-royal-300"],
@@ -726,9 +726,10 @@ html body :is(main,#root) :is(a,button):is(.btn,.btn-primary,.btn-secondary,.out
 
 /* H1 hero, with the accent word inheriting the same size */
 html body #home#home h1{
-  font-size:2.375rem!important;
+  font-size:clamp(2rem,10vw,2.375rem)!important;
   line-height:1.08!important;
   letter-spacing:-.03em!important;
+  overflow-wrap:break-word;
 }
 html body #home#home .ed-accent,
 html body #home#home h1 span{
@@ -793,11 +794,11 @@ html body #home#home :is(p,li,dt,dd,td,figcaption,blockquote){
   font-size:1rem!important;
   line-height:1.85!important;
 }
-/* Hero lead: 18px */
+/* Hero lead: same 16px body step as the rest of the page */
 html body #home#home .ed-hero-lede,
 html body #home#home .ed-hero-lede *,
 html body #home#home .ed-hero > p{
-  font-size:1.125rem!important;
+  font-size:1rem!important;
   line-height:1.85!important;
 }
 
@@ -830,7 +831,6 @@ html body #home#home .ed-price-box strong{
 /* UI: buttons, links and tabs at 14px bold */
 html body #home#home .ed-btn,
 html body #home#home .ed-hero-actions a,
-html body #home#home .ed-path-more a,
 html body #home#home .ed-path-actions a,
 html body #home#home .ed-plan-cta,
 html body #home#home .ed-plan-cta a,
@@ -883,8 +883,7 @@ html body #home#home .ed-outcome > span,
 html body #home#home .ed-price-box span,
 html body #home#home .ed-kicker,
 html body #home#home .ed-plan-note,
-html body #home#home .ed-plan-note a,
-html body #home#home .ed-note{
+html body #home#home .ed-plan-note a{
   font-size:.75rem!important;
   line-height:1.5!important;
   letter-spacing:.04em!important;
@@ -1077,15 +1076,16 @@ html body .runbox[class] :is(div,span,p,label){
 }
 }
 
-/* Phones keep the 38px H1 floor, and the studio's overview counters read on
-   the 20px number step with a 12px caption. */
+/* Phones scale the H1 down from 38px on narrow screens so long hero words
+   fit, and the studio's overview counters read on the 20px number step with
+   a 12px caption. */
 @layer theme{
 @media (max-width:480px){
   html body :is(main,#root) h1:not(header *,footer *),
   html body main#home.home:is(main) h1:not(header *,footer *),
   html body main#home#home.home:is(main) :is(h1):not(header *,footer *),
   html body #home#home :is(h1):not(header *,footer *){
-    font-size:2.375rem!important;
+    font-size:clamp(2rem,10vw,2.375rem)!important;
     line-height:1.1!important;
   }
 }
@@ -1481,5 +1481,42 @@ html body #snapshot-result div[style*="clamp(2.5rem, 7vw, 3.5rem)"]{
   html body #home#home #faq .ed-head p.ed-kicker{
     font-size:.75rem!important;
     line-height:1.5!important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   RESOURCE LIBRARY ARTICLES
+   The guide pages are long-form reading, so they keep the article scale rather
+   than the landing-page heading steps: a 32px title on phones and 36px from
+   640px up, 20px section headings, 16px sub-headings, and the "Quick answer"
+   eyebrow as a 12px label. The rules live in @layer theme because the fluid
+   mobile H1 clamp there is a layered !important declaration, which outranks
+   anything unlayered.
+   --------------------------------------------------------------------------- */
+@layer theme{
+  html body :is(main,#root,#home):is(main,#root,#home) [data-aeogeo-standalone-article] :is(h1):not(header *,footer *){
+    font-size:2rem!important;
+    line-height:1.15!important;
+    letter-spacing:-.02em!important;
+  }
+  html body :is(main,#root,#home):is(main,#root,#home) [data-aeogeo-standalone-article] :is(h2):not(header *,footer *){
+    font-size:1.25rem!important;
+    line-height:1.3!important;
+    letter-spacing:-.01em!important;
+  }
+  html body :is(main,#root,#home):is(main,#root,#home) [data-aeogeo-standalone-article] :is(h3):not(header *,footer *){
+    font-size:1rem!important;
+    line-height:1.4!important;
+    letter-spacing:normal!important;
+  }
+  html body :is(main,#root,#home):is(main,#root,#home) [data-aeogeo-standalone-article] :is(h2)[class*="text-[0.68rem]"]{
+    font-size:var(--type-micro-size)!important;
+    line-height:1.5!important;
+    letter-spacing:.14em!important;
+  }
+  @media (min-width:640px){
+    html body :is(main,#root,#home):is(main,#root,#home) [data-aeogeo-standalone-article] :is(h1):not(header *,footer *){
+      font-size:2.25rem!important;
+    }
   }
 }

@@ -19,7 +19,13 @@
   function update() {
     frame = null;
     var drawer = document.getElementById('page-drawer');
-    var show = window.scrollY > 400 && (!drawer || drawer.hidden);
+    var drawerOpen = false;
+    if (drawer && !drawer.hidden) {
+      var drawerStyle = window.getComputedStyle(drawer);
+      var drawerRect = drawer.getBoundingClientRect();
+      drawerOpen = drawerStyle.display !== 'none' && drawerStyle.visibility !== 'hidden' && drawerRect.width > 0 && drawerRect.height > 0;
+    }
+    var show = window.scrollY > 400 && !drawerOpen;
     button.hidden = !show;
     button.style.display = show ? 'grid' : 'none';
   }
