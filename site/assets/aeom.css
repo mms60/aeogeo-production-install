@@ -14,8 +14,24 @@
 .aeom-label{font-size:.6875rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#6ea8ff}
 
 /* Four-stage cycle graphic */
-.aeom-stage-graphic{margin:3.5rem 0 0;border-radius:1.5rem;overflow:hidden;background:#061a3d;box-shadow:0 30px 70px -30px #050b1f}
+.aeom-stage-graphic{position:relative;margin:3.5rem 0 0;border-radius:1.5rem;overflow:hidden;background:#061a3d;box-shadow:0 30px 70px -30px #050b1f}
 .aeom-stage-graphic img{display:block;width:100%;height:auto}
+.aeom-stage-caption{display:flex;justify-content:flex-end;border-top:1px solid #29c8ff26;background:#030d24;padding:.55rem .7rem}
+.aeom-stage-enlarge{display:inline-flex;align-items:center;gap:.4rem;border:1px solid #29c8ff73;border-radius:12px;background:#0b1b3a;padding:.5rem .8rem;color:#e8eeff;font-family:var(--font-display);font-size:.75rem;font-weight:600;line-height:1;text-decoration:none;transition:background .2s,border-color .2s}
+.aeom-stage-enlarge:hover{background:#0b1b3af2;border-color:#29c8ffb3}
+.aeom-stage-enlarge:focus-visible{outline:2px solid #6ea8ff;outline-offset:2px}
+.aeom-stage-enlarge svg{width:1rem;height:1rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.aeom-stage-dialog{width:min(96vw,1600px);max-width:none;max-height:92vh;max-height:92dvh;margin:auto;padding:0;border:1px solid #29c8ff66;border-radius:1rem;background:#030d24;color:#e8eeff;overflow:hidden}
+.aeom-stage-dialog::backdrop{background:#020711e6;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.aeom-stage-dialog-bar{display:flex;align-items:center;justify-content:space-between;gap:1rem;border-bottom:1px solid #29c8ff26;padding:.75rem 1rem}
+.aeom-stage-dialog-bar p{margin:0;font-family:var(--font-display);font-size:.875rem;font-weight:600;color:#fff}
+.aeom-stage-dialog-close{border:1px solid #6ea8ff66;border-radius:12px;background:#101f4d;padding:.4rem .85rem;color:#fff;font-family:var(--font-body);font-size:.75rem;font-weight:600;cursor:pointer}
+.aeom-stage-dialog-close:hover{background:#182d63}
+.aeom-stage-dialog-close:focus-visible{outline:2px solid #6ea8ff;outline-offset:2px}
+.aeom-stage-dialog-scroll{max-height:calc(92vh - 8rem);max-height:calc(92dvh - 8rem);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.aeom-stage-dialog-scroll:focus-visible{outline:2px solid #6ea8ff;outline-offset:-3px}
+.aeom-stage-dialog-scroll img{display:block;width:100%;max-width:1600px;height:auto}
+.aeom-stage-dialog-hint{margin:0;border-top:1px solid #29c8ff1f;padding:.7rem 1rem;font-size:.75rem;line-height:1.4;color:#b9ccffd9}
 
 .aeom-table{width:100%;border-collapse:collapse;text-align:left;font-size:.875rem}
 .aeom-table th{padding:.9rem 1.25rem;background:#4f7df91a;font-size:.6875rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#d3e0ff}
@@ -37,4 +53,5 @@
 
 @media(max-width:639px){
   .aeom-stage-graphic{margin-top:2.5rem;border-radius:1rem}
+  .aeom-stage-dialog-scroll img{width:250vw;max-width:none}
 }

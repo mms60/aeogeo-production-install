@@ -45,7 +45,7 @@
 <link rel="stylesheet" href="/assets/site-header.css?v=9202936b94"><link rel="stylesheet" href=/assets/site-header-unify.css?v=f6a401ebca><script defer src=/assets/site-header.js></script>
 
 <link rel="stylesheet" href="/assets/typography-consistency.css?v=0800ce5ab1">
-<link rel="stylesheet" href="/assets/aeom.css?v=c676bb6a18">
+<link rel="stylesheet" href="/assets/aeom.css?v=b8d59bc824">
 <!-- site-schema:start -->
 <script type="application/ld+json">
 {
@@ -423,7 +423,36 @@
 
       <figure class="aeom-stage-graphic">
         <img src="/images/aeom-four-stages.webp" width="1600" height="800" loading="lazy" decoding="async" alt="Four-stage AEOM cycle: Discover visibility gaps and opportunities, Optimize content structure and signals, Amplify reach and authority, and Monitor results and refine, with feedback returning to Discover.">
+        <figcaption class="aeom-stage-caption">
+          <a class="aeom-stage-enlarge" href="/images/aeom-four-stages.webp" target="_blank" rel="noopener" data-aeom-enlarge aria-haspopup="dialog" aria-controls="aeom-stage-dialog"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M9 21H3v-6"></path><path d="m21 3-7 7"></path><path d="m3 21 7-7"></path></svg>Tap to enlarge</a>
+        </figcaption>
       </figure>
+
+      <dialog class="aeom-stage-dialog" id="aeom-stage-dialog" aria-labelledby="aeom-stage-dialog-title">
+        <div class="aeom-stage-dialog-bar">
+          <p id="aeom-stage-dialog-title">The four stages of AEOM</p>
+          <form method="dialog"><button class="aeom-stage-dialog-close" aria-label="Close enlarged graphic">Close</button></form>
+        </div>
+        <div class="aeom-stage-dialog-scroll" tabindex="0" aria-label="Scrollable enlarged four-stage graphic">
+          <img src="/images/aeom-four-stages.webp" width="1600" height="800" loading="lazy" decoding="async" alt="Four-stage AEOM cycle: Discover visibility gaps and opportunities, Optimize content structure and signals, Amplify reach and authority, and Monitor results and refine, with feedback returning to Discover.">
+        </div>
+        <p class="aeom-stage-dialog-hint">Swipe across the graphic to see all four stages. Pinch to zoom.</p>
+      </dialog>
+
+      <script>
+        (() => {
+          const trigger = document.querySelector('[data-aeom-enlarge]');
+          const dialog = document.getElementById('aeom-stage-dialog');
+          if (!trigger || !dialog || typeof dialog.showModal !== 'function') return;
+          trigger.addEventListener('click', (event) => {
+            event.preventDefault();
+            if (!dialog.open) dialog.showModal();
+          });
+          dialog.addEventListener('click', (event) => {
+            if (event.target === dialog) dialog.close();
+          });
+        })();
+      </script>
 
       <div class="mt-10 grid gap-6 md:grid-cols-2">
         <article class="glass rounded-3xl p-7">
