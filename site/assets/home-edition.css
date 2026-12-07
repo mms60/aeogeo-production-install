@@ -892,7 +892,6 @@
   font-family: var(--ed-display);
   font-size: 0.75rem;
   font-weight: 700;
-  color: var(--ed-brand-300) !important;
 }
 
 #home .ed-suite-card p {
@@ -920,10 +919,6 @@
   border: 1px solid var(--ed-line-soft);
   border-radius: 14px;
   background: rgb(8 21 48 / 0.75);
-}
-
-#home .ed-mini h4 {
-  font-size: 0.9375rem;
 }
 
 #home .ed-mini p {
@@ -970,7 +965,6 @@
   font-family: var(--ed-display);
   font-size: 0.75rem;
   font-weight: 700;
-  color: var(--ed-brand-300) !important;
 }
 
 #home .ed-scorecard p {
@@ -1440,10 +1434,6 @@
 
 #home .ed-preview-label svg, #home .ed-runner .ed-kicker svg, #home .ed-runner-head .ed-kicker svg {
   color: var(--ed-mint) !important;
-}
-
-#home .ed-suite-num, #home .ed-scorecard-num {
-  color: var(--ed-brand-300) !important;
 }
 
 #home .ed-price-box em {
@@ -2166,9 +2156,6 @@
     flex-direction: column !important;
     gap: 8px !important;
   }
-  html body #home .ed-aeom-num {
-    color: #9abbff !important;
-  }
   html body #home .ed-aeom-step h3 {
     font-size: 20px !important;
     margin: 0 !important;
@@ -2587,18 +2574,6 @@
     border: 1px solid #2b4368 !important;
     border-radius: 12px !important;
     padding: 18px 17px !important;
-  }
-  html body #home#home .ed-proof-step-num {
-    background: rgb(110 168 255 / 0.14) !important;
-    border-radius: 8px !important;
-    color: #9abbff !important;
-    display: inline-grid !important;
-    font-size: 0.75rem !important;
-    font-weight: 800 !important;
-    height: 28px !important;
-    margin-bottom: 12px !important;
-    place-items: center !important;
-    width: 28px !important;
   }
   html body #home#home .ed-proof-step h4 {
     color: #ffffff !important;
@@ -3102,11 +3077,6 @@ html body #home#home .ed-audit > div:last-child .ed-form-facts li {
   }
 }
 
-/* Process steps: numbers 1-4 in brand green */
-html body #home #process .ed-aeom-num {
-  color: var(--ed-mint) !important;
-}
-
 /* AEOM stage cards: the benefit line sits at the card foot, and a short rule
    runs through each gap so the four stages read as one connected process. */
 #home #process .ed-aeom-benefit {
@@ -3284,22 +3254,9 @@ html body #home #process .ed-aeom-num {
   color: #eafff5 !important;
 }
 
-/* Card index numerals use the mint accent everywhere on the homepage, matching
-   the AEOM stage numbers, instead of the royal blue step badges. */
-html body #home .ed-scorecard-num,
-html body #home .ed-suite-num,
-html body #home .ed-proof-step-num,
-html body #home .ed-aeom-num {
-  color: var(--ed-mint) !important;
-}
-
 html body #home .ed-scorecard-num {
   background: rgb(16 185 129 / 0.12) !important;
   border-color: rgb(110 231 183 / 0.4) !important;
-}
-
-html body #home .ed-proof-step-num {
-  background: rgb(16 185 129 / 0.16) !important;
 }
 
 /* The "after" figures on the proof card read as the improved numbers. */
@@ -3307,13 +3264,14 @@ html body #home#home .ed-proof-after {
   color: var(--ed-mint) !important;
 }
 
-/* Numeral accents: the AEOM stage numerals (01-04) and the proof-step numerals
-   (01-03) were still royal blue because their colour lives in @layer theme, and
-   a layered !important declaration outranks the unlayered mint rules. Declaring
-   the mint step inside the same layer, with a second #home for weight, settles
-   it. The text-fill line matters too: the sitewide white-text reset sets
-   -webkit-text-fill-color, which would otherwise paint the digits white in
-   Chromium while every other browser showed the mint colour. */
+/* Numeral accents: this is the only rule that colours a homepage numeral. All
+   four classes (AEOM stage, proof step, suite card, scorecard) paint mint here,
+   inside @layer theme, because the base colour declarations are layered with
+   !important and a layered !important beats an unlayered one. The text-fill
+   line matters too: the sitewide white-text reset sets -webkit-text-fill-color,
+   which would otherwise paint the digits white in Chromium while every other
+   browser showed the mint colour. The proof-step numerals are chips, so their
+   geometry lives here too, next to the colour that fills them. */
 @layer theme {
   html body #home#home .ed-aeom-num,
   html body #home#home .ed-proof-step-num,
@@ -3324,5 +3282,13 @@ html body #home#home .ed-proof-after {
   }
   html body #home#home .ed-proof-step-num {
     background: rgb(16 185 129 / 0.16) !important;
+    border-radius: 8px !important;
+    display: inline-grid !important;
+    font-size: 0.75rem !important;
+    font-weight: 800 !important;
+    height: 28px !important;
+    margin-bottom: 12px !important;
+    place-items: center !important;
+    width: 28px !important;
   }
 }
