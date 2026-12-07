@@ -2,7 +2,7 @@
   "version": 1,
   "pages": {
     "https://aeogeosearch.com/": {
-      "hash": "beb9a9698535dda320611def6a5aa947e2daa5bf83dc22f4811ac50c11d5139e",
+      "hash": "20e1b9bcf6ddaeba4ce72c88c0c40e693193c3b02703bc5d76f0d5271d8822cf",
       "lastmod": "2026-12-07"
     },
     "https://aeogeosearch.com/about": {
@@ -10,12 +10,12 @@
       "lastmod": "2026-12-04"
     },
     "https://aeogeosearch.com/services": {
-      "hash": "4b62232d2e8299887265bbf355a80a2d227598898b6fd9c4afe9955c9ebb184f",
-      "lastmod": "2026-12-06"
+      "hash": "ad3fbd87409fba84223b89d6aac61bf45f9fd835b25a18be97ed640365d88418",
+      "lastmod": "2026-12-07"
     },
     "https://aeogeosearch.com/pricing": {
-      "hash": "9516249d568a7f085ba6f113ee8df1064cbfe097b069cfee886d46e6eecf2587",
-      "lastmod": "2026-12-06"
+      "hash": "331e02383a7a4d8001c4894e99692211ffa206c553a904d093b36fa1e1574b38",
+      "lastmod": "2026-12-07"
     },
     "https://aeogeosearch.com/what-is-aeom": {
       "hash": "8a9feaffb921d880c0e9f93529dc1107fbac84ac7010aeb1db7ae820ddd6328f",
@@ -30,20 +30,20 @@
       "lastmod": "2026-12-07"
     },
     "https://aeogeosearch.com/knowledge-library/how-to-get-your-website-on-google-search": {
-      "hash": "18e03f098ec0a7426502e6116aebb66f43690ecba5220f7cd8f45c7689aa0c70",
-      "lastmod": "2026-12-03"
+      "hash": "0c67a0f3d85978fcaf2a9897db4d3b11a82180fa4cdfa9c26de2ca0c67ab180b",
+      "lastmod": "2026-12-07"
     },
     "https://aeogeosearch.com/knowledge-library/how-to-get-your-website-on-bing-search": {
-      "hash": "5b5cc6cd28bd6342d7417571e4f057d026a6f3ca8247bfa70b34dc5f6d8c66f8",
-      "lastmod": "2026-12-03"
+      "hash": "5c8f25a6a7c8b0daff97afb7a66dcdda70b79e7794b901ef66be497269f8f1bf",
+      "lastmod": "2026-12-07"
     },
     "https://aeogeosearch.com/knowledge-library/how-to-get-your-website-cited-by-chatgpt": {
-      "hash": "37fc581d1570f14abfb1dfdf2a8697e6f9b92093f93904fd3fc84de4a3769612",
-      "lastmod": "2026-12-06"
+      "hash": "1e5550af632249ed97cd00bffd909e756459c9ee54271aea5b73eeebc57be356",
+      "lastmod": "2026-12-07"
     },
     "https://aeogeosearch.com/knowledge-library/how-to-track-ai-search-visibility": {
-      "hash": "13046810dc4595698ab743b5f93d2627dc272a3c3bdbcaab9b1405307e998cee",
-      "lastmod": "2026-12-06"
+      "hash": "a55813e2f57bb30d909d2ae609c76302ad5b9df38814fb3a267355f2057b4ec3",
+      "lastmod": "2026-12-07"
     },
     "https://aeogeosearch.com/tools": {
       "hash": "7b6ffd922839203091544b35f3b4cf0febcd06bb62285377e580f0b250c6a1c0",
@@ -58,8 +58,8 @@
       "lastmod": "2026-12-01"
     },
     "https://aeogeosearch.com/quiz/": {
-      "hash": "305693d2f2a688a9aa9048e4f05131bca789ff5ac0aaf1798904f3f9ed99ff33",
-      "lastmod": "2026-12-06"
+      "hash": "1c0fa1f85b0da081ff1fe3155bdad86cbdcb8757bdc20a639c2871851a7ed788",
+      "lastmod": "2026-12-07"
     },
     "https://aeogeosearch.com/contact": {
       "hash": "73b1ba26ad3182e2640278cc77649db592fc0718fdb5f6e3a5b0916119633218",
@@ -78,48 +78,48 @@
       "lastmod": "2026-12-01"
     },
     "https://aeogeosearch.com/resources/what-is-ai-search-optimization/": {
-      "hash": "c649b3cbba34f1f66b715d01b86a9d6abf45a69800107d57bcdb5c22b8f983d7",
-      "lastmod": "2026-12-03"
+      "hash": "d1bec0324b1d5dad820085489d1e6f192c9aadf9557b3a04b2c0b1b71eccfb00",
+      "lastmod": "2026-12-07"
     },
     "https://aeogeosearch.com/resources/search-engine-optimization/": {
-      "hash": "1c04b06f5aef000e6bac394fb69debc195e4b74fdbcfbc3eafa7ed1bccc3f539",
-      "lastmod": "2026-12-06"
+      "hash": "02e52c2674dcf2e60d1720bd504284d72b7cc8ae61511f920371e8d7ae1d1061",
+      "lastmod": "2026-12-07"
     },
     "https://aeogeosearch.com/resources/what-is-geo/": {
-      "hash": "cdf1404b641d2f9d045e86c1887c8f47d95a006161bda45f93a84964717f0150",
-      "lastmod": "2026-12-03"
+      "hash": "3be9ccb80c0af966672fd97678da86ec71d38143bebc02d5e48606c6fa8cf186",
+      "lastmod": "2026-12-07"
     },
     "https://aeogeosearch.com/resources/what-is-aeo/": {
       "hash": "b98657c555219db2e6f18bcf4d12f86a0f56265b06dd3d162595301784027738",
       "lastmod": "2026-12-03"
     },
     "https://aeogeosearch.com/resources/seo-aeo-geo-aio-difference/": {
-      "hash": "04ea6cdbcff10cebd55a08fd59d0a661d9a55d8c2f66834317a504cdcbb79cc3",
-      "lastmod": "2026-12-03"
+      "hash": "1fbe5c8d5385f9b6570101dfc62c83861d8e0a8a4604995522fabda38ddd7fcc",
+      "lastmod": "2026-12-07"
     },
     "https://aeogeosearch.com/resources/ai-overviews-changing-search/": {
-      "hash": "414c0519a6f94788ff45b7ed1c1e1bb6e90e9ad0a9458f4d3772d211f0437a46",
-      "lastmod": "2026-12-03"
+      "hash": "d40c7ad756673f863a4c32186274386564059611b6ed8514739714b5b5336c60",
+      "lastmod": "2026-12-07"
     },
     "https://aeogeosearch.com/resources/zero-click-search/": {
-      "hash": "a9a4c022072834a5eccf7bc4196813149ed713c6d0982a14106e8ad311140666",
-      "lastmod": "2026-12-03"
+      "hash": "d551653786b1e7ff7061293a1edd59b272f7054284e0db48f6002824c37adc3d",
+      "lastmod": "2026-12-07"
     },
     "https://aeogeosearch.com/resources/get-cited-ai-answers/": {
-      "hash": "7eead7848dd0bc2c13f37512a8bb3ff9037830613bc1b2385ea1d682714fa602",
-      "lastmod": "2026-12-06"
+      "hash": "aea517468c78fb4cf11ebd3a9362fe9da61fcea7e1b64cf7e20ff4a7b8e553f1",
+      "lastmod": "2026-12-07"
     },
     "https://aeogeosearch.com/resources/which-ai-platforms/": {
-      "hash": "7c26946252757678e1a516c6bd3a76cb91900da97928455caa4eb7d3e60aaedb",
-      "lastmod": "2026-12-06"
+      "hash": "db642398f96aee5706a67813731953731ea5a087e7dd7e631f1de2dea3f03535",
+      "lastmod": "2026-12-07"
     },
     "https://aeogeosearch.com/resources/measure-ai-visibility/": {
-      "hash": "aafef09e15349a6a775bb07f190d59393bdf6584f5442698179e50b3e62bd67b",
-      "lastmod": "2026-12-03"
+      "hash": "3383a40180fc9d2b4172c56b8c879948a05d8d3001279e8f8e4550e9435c5f7f",
+      "lastmod": "2026-12-07"
     },
     "https://aeogeosearch.com/resources/local-search-ai-visibility/": {
-      "hash": "1f55e99ea3b80939dda7cd62c0e34f99dde47bc14c2a21d9ee1cad592b5bfd03",
-      "lastmod": "2026-12-06"
+      "hash": "7c6acf5c1f3d4a16f15ef3f59dc43003a0fbc44a08275283da2fedb4d363ed1b",
+      "lastmod": "2026-12-07"
     },
     "https://aeogeosearch.com/tools/geo-content-checker/": {
       "hash": "d45f2add6a2bf70d2484bf323d42a355139b9d026e650f9092e7e9a58d7ed365",
@@ -146,32 +146,32 @@
       "lastmod": "2026-12-06"
     },
     "https://aeogeosearch.com/ai-visibility-schema-studio": {
-      "hash": "0072fc1c41ff0075f3e993c0d83d95474eb194eee410f336b9f9f91dbc4c588d",
-      "lastmod": "2026-12-05"
+      "hash": "9f6b08bb3e0c8d094038a58280148e4f39ffbcb5bf64e193f1f6e2e258684a3c",
+      "lastmod": "2026-12-07"
     },
     "https://aeogeosearch.com/resources/schema-org-ai-search/": {
-      "hash": "1e6eea23dbd11f11ea9d06ddb8d842f15a1685e9d5fe188128498f292d1f8d04",
-      "lastmod": "2026-12-03"
+      "hash": "ac7cfb1a1267449115cd063ad76832a622f8a56052a911a8407bec62b62f50c7",
+      "lastmod": "2026-12-07"
     },
     "https://aeogeosearch.com/resources/robots-txt-ai-bots/": {
-      "hash": "691ca40ae663c5e84b2b3e2d87417eb67a76ac54c2747b40dbe72c37920c6df4",
-      "lastmod": "2026-12-03"
+      "hash": "85ecb695087f6be0402d54347e3e33e45e6efb290b2f3479218edd3c11fcc8be",
+      "lastmod": "2026-12-07"
     },
     "https://aeogeosearch.com/resources/llms-txt/": {
-      "hash": "88febe05717755f4a5053dbfa2fd5d4aac7febbcad6beeec3c26e25d4d7208d0",
-      "lastmod": "2026-12-03"
+      "hash": "9ad471529ccd9430c89bc8fd6ffb668d0bfe0cc990567b4414174e61e8ba0222",
+      "lastmod": "2026-12-07"
     },
     "https://aeogeosearch.com/resources/xml-sitemaps-ai-crawlers/": {
-      "hash": "b8c0b59032b1ab6ad9e409b574b73b1680316c0ddba93cf9e8467d89bcf16dbc",
-      "lastmod": "2026-12-06"
+      "hash": "63230c432d12864b463044e5abe1c86fd7c4026abb58fc4b76f3812d5e2051c2",
+      "lastmod": "2026-12-07"
     },
     "https://aeogeosearch.com/resources/page-speed-ai-crawlers/": {
-      "hash": "f3eb4dea4d051d6c1f56583e4ce6bba955c11cd0461034e82e895b2aa9cba22b",
-      "lastmod": "2026-12-03"
+      "hash": "c18bad6e94c9a3a8ccd92002e216534031264eee9db6858f211734be85dae06b",
+      "lastmod": "2026-12-07"
     },
     "https://aeogeosearch.com/resources/meta-tags-ai-answers/": {
-      "hash": "133c6bd4248657ab4935a0caf3bc3850f1047cc24b14917b8f7ff53ffeefcde2",
-      "lastmod": "2026-12-03"
+      "hash": "17f762cbe3a6bf29d92824b2583f75a85069e48ec3c8f25b443a0adec60ec7a2",
+      "lastmod": "2026-12-07"
     },
     "https://aeogeosearch.com/content-decay/": {
       "hash": "b891a8a8322ddaf8235ce17737126f9d85c87f53ce541fbe01d83878afe3bf86",

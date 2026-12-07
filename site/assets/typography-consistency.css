@@ -1226,10 +1226,14 @@ html body .visibility-hero-section .border-l-2{
    while the footer brand sits at 16px, 18px from 640px. Both now match the
    brand exactly, and carry the same .1em tracking as the Explore and Services
    labels they sit beside, so the row reads as one set of labels.
+
+   The markup follows that: "Get in Touch" is an h3 (18px sits on the h3 step)
+   and "Legal & Accessibility" is a paragraph, so the footer no longer adds two
+   H2s that render smaller than the page's own H3s.
 --------------------------------------------------------------------------- */
-html body footer :is(h2,.geo-footer-legal-copy h2),
-html body #root footer :is(h2,.geo-footer-legal-copy h2),
-html body #root#root footer :is(h2,.geo-footer-legal-copy h2){
+html body footer :is(h3,.geo-footer-legal-copy h3),
+html body #root footer :is(h3,.geo-footer-legal-copy h3),
+html body #root#root footer :is(h3,.geo-footer-legal-copy h3){
   font-family:var(--type-display)!important;
   font-size:1rem!important;
   line-height:1.6!important;
@@ -1237,15 +1241,15 @@ html body #root#root footer :is(h2,.geo-footer-legal-copy h2){
   letter-spacing:.1em!important;
 }
 @media (min-width:640px){
-  html body footer :is(h2,.geo-footer-legal-copy h2),
-  html body #root footer :is(h2,.geo-footer-legal-copy h2),
-  html body #root#root footer :is(h2,.geo-footer-legal-copy h2){
+  html body footer :is(h3,.geo-footer-legal-copy h3),
+  html body #root footer :is(h3,.geo-footer-legal-copy h3),
+  html body #root#root footer :is(h3,.geo-footer-legal-copy h3){
     font-size:1.125rem!important;
   }
 }
-/* "Legal & Accessibility" is a paragraph label rather than an h2, so it needs
-   its own rule, but it is the same column label as "Get in Touch": brand size
-   and brand tracking, on every page. */
+/* "Legal & Accessibility" is a paragraph label rather than a heading, so it
+   needs its own rule, but it is the same column label as "Get in Touch": brand
+   size and brand tracking, on every page. */
 html body footer .geo-footer-legal-copy > p:first-of-type,
 html body #root footer .geo-footer-legal-copy > p:first-of-type,
 html body #root#root footer .geo-footer-legal-copy > p:first-of-type{
