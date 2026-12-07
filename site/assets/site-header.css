@@ -109,9 +109,36 @@ html body header .website-resources-toggle,
 html body header .website-resource-links a{
  font-size:14px!important;
  line-height:20px!important;
-}
-/* Buttons are 700 site-wide, so these tabs sat bold beside 500 links at the
-   same size and read as a bigger tab. Match the bar. */
-html body header .website-resources-toggle{
  font-weight:500!important;
+}
+/* Buttons are 700 site-wide, so links and dropdown buttons used to sit at
+   different weights in the same bar; the shared rule above now sets one
+   weight for every text item. */
+
+/* The bar used 4px between items and 6px of side padding, which read as one
+   run-on line of words at desktop widths. Very wide viewports have room to
+   open it up: widen the header container and give each item space. The layout
+   at 1280px and below keeps its tighter spacing so nothing collides with the
+   header actions. */
+@media (min-width: 1360px) {
+  .website-header-inner {
+    max-width: 1360px;
+  }
+  .website-main-navigation {
+    gap: 10px;
+  }
+  .website-main-navigation > a,
+  .website-resources-toggle {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
+
+/* The Services menu now holds only the four full-service lines, and two of them
+   are long enough to wrap in the shared 224px panel. Give that one panel the
+   width its labels need so each service reads on a single line. */
+@media (min-width: 1024px) {
+  .website-main-navigation .website-resources[data-navigation-path="/services"] .website-resource-links {
+    width: 300px;
+  }
 }
