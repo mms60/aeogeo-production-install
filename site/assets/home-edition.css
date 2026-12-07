@@ -3292,3 +3292,30 @@ html body #home#home .ed-proof-after {
     width: 28px !important;
   }
 }
+
+/* The hero stat strip lost its fourth card when the 679% result moved into the
+   case study, where it is quantified. Three columns keep the row balanced at
+   the width where it previously used four. */
+@media (min-width: 62rem) {
+  #home .ed-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* The suite under the free tools is mixed: one free audit and four paid
+   products. Each card carries its own price label so the section can no longer
+   read as all-free. `html body` keeps it above the site-wide white-text reset. */
+html body #home#home .ed-suite-price {
+  font-family: var(--ed-display);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--ed-mint) !important;
+  -webkit-text-fill-color: var(--ed-mint);
+}
+
+html body #home#home .ed-suite-price--paid {
+  color: #fcd34d !important;
+  -webkit-text-fill-color: #fcd34d;
+}
