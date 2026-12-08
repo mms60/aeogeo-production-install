@@ -312,6 +312,27 @@
   font-weight: 600;
 }
 
+/* The hero's "Here's how" list: body copy that happens to be a list, so it
+   matches the lede above it and keeps real list semantics. */
+#home .ed-hero-list {
+  margin: 0.85rem 0 0;
+  padding-left: 1.25rem;
+  font-size: 1rem;
+  line-height: 1.85;
+  color: var(--ed-ink-soft) !important;
+  max-width: 42rem;
+  list-style: disc;
+}
+
+#home .ed-hero-list li + li {
+  margin-top: 0.6rem;
+}
+
+#home .ed-hero-list strong {
+  color: var(--ed-ink) !important;
+  font-weight: 600;
+}
+
 #home .ed-trust {
   display: grid;
   gap: 0.6rem 1.5rem;
