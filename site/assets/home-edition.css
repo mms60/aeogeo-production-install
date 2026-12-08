@@ -3442,11 +3442,19 @@ html body #home#home .ed-suite-card .ed-card-subhead {
 }
 
 /* The hero CTAs live in the rail under the live-answer card, where both buttons
-   have to share one line. Their slimmer pill is set on the two anchors in
-   index.html, because the site-wide .btn-primary padding in
-   typography-consistency.css is !important and wins over any stylesheet rule. */
+   have to share one line, so they take a slimmer pill than the default button
+   padding. The padding has to beat the .btn-primary/.btn-secondary rules, which
+   are !important inside @layer theme, so it sits in the same layer with a third
+   ID on the selector. */
 html body #home#home .ed-hero-side .ed-hero-actions {
   gap: 0.75rem !important;
+}
+
+@layer theme {
+  html body #home#home#home .ed-hero-side .ed-hero-actions .ed-btn {
+    min-height: 0 !important;
+    padding: 0.7rem 1.25rem !important;
+  }
 }
 
 /* The audit heading is a long question; hold it to a two-line measure on
