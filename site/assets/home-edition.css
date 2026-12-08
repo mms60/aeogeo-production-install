@@ -3135,8 +3135,8 @@ html body #home#home .ed-audit > div:last-child .ed-form-facts li {
   }
 }
 
-/* Hero trust strip: the phone number and a client quote sit beside the primary
-   CTAs, ahead of the footer, so the local DFW claim is backed up top. */
+/* Hero trust strip: the phone number and the Google reviews link sit under the
+   hero copy so the local DFW claim is backed up top. */
 #home .ed-hero-trust {
   border-top: 1px solid rgba(110, 168, 255, 0.18);
   display: grid;
@@ -3180,26 +3180,138 @@ html body #home#home .ed-audit > div:last-child .ed-form-facts li {
   color: var(--ed-mint) !important;
 }
 
-#home .ed-hero-trust-quote {
-  border-left: 2px solid rgba(110, 231, 183, 0.45);
-  margin: 0;
-  padding-left: 0.85rem;
+/* Client review: its own section, so the full quote reads as a testimonial
+   instead of being squeezed under the hero copy. */
+#home .ed-review-section {
+  padding-block: clamp(3.5rem, 6vw, 5.5rem);
 }
 
-#home .ed-hero-trust-quote blockquote {
-  color: #e7eefc;
+#home .ed-review {
+  background: linear-gradient(160deg, rgb(18 39 69 / 0.92), rgb(11 23 48 / 0.92));
+  border: 1px solid rgb(43 67 104 / 0.9);
+  border-radius: 20px;
+  display: grid;
+  gap: clamp(1.75rem, 3vw, 3rem);
+  margin: 0;
+  padding: clamp(1.75rem, 3.2vw, 3rem);
+}
+
+#home .ed-review-aside {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+#home .ed-review-mark {
+  align-items: center;
+  background: rgb(110 231 183 / 0.12);
+  border: 1px solid rgb(110 231 183 / 0.35);
+  border-radius: 999px;
+  color: var(--ed-mint) !important;
+  display: inline-flex;
+  height: 2.75rem;
+  justify-content: center;
+  width: 2.75rem;
+}
+
+#home .ed-review-mark {
+  font-family: var(--ed-display);
+  font-size: 1.75rem;
+  line-height: 1;
+  padding-top: 0.35rem;
+}
+
+#home .ed-review-aside .ed-kicker {
+  margin: 0;
+}
+
+#home .ed-review-aside h2 {
+  font-size: clamp(1.5rem, 2.2vw, 1.875rem);
+  line-height: 1.2;
+  margin: 0;
+}
+
+#home .ed-review-source {
+  align-items: center;
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+#home .ed-review-avatar {
+  align-items: center;
+  background: rgb(110 168 255 / 0.16);
+  border: 1px solid rgb(110 168 255 / 0.3);
+  border-radius: 999px;
+  color: var(--ed-brand-300) !important;
+  display: inline-flex;
+  flex: 0 0 auto;
+  font-family: var(--ed-display);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  height: 2.5rem;
+  justify-content: center;
+  letter-spacing: 0.04em;
+  width: 2.5rem;
+}
+
+#home .ed-review-source-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  line-height: 1.4;
+}
+
+#home .ed-review-source-text strong {
+  color: #fff !important;
   font-family: var(--ed-display);
   font-size: 0.9375rem;
-  font-weight: 600;
-  line-height: 1.5;
-  margin: 0;
 }
 
-#home .ed-hero-trust-quote figcaption {
-  color: #9fb3d1;
+#home .ed-review-source-text span {
+  color: #9fb3d1 !important;
   font-size: 0.8125rem;
-  line-height: 1.45;
-  margin-top: 0.25rem;
+}
+
+#home .ed-review-link {
+  border-bottom: 1px solid rgb(110 168 255 / 0.4);
+  color: var(--ed-brand-300) !important;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  margin-top: 0.35rem;
+  text-decoration: none;
+}
+
+#home .ed-review-link:hover {
+  border-bottom-color: var(--ed-mint);
+  color: var(--ed-mint) !important;
+}
+
+#home .ed-review-quote {
+  border-left: 2px solid rgb(110 231 183 / 0.45);
+  margin: 0;
+  padding-left: clamp(1rem, 2vw, 1.75rem);
+}
+
+#home .ed-review-quote p {
+  color: #e7eefc !important;
+  font-family: var(--ed-display);
+  font-size: clamp(1.0625rem, 1.35vw, 1.25rem) !important;
+  font-weight: 500 !important;
+  line-height: 1.75 !important;
+  margin: 0 0 1.15rem !important;
+}
+
+#home .ed-review-quote p:last-child {
+  margin-bottom: 0 !important;
+}
+
+@media (min-width: 60rem) {
+  #home .ed-review {
+    align-items: start;
+    grid-template-columns: 20rem minmax(0, 1fr);
+  }
 }
 
 /* Signup friction disclosed at the hero CTA, not only mid-page. */
@@ -3388,4 +3500,15 @@ html body #home#home .ed-hero-side .ed-hero-actions {
 #home #audit #ed-audit-title {
   max-width: 40rem;
   text-wrap: balance;
+}
+
+/* typography-consistency.css pins every homepage paragraph to 16px with an
+   !important rule inside @layer theme, and a layered !important beats an
+   unlayered one, so the review quote's larger type has to live in that layer. */
+@layer theme {
+  #home#home#home .ed-review-quote p {
+    font-size: clamp(1.0625rem, 1.35vw, 1.25rem) !important;
+    font-weight: 500 !important;
+    line-height: 1.75 !important;
+  }
 }
