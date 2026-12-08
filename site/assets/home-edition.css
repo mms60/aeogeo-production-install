@@ -3203,7 +3203,7 @@ html body #home#home .ed-audit > div:last-child .ed-form-facts li {
 }
 
 /* Credibility anchors: founder credit on the experience stat, and partner
-   badges under the hero testimonial. */
+   badges under the hero stat strip. */
 #home .ed-stat-link {
   color: var(--ed-brand-300) !important;
   font-weight: 600;
@@ -3226,6 +3226,12 @@ html body #home#home .ed-audit > div:last-child .ed-form-facts li {
   height: 26px;
   object-fit: contain;
   width: 26px;
+}
+
+/* The partner badges sit below the stat strip, so they need their own spacing
+   away from the strip's top border. */
+#home .ed-hero-trust-badges.ed-stats-badges {
+  margin-top: 1.125rem;
 }
 
 /* The audit heading is a single sentence, so give it a wider measure and keep
