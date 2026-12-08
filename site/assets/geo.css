@@ -28,6 +28,11 @@ html body .feature-list li::before{
 .more-diy-card{display:flex;flex-direction:column}
 .more-diy-card>p{margin-bottom:20px}
 .more-diy-card>.btn{margin-top:auto;align-self:flex-start}
+
+/* Audit checks: what the reader gets back, under the area cards */
+.audit-takeaway-title{margin:36px 0 14px}
+.audit-takeaway-list{margin:0;padding-left:22px;list-style:disc;max-width:78ch}
+.audit-takeaway-list li{margin:8px 0;line-height:1.65;color:#d7e4f7}
 .industry-list{display:flex;flex-wrap:wrap;gap:10px;padding:0;margin:0 0 18px;list-style:none}
 .industry-list li{padding:10px 16px;border:1px solid var(--line);border-radius:999px;background:#4f7df90d;color:#d7e4f7;font-size:14px;line-height:1.4}
 @media (max-width:520px){.industry-list li{padding:8px 13px;font-size:12px}}
