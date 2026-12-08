@@ -1403,21 +1403,18 @@ html body .cd-price-amount{
   }
 }
 
-/* The plan note, its Start Free Audit button, the "Strategic comparison" kicker
-   and the comparison heading sat at 16px, 14px, 12px and 20px, so four lines
-   stacked together read as four unrelated sizes. They now share the body size
-   and keep their hierarchy through weight and colour. The case-study outcome
-   numbers also drop from 36px to 24px, the step the rest of the site's figures
-   use, so the reported figures stop outweighing the case study itself. */
+/* The plan note and its Start Free Audit button sat at 16px and 14px next to a
+   14px paragraph, so the bar read as three unrelated sizes. They now share the
+   body size and keep their hierarchy through weight and colour. The case-study
+   outcome numbers also drop from 36px to 24px, the step the rest of the site's
+   figures use, so the reported figures stop outweighing the case study itself. */
 @layer theme{
   html body #home#home .ed-note-bar p{
     font-size:var(--type-body-size)!important;
     line-height:1.5!important;
   }
-  html body #home#home .ed-note-bar .ed-btn,
-  html body #home#home .ed-compare .ed-kicker,
-  html body #home#home .ed-compare h3{
-    font-size:1rem!important;
+  html body #home#home .ed-note-bar .ed-btn{
+    font-size:var(--type-body-size)!important;
     line-height:1.5!important;
   }
 }
