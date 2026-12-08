@@ -2980,6 +2980,12 @@ html body #home#home .ed-audit > div:last-child .ed-form-facts li {
   margin: 1rem 0 0;
 }
 
+/* The hero CTAs sit under the live-answer card now, so they follow the card's
+   width instead of the copy column's. */
+#home .ed-hero-side .ed-hero-actions {
+  margin-top: 1.5rem;
+}
+
 /* The two audit path cards omit .ed-card, so they were the only homepage cards
    with square corners. Give them the same 20px card radius as every other card. */
 #home .ed-audit-path {
