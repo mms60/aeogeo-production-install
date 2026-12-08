@@ -8,8 +8,8 @@
      H2 ............. 30 / 36 sm
      H3 ............. 20
      H4-H6 .......... 18
-     Body ........... 16, leading 1.85 (hero lead 18; long-form prose steps to
-                      16 under 480px)
+     Body ........... 14, leading 1.85, everywhere (hero copy, ledes, cards,
+                      quotes and footer tagline share the one size)
      Card copy ...... 14, leading 1.8
      Micro .......... 12 (eyebrows, chips, captions, table headers)
      UI ............. 14 bold buttons, 14 nav links, 12 form labels, 14 fields
@@ -29,7 +29,7 @@
   --type-body:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   /* The two sizes the whole site reads at. Body copy and buttons each have one
      value, so a page cannot drift to 15px or 17px on its own. */
-  --type-body-size:1rem;      /* 16px reading size, everywhere */
+  --type-body-size:0.875rem;  /* 14px reading size, everywhere */
   --type-lead-size:1.125rem;  /* 18px: hero lead paragraphs only */
   --type-small-size:0.875rem; /* 14px: card copy, UI, links */
   --type-micro-size:0.75rem;  /* 12px: eyebrows, chips, captions */
@@ -566,7 +566,7 @@ html body#legal-doc#legal-doc.legal-page main :is(p,li){
 :is(.text-\[0\.97rem\]){font-size:var(--type-body-size)!important;line-height:1.7!important}
 
 /* Lead paragraphs read one step above body copy: 18px. */
-html body :is(main,#root,#home) p[class*="text-lg"]:not([class*="font-display"]){font-size:var(--type-lead-size)!important;line-height:1.85!important}
+html body :is(main,#root,#home) p[class*="text-lg"]:not([class*="font-display"]){font-size:var(--type-body-size)!important;line-height:1.85!important}
 
 /* The last word on heading sizes. Same two-ID scope, emitted after the rules
    above so it wins any tie, and it carries the family, weight and tracking the
@@ -790,16 +790,16 @@ html body #home#home .ed-track-sub{
 }
 
 
-/* Body copy: 16px with the site's 1.85 leading */
+/* Body copy: the site's one reading size, with 1.85 leading */
 html body #home#home :is(p,li,dt,dd,td,figcaption,blockquote){
-  font-size:1rem!important;
+  font-size:var(--type-body-size)!important;
   line-height:1.85!important;
 }
-/* Hero lead: same 16px body step as the rest of the page */
+/* Hero lead: same body step as the rest of the page */
 html body #home#home .ed-hero-lede,
 html body #home#home .ed-hero-lede *,
 html body #home#home .ed-hero > p{
-  font-size:1rem!important;
+  font-size:var(--type-body-size)!important;
   line-height:1.85!important;
 }
 
@@ -1448,7 +1448,7 @@ html body .cc-page #order .cc-price > .cc-amount{
    stays one block of small print around the button. */
 @layer theme{
   html body #home#home .ed-form .ed-form-facts li{
-    font-size:.75rem!important;
+    font-size:var(--type-body-size)!important;
     line-height:1.6!important;
     color:var(--ed-ink-soft)!important;
   }
@@ -1524,4 +1524,32 @@ html body #snapshot-result div[style*="clamp(2.5rem, 7vw, 3.5rem)"]{
       font-size:2.25rem!important;
     }
   }
+}
+
+/* Reading copy on the homepage: every paragraph, list item and quote uses the
+   one body size. home-edition.css pins several of these blocks (ledes, the note
+   bar, the proof lead, the closing quote) at 15-16px, so they are named here
+   inside the same layer instead of being left to drift. */
+@layer theme {
+  html body #home#home :is(.ed-lede, .ed-proof-lead, .ed-close-prompt, .ed-aeom-result, .ed-scorecard p),
+  html body #home#home .ed-note-bar p,
+  html body #home#home .ed-proof-quote blockquote,
+  html body #home#home .ed-review-quote p,
+  html body #home#home .ed-form p,
+  html body #home#home .ed-form-facts li,
+  html body #home#home .ed-form-mini p {
+    font-size: var(--type-body-size) !important;
+  }
+}
+
+/* Page heroes that render outside <main> (content decay, the AI Human
+   Evaluator) kept their own 16-18px paragraph sizes, so their intro copy read
+   larger than the same copy everywhere else. One body size, every page. */
+html body p.cd-lede,
+html body p.cd-hero-copy,
+html body p.cd-hero-claim,
+html body p.cd-secondary,
+html body p.ahe-lead{
+  font-size:var(--type-body-size)!important;
+  line-height:1.85!important;
 }

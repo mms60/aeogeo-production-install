@@ -2890,14 +2890,14 @@ html body #home#home .ed-audit > div:last-child .ed-form-mini h3 {
 }
 html body #home#home .ed-audit > div:last-child .ed-form > p,
 html body #home#home .ed-audit > div:last-child .ed-form-mini p {
-  font-size: 0.8125rem !important;
+  font-size: var(--type-body-size) !important;
   line-height: 1.6 !important;
 }
 html body #home#home .ed-audit > div:last-child .ed-form > p.ed-form-note {
   font-size: 0.75rem !important;
 }
 html body #home#home .ed-audit > div:last-child .ed-form-facts li {
-  font-size: 0.8125rem !important;
+  font-size: var(--type-body-size) !important;
   line-height: 1.55 !important;
 }
 
@@ -3114,7 +3114,7 @@ html body #home#home .ed-audit > div:last-child .ed-form-facts li {
   padding-top: 0.9rem !important;
   border-top: 1px solid rgba(110, 231, 183, 0.3);
   color: var(--ed-mint) !important;
-  font-size: 0.8125rem !important;
+  font-size: var(--type-body-size) !important;
   font-weight: 600 !important;
   line-height: 1.4 !important;
 }
@@ -3297,7 +3297,7 @@ html body #home#home .ed-audit > div:last-child .ed-form-facts li {
 #home .ed-review-quote p {
   color: #e7eefc !important;
   font-family: var(--ed-display);
-  font-size: clamp(1.0625rem, 1.35vw, 1.25rem) !important;
+  font-size: var(--type-body-size) !important;
   font-weight: 500 !important;
   line-height: 1.75 !important;
   margin: 0 0 1.15rem !important;
@@ -3507,7 +3507,7 @@ html body #home#home .ed-hero-side .ed-hero-actions {
    unlayered one, so the review quote's larger type has to live in that layer. */
 @layer theme {
   #home#home#home .ed-review-quote p {
-    font-size: clamp(1.0625rem, 1.35vw, 1.25rem) !important;
+    font-size: var(--type-body-size) !important;
     font-weight: 500 !important;
     line-height: 1.75 !important;
   }
