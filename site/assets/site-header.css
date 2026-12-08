@@ -118,11 +118,41 @@ html body header .website-resource-links a{
 /* The bar used 4px between items and 6px of side padding, which read as one
    run-on line of words at desktop widths. Very wide viewports have room to
    open it up: widen the header container and give each item space. The layout
-   at 1280px and below keeps its tighter spacing so nothing collides with the
-   header actions. */
+   at 1359px and below keeps its tighter spacing so nothing collides with the
+   header actions.
+   The bar carries four menus plus five links and three actions, so the spacing
+   is set per range: 1360-1429 tight, 1430-1559 open, 1560+ widest. Each range
+   keeps every item on one line with the request button inside the viewport. */
 @media (min-width: 1360px) {
   .website-header-inner {
-    max-width: 1360px;
+    max-width: 1430px;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+  .website-main-navigation {
+    gap: 8px;
+  }
+  .website-main-navigation > a,
+  .website-resources-toggle {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}
+@media (min-width: 1360px) and (max-width: 1429px) {
+  .website-main-navigation {
+    gap: 4px;
+  }
+  .website-main-navigation > a,
+  .website-resources-toggle {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+}
+@media (min-width: 1560px) {
+  .website-header-inner {
+    max-width: 1520px;
+    padding-left: 32px;
+    padding-right: 32px;
   }
   .website-main-navigation {
     gap: 10px;
@@ -134,11 +164,14 @@ html body header .website-resource-links a{
   }
 }
 
-/* The Services menu now holds only the four full-service lines, and two of them
-   are long enough to wrap in the shared 224px panel. Give that one panel the
-   width its labels need so each service reads on a single line. */
+/* The Services labels and the DIY Tools product names are longer than the
+   shared 224px panel. Give those two panels the width their labels need so
+   each entry reads on a single line. */
 @media (min-width: 1024px) {
   .website-main-navigation .website-resources[data-navigation-path="/services"] .website-resource-links {
     width: 300px;
+  }
+  .website-main-navigation .website-resources[data-navigation-path="/diy-tools"] .website-resource-links {
+    width: 260px;
   }
 }
