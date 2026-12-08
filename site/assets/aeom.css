@@ -14,7 +14,7 @@
 .aeom-label{font-size:.6875rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#6ea8ff}
 
 /* Four-stage cycle graphic */
-.aeom-stage-graphic{position:relative;margin:3.5rem 0 0;border-radius:1.5rem;overflow:hidden;background:#061a3d;box-shadow:0 30px 70px -30px #050b1f}
+.aeom-stage-graphic{position:relative;max-width:40rem;margin:3.5rem auto 0;border-radius:1.5rem;overflow:hidden;background:#061a3d;box-shadow:0 30px 70px -30px #050b1f}
 .aeom-stage-graphic img{display:block;width:100%;height:auto}
 .aeom-stage-caption{display:flex;justify-content:flex-end;border-top:1px solid #29c8ff26;background:#030d24;padding:.55rem .7rem}
 .aeom-stage-enlarge{display:inline-flex;align-items:center;gap:.4rem;border:1px solid #29c8ff73;border-radius:12px;background:#0b1b3a;padding:.5rem .8rem;color:#e8eeff;font-family:var(--font-display);font-size:.75rem;font-weight:600;line-height:1;text-decoration:none;transition:background .2s,border-color .2s}
