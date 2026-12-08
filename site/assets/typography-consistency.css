@@ -565,7 +565,8 @@ html body#legal-doc#legal-doc.legal-page main :is(p,li){
 :is(.text-\[13px\],.text-\[15px\],.text-\[0\.95rem\],.text-\[0\.92rem\]){font-size:var(--type-small-size)!important;line-height:1.8!important}
 :is(.text-\[0\.97rem\]){font-size:var(--type-body-size)!important;line-height:1.7!important}
 
-/* Lead paragraphs read one step above body copy: 18px. */
+/* Lead paragraphs carry a text-lg class but read on the body step: the same
+   14px as the copy they introduce, at every width. */
 html body :is(main,#root,#home) p[class*="text-lg"]:not([class*="font-display"]){font-size:var(--type-body-size)!important;line-height:1.85!important}
 
 /* The last word on heading sizes. Same two-ID scope, emitted after the rules
