@@ -9,3 +9,12 @@
 
 /* Narrow phones: widen plan-card copy and keep the final CTA button on one line. */
 @media (max-width:359px){#plans .price-card{padding-left:22px;padding-right:22px}.final-cta{padding-left:18px;padding-right:18px}.final-cta>.btn{font-size:12px;line-height:1.35;padding-left:14px;padding-right:14px}}
+
+/* Hero preview pillars: each tile is a square, and the four sit in one row with
+   their tops level. The label and score hold the top of the tile, the score bar
+   holds the foot, so every tile reads the same whatever the label length. */
+@media (min-width:520px){
+  .mini-pillars{align-items:stretch}
+  .mini-pillar{aspect-ratio:1/1;display:flex;flex-direction:column;min-width:0}
+  .mini-pillar .track{margin-top:auto}
+}
