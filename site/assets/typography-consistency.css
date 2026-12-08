@@ -661,30 +661,11 @@ html body :is(main,#root) :is(a,button):is(.btn,.btn-primary,.btn-secondary,.out
 }
 
 /* ---------------------------------------------------------------------------
-   PHONE READING STEP
-   The 18px reading size needs width. On a 320px phone the article column is
-   222px, so 18px fits 21 characters a line; at 390 it is 28, and pricing runs
-   26 to 34. Long-form prose therefore steps to 16px below 480px, which buys
-   three to four more characters a line and about 1.3 fewer lines a paragraph
-   at 320 without dropping to the 14px small-print step. Hero copy, card text
-   and the homepage keep 18px, and nothing here touches prices or headings.
+   PHONE LAYOUT FIXES
+   Body copy reads from --type-body-size at every width, so this block holds
+   only the phone-specific layout repairs that are not about type size.
    --------------------------------------------------------------------------- */
 @media(max-width:480px){
-  /* The article paragraphs carry text-[0.97rem], which is the 18px step this
-     rule is replacing, so it must not be excluded here. */
-  html body main:not(#home):not(#home) [data-aeogeo-standalone-article] article.glass
-    :is(p,li,td,blockquote):not([class*="text-xs"]):not([class*="font-display"]):not([class~="uppercase"]){
-    font-size:1rem!important;
-  }
-  html body main:not(#home):not(#home) #geo-pricing-rewrite
-    :is(p,li):not(
-      [class*="font-display"],[class*="eyebrow"],[class*="kicker"],[class*="text-xs"],
-      [class*="text-["],[class*="text-lg"],[class*="text-xl"],[class*="text-2xl"],
-      [class*="text-3xl"],[class*="text-4xl"],[class*="text-5xl"],[class~="uppercase"],.tag
-    ){
-    font-size:1rem!important;
-  }
-
   /* The Knowledge Library section pills carry a 14px label and 16px side
      padding. "04 Technical AI Search Optimization" then needed 279px of a
      280px column, so it dropped two words onto a second line. The pills carry
