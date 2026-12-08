@@ -99,15 +99,6 @@
   flex: none;
 }
 
-#home .ed-kicker--pill {
-  padding: 0.5rem 1rem;
-  border: 1px solid rgb(110 168 255 / 0.35);
-  border-radius: 999px;
-  background: rgb(110 168 255 / 0.07);
-  color: var(--ed-brand-300) !important;
-  letter-spacing: 0.13em;
-}
-
 #home .ed-head {
   max-width: 48rem;
 }
@@ -308,27 +299,6 @@
 }
 
 #home .ed-hero-lede strong {
-  color: var(--ed-ink) !important;
-  font-weight: 600;
-}
-
-/* The hero's "Here's how" list: body copy that happens to be a list, so it
-   matches the lede above it and keeps real list semantics. */
-#home .ed-hero-list {
-  margin: 0.85rem 0 0;
-  padding-left: 1.25rem;
-  font-size: 1rem;
-  line-height: 1.85;
-  color: var(--ed-ink-soft) !important;
-  max-width: 42rem;
-  list-style: disc;
-}
-
-#home .ed-hero-list li + li {
-  margin-top: 0.6rem;
-}
-
-#home .ed-hero-list strong {
   color: var(--ed-ink) !important;
   font-weight: 600;
 }
@@ -2302,11 +2272,6 @@
     --ed-icon: #34d399;
     color: #34d399 !important;
   }
-  html body #home .ed-kicker--pill svg {
-    --ed-icon: #34d399;
-    height: 14px !important;
-    width: 14px !important;
-  }
   html body #home .ed-compare .ed-kicker {
     font-size: 0.75rem !important;
     font-weight: 700 !important;
@@ -2322,12 +2287,6 @@
     color: #34d399 !important;
     line-height: 1.5 !important;
     margin-block: 0 24px !important;
-  }
-  html body #home .ed-kicker--pill {
-    background: rgba(12, 25, 48, 0.8) !important;
-    border: 1px solid #354e77 !important;
-    letter-spacing: 0.12em !important;
-    padding: 6px 14px !important;
   }
   html body #home .ed-audit h2 + .ed-lede, html body #home .ed-head h2 + .ed-lede {
     margin-top: 20px !important;
@@ -3465,14 +3424,9 @@ html body #home#home .ed-suite-price--paid {
 }
 
 /* The ReviewMint card carries a product eyebrow where the other suite cards
-   carry a price, and its description opens with an eyebrow and a subhead.
-   Both eyebrows take the shared eyebrow treatment (green, 12px, uppercase)
-   from typography-consistency.css; only their spacing inside the card is
-   local, because the shared rule ships a 12px bottom margin. */
-html body #home#home .ed-suite-card .ed-suite-eyebrow {
-  margin: 0 !important;
-}
-
+   carry a price. It takes the shared eyebrow treatment (green, 12px,
+   uppercase) from typography-consistency.css; only its spacing inside the card
+   is local, because the shared rule ships a 12px bottom margin. */
 html body #home#home .ed-suite-card .ed-card-eyebrow {
   margin: 0.85rem 0 0 !important;
 }
