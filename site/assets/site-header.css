@@ -164,11 +164,24 @@ html body header .website-resource-links a{
   }
 }
 
-/* Between 1024px and 1119px the bar is too narrow for the four menus, five
-   links and three header actions at desktop padding: the actions ran past the
-   right edge and the contact icon was cut off at 1024px. Tighten the item
-   padding in that range only. From 1120px the 8px padding has room again. */
+/* At 1024-1119px the bar is too narrow for the four menus, five links and
+   three header actions: the actions ran past the right padding edge, so the
+   contact icons sat closer to the viewport edge than the 32px margin every
+   other width gets. Tighten the item padding in that range only. From 1120px
+   the 8px padding has room again. */
 @media (min-width: 1024px) and (max-width: 1119px) {
+  .website-main-navigation > a,
+  .website-resources-toggle {
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+}
+
+/* 1280-1359px is the tight window after the consultation button appears and
+   before the wider 1360px container: at the 6px padding the actions were
+   pushed 18px past the padding edge. 4px buys that back without changing the
+   item spacing anywhere else. */
+@media (min-width: 1280px) and (max-width: 1359px) {
   .website-main-navigation > a,
   .website-resources-toggle {
     padding-left: 4px;
