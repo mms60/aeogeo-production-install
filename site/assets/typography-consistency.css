@@ -1234,23 +1234,16 @@ html body #root#root footer :is(h3,.geo-footer-legal-copy h3){
   }
 }
 /* "Legal & Accessibility" is a paragraph label rather than a heading, so it
-   needs its own rule, but it is the same column label as "Get in Touch": brand
-   size and brand tracking, on every page. */
+   needs its own rule, but it sits in the same row as the Explore and Services
+   column labels, so it takes the 14px label step and their .1em tracking. */
 html body footer .geo-footer-legal-copy > p:first-of-type,
 html body #root footer .geo-footer-legal-copy > p:first-of-type,
 html body #root#root footer .geo-footer-legal-copy > p:first-of-type{
   font-family:var(--type-display)!important;
-  font-size:1rem!important;
+  font-size:var(--type-small-size)!important;
   line-height:1.6!important;
   font-weight:700!important;
   letter-spacing:.1em!important;
-}
-@media (min-width:640px){
-  html body footer .geo-footer-legal-copy > p:first-of-type,
-  html body #root footer .geo-footer-legal-copy > p:first-of-type,
-  html body #root#root footer .geo-footer-legal-copy > p:first-of-type{
-    font-size:1.125rem!important;
-  }
 }
 
 /* ---------------------------------------------------------------------------
