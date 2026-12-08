@@ -3234,20 +3234,16 @@ html body #home#home .ed-audit > div:last-child .ed-form-facts li {
   margin-top: 1.125rem;
 }
 
-/* The audit heading is a single sentence, so give it a wider measure and keep
-   it on one line wherever the section has room. Below 1100px it still wraps. */
+/* The audit heading is a long question, so give the section head a wider
+   measure and let the heading wrap rather than run out of the block. */
 @media (min-width: 1100px) {
   #home #audit .ed-head {
     max-width: 64rem;
   }
-
-  #home #ed-audit-title {
-    white-space: nowrap;
-  }
 }
 
-/* Keep the audit intro flush left at every width, including the one-line
-   heading, so nothing in the block can inherit centred alignment. */
+/* Keep the audit intro flush left at every width so nothing in the block can
+   inherit centred alignment. */
 #home #audit .ed-head,
 #home #audit .ed-head :is(h2, p, ul, li) {
   text-align: left;
