@@ -16,7 +16,7 @@ function safeLines(data){
  for(const key of ['livePaymentsEnabled','monthlyCheckoutEnabled','monthlyReviewComplete'])if(typeof data.gates[key]!=='boolean')throw Error();
  const pass=data.checks.every(c=>c.status==='pass');
  if(data.outcome!==(pass?'read_checks_pass':'needs_review'))throw Error();
- return ['AEOGEO owner LIVE billing READ-ONLY check',...data.checks.map(c=>(c.status==='pass'?'PASS: ':'FAIL: ')+labels[c.id]+(c.issues.length?' ['+c.issues.join(', ')+']':'')),
+ return ['AEO GEO owner LIVE billing READ-ONLY check',...data.checks.map(c=>(c.status==='pass'?'PASS: ':'FAIL: ')+labels[c.id]+(c.issues.length?' ['+c.issues.join(', ')+']':'')),
   'LIVE_PAYMENTS_ENABLED: '+data.gates.livePaymentsEnabled,
   'MONTHLY_SERVICE_CHECKOUT_ENABLED: '+data.gates.monthlyCheckoutEnabled,
   'MONTHLY_SERVICE_REVIEW_COMPLETE: '+data.gates.monthlyReviewComplete,

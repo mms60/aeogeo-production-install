@@ -11,7 +11,7 @@ const BING_XML = 'https://aeogeosearch.com/BingSiteAuth.xml';
 const FREE_TOOLS = 'https://aeogeosearch.com/free-tools/';
 const EXPECTED_BING = '2E167DAFE14DBC1C787CCF4F3D1D6ED9';
 const EXPECTED_FREE_TOOLS_TITLE = 'Free SEO, AEO & GEO Tools for AI Search Optimization';
-const USER_AGENT = 'AEOGEO post-deploy smoke check';
+const USER_AGENT = 'AEO GEO post-deploy smoke check';
 
 function decode(value) {
   return String(value || '')

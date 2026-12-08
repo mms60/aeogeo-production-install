@@ -834,9 +834,9 @@
         '<h3>Build Your Complete Brand Entity Architecture</h3>' +
         '<p>Your business deserves more than disconnected schema markup.</p>' +
         '<p>The paid builder turns the verified facts you enter into the complete customized JSON-LD graph, connecting your brand identity, locations, services, leadership, and supporting authority signals so search systems can interpret your business.</p>' +
-        '<p><strong>Unlock the complete DIY builder with AEOGEO Search.</strong></p>' +
+        '<p><strong>Unlock the complete DIY builder with AEO GEO Search.</strong></p>' +
         '<a class="ea-button" href="#pricing">View DIY Builder Packages</a>' +
-        '<p class="ea-fine">The free preview shows structure only. The paid plan unlocks the complete customized JSON-LD, copy and download tools, validation, and implementation instructions for the limits of the plan you choose. You review and publish the markup yourself; no done-for-you build or AI testing report is included. Full-service implementation is available separately from AEOGEO Search.</p>' +
+        '<p class="ea-fine">The free preview shows structure only. The paid plan unlocks the complete customized JSON-LD, copy and download tools, validation, and implementation instructions for the limits of the plan you choose. You review and publish the markup yourself; no done-for-you build or AI testing report is included. Full-service implementation is available separately from AEO GEO Search.</p>' +
         accessNote +
       '</div>';
     output.scrollIntoView({ behavior: "smooth", block: "start" });

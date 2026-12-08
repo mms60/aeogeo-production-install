@@ -54,7 +54,7 @@ function authError(error){
   const text=String(error?.message||"");
   if(/invalid login credentials/i.test(text))return "That email and password don’t match an account. Check them, or use Create account / Forgot password?.";
   if(/email not confirmed/i.test(text))return "Confirm your email address first. Open the link we emailed you, then sign in here.";
-  if(/already registered/i.test(text))return "That email already has an AEOGEO Search account. Sign in with your existing password.";
+  if(/already registered/i.test(text))return "That email already has an AEO GEO Search account. Sign in with your existing password.";
   if(/password should be at least/i.test(text))return text;
   if(/rate limit|too many/i.test(text))return "Too many attempts. Wait a minute and try again.";
   if(/failed to fetch|networkerror/i.test(text))return "Could not reach the sign-in service. Check your connection and try again.";
@@ -80,7 +80,7 @@ $("signup-button").addEventListener("click",async()=>{
     const {data,error}=await supabaseClient.auth.signUp({email,password,options:{emailRedirectTo:location.origin+APP_PATH}});
     if(error){msg("auth-message",authError(error));return;}
     if(data?.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0){
-      msg("auth-message","That email already has an AEOGEO Search account. Sign in with your existing password, or use Forgot password?.");return;
+      msg("auth-message","That email already has an AEO GEO Search account. Sign in with your existing password, or use Forgot password?.");return;
     }
     msg("auth-message",data?.session
       ?"Account created and signed in."

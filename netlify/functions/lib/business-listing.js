@@ -420,7 +420,7 @@ function buildPacket({ tier, email, locations, orderId, paidAt }) {
   const prepared = Number.isNaN(date.getTime()) ? new Date().toISOString().slice(0, 10) : date.toISOString().slice(0, 10);
   const lines = [];
   lines.push('BUSINESS LISTING BUILDER');
-  lines.push('AEOGEO Search · aeogeosearch.com');
+  lines.push('AEO GEO Search · aeogeosearch.com');
   lines.push(`Prepared for: ${email}`);
   lines.push(`Order: ${orderId}`);
   lines.push(`Tier: ${plan.name} ($${plan.price} one-time)`);

@@ -165,7 +165,7 @@ export async function safeFetch(url, options={}) {
     let res;
     try{
       res=await fetch(current.href,{method:"GET",redirect:"manual",signal:controller.signal,headers:{
-        "User-Agent":options.userAgent||"AEOGEO-Accessibility-Audit/1.0 (+https://aeogeosearch.com)",
+        "User-Agent":options.userAgent||"AEO GEO-Accessibility-Audit/1.0 (+https://aeogeosearch.com)",
         "Accept":"text/html,application/xhtml+xml,application/xml,text/plain;q=0.9,*/*;q=0.5"
       }});
     }finally{clearTimeout(timer);}

@@ -416,7 +416,7 @@ test('postOwnerNotice uses the existing contact form channel',async()=>{
   assert.equal(request.options.method,'POST');
   const body=new URLSearchParams(request.options.body);
   assert.equal(body.get('form-name'),'contact');
-  assert.equal(body.get('firstName'),'AEOGEOSearch');
+  assert.equal(body.get('firstName'),'AEO GEO Search');
   assert.equal(body.get('lastName'),'Monthly Monitoring Summary');
   assert.equal(body.get('email'),'michellesilerschmidt@gmail.com');
   assert.equal(body.get('message'),'Five answers');

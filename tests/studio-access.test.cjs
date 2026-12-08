@@ -38,7 +38,7 @@ test('the free page does not ship the JSON-LD compiler or a copy button', () => 
 test('the locked builder points to the DIY packages with accurate wording', () => {
   assert.match(tool, /Build Your Complete Brand Entity Architecture/);
   assert.match(tool, /Your business deserves more than disconnected schema markup\./);
-  assert.match(tool, /Unlock the complete DIY builder with AEOGEO Search\./);
+  assert.match(tool, /Unlock the complete DIY builder with AEO GEO Search\./);
   assert.match(tool, /View DIY Builder Packages/);
   assert.match(tool, /Recommended next steps/);
   assert.match(page, /Build your business information map/);

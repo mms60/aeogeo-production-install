@@ -84,7 +84,7 @@ const READY = {
 
 test('the project-details link stays hidden until payment is confirmed', async () => {
   const env = mount([READY]);
-  await waitFor(() => /No AEOGEO account needed/.test(env.message()), 'the ready state');
+  await waitFor(() => /No AEO GEO account needed/.test(env.message()), 'the ready state');
   const contact = env.w.document.getElementById('service-contact');
 
   assert.equal(contact.hidden, true, 'the link starts hidden');
@@ -106,7 +106,7 @@ test('a platform error page is retried once and then named with its status', asy
 
 test('a retry that succeeds shows the normal checkout, not an error', async () => {
   const env = mount([PLATFORM_ERROR, READY]);
-  await waitFor(() => /No AEOGEO account needed/.test(env.message()), 'the ready message');
+  await waitFor(() => /No AEO GEO account needed/.test(env.message()), 'the ready message');
   assert.equal(env.calls.length, 2);
 });
 
@@ -120,7 +120,7 @@ test('a refusal from the server is shown verbatim and never retried', async () =
 
 test('a checkout request keeps its CSRF token and JSON content type', async () => {
   const env = mount([READY]);
-  await waitFor(() => /No AEOGEO account needed/.test(env.message()), 'the ready message');
+  await waitFor(() => /No AEO GEO account needed/.test(env.message()), 'the ready message');
   const [call] = env.calls;
   assert.equal(call.init.method, 'GET');
   assert.equal(call.init.credentials, 'same-origin');
@@ -129,7 +129,7 @@ test('a checkout request keeps its CSRF token and JSON content type', async () =
 
 test('a failed checkout POST is never retried, so it cannot open a second Stripe session', async () => {
   const env = mount([READY, PLATFORM_ERROR]);
-  await waitFor(() => /No AEOGEO account needed/.test(env.message()), 'the ready state');
+  await waitFor(() => /No AEO GEO account needed/.test(env.message()), 'the ready state');
 
   env.w.document.getElementById('service-purchase').click();
   await waitFor(() => /did not answer/.test(env.message()), 'the failure message');
@@ -145,7 +145,7 @@ test('a failed checkout POST is never retried, so it cannot open a second Stripe
 
 test('pressing the button again after a failed POST sends exactly one more write', async () => {
   const env = mount([READY, PLATFORM_ERROR, READY]);
-  await waitFor(() => /No AEOGEO account needed/.test(env.message()), 'the ready state');
+  await waitFor(() => /No AEO GEO account needed/.test(env.message()), 'the ready state');
   const button = env.w.document.getElementById('service-purchase');
 
   button.click();
@@ -153,14 +153,14 @@ test('pressing the button again after a failed POST sends exactly one more write
   assert.equal(env.calls.length, 2);
 
   button.click();
-  await waitFor(() => /No AEOGEO account needed/.test(env.message()), 'the second attempt');
+  await waitFor(() => /No AEO GEO account needed/.test(env.message()), 'the second attempt');
   assert.equal(env.calls.length, 3, 'a deliberate second press sends one request, not a burst');
   assert.deepEqual(env.calls.map(call => call.init.method), ['GET', 'POST', 'POST']);
 });
 
 test('the checkout POST carries the service, action, CSRF token and JSON body', async () => {
   const env = mount([READY, PLATFORM_ERROR]);
-  await waitFor(() => /No AEOGEO account needed/.test(env.message()), 'the ready state');
+  await waitFor(() => /No AEO GEO account needed/.test(env.message()), 'the ready state');
   env.w.document.getElementById('service-purchase').click();
   await waitFor(() => /did not answer/.test(env.message()), 'the failure message');
 

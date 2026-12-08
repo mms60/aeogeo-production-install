@@ -71,7 +71,7 @@ const LOCAL_BUSINESS_ID = `${ORIGIN}/#localbusiness`;
 const ORGANIZATION = {
   '@type': BRAND_TYPE,
   '@id': `${ORIGIN}/#organization`,
-  name: 'AEOGEO Search',
+  name: 'AEO GEO Search',
   url: HOME,
   logo: `${ORIGIN}/images/aeogeo-header-logo.png`,
   image: `${ORIGIN}/images/bg-ai-circles.webp`,
@@ -110,7 +110,7 @@ const PERSON = {
   jobTitle: 'Founder',
   url: `${ORIGIN}/about`,
   image: `${ORIGIN}/images/michelle-smith.jpg`,
-  description: 'Founder of AEOGEO Search with 15 years of digital marketing experience.',
+  description: 'Founder of AEO GEO Search with 15 years of digital marketing experience.',
   worksFor: { '@id': `${ORIGIN}/#organization` },
 };
 

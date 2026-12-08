@@ -252,7 +252,7 @@ test('each prerendered article page mirrors the bundle article', () => {
     const description = article.metaDescription || article.answer;
     // A shorter optional seoTitle keeps <title> inside search-result limits while
     // the H1 and the JSON-LD headline continue to use the full article.title.
-    const expectedTitle = `${article.seoTitle || article.title} | AEOGEO Search`;
+    const expectedTitle = `${article.seoTitle || article.title} | AEO GEO Search`;
     const articleMatch = html.match(/<article\b[\s\S]*?<\/article>/);
     if (!articleMatch) {
       problems.push(`${label}: no <article> block`);
@@ -463,7 +463,7 @@ test('every bundle article has a client route with record driven SEO', () => {
     // the SEO map says: title is seoTitle (or title) plus the site suffix, and the
     // description is metaDescription (or answer).
     const meta = metaFrom(article);
-    const expectedTitle = `${article.seoTitle || article.title} | AEOGEO Search`;
+    const expectedTitle = `${article.seoTitle || article.title} | AEO GEO Search`;
     const expectedDescription = article.metaDescription || article.answer;
     if (meta.length !== 1) {
       problems.push(`${article.anchor}: article component produced ${meta.length} metadata blocks, expected 1`);

@@ -54,9 +54,9 @@ function buildReport({scan, pages = [], findings = [], facts = [], factConflicts
 
   const pdf = createPdfWriter({
     maxPages: MAX_PAGES,
-    headerLeft: 'AEOGEO Search | Content Decay Report',
+    headerLeft: 'AEO GEO Search | Content Decay Report',
     headerRight: `${host} | ${created}`,
-    footerLeft: 'AEOGEO Search Content Decay - Rule-based readiness review',
+    footerLeft: 'AEO GEO Search Content Decay - Rule-based readiness review',
     capNote: ' (Capped at 10 pages)',
     documentTitle: 'Content Decay Report - ' + host
   });
@@ -193,7 +193,7 @@ function buildReport({scan, pages = [], findings = [], facts = [], factConflicts
   pdf.drawBullet('Findings are rule-based editorial signals. They are not a guarantee of search or AI visibility, traffic or revenue.');
   pdf.drawBullet('The discovered page count is a lower bound whenever the sitemap or unread pages could contain URLs the scan did not see.');
   pdf.drawParagraph(
-    'Prepared by AEOGEO Search. This copy is tied to the account and scan that purchased it and was generated on demand '
+    'Prepared by AEO GEO Search. This copy is tied to the account and scan that purchased it and was generated on demand '
     + 'for that signed-in owner.'
   );
 

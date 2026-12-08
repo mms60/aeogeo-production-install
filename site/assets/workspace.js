@@ -94,7 +94,7 @@ function auditRows(audits){
 async function renderDashboard(){
  const [data,cadence]=await Promise.all([api('dashboard'),api('cadence').catch(()=>({monitoring_cadence:'auto'}))]);
  const stats=data.stats||{};
- const hero='<div class="workspace-hero"><div><p class="eyebrow">Website workspace</p><h1>Your AEOGEO workspace</h1><p>Track saved audit health, outstanding Action Center items and completed improvements for each website.</p></div><a class="workspace-button" href="/geo-audit/run/">Run a new audit →</a></div>';
+ const hero='<div class="workspace-hero"><div><p class="eyebrow">Website workspace</p><h1>Your AEO GEO workspace</h1><p>Track saved audit health, outstanding Action Center items and completed improvements for each website.</p></div><a class="workspace-button" href="/geo-audit/run/">Run a new audit →</a></div>';
  const statGrid='<div class="workspace-stats">'+statCard(stats.websites||0,'Websites')+statCard(stats.openIssues||0,'Open action items')+statCard(stats.highPriority||0,'High priority')+statCard(stats.completedImprovements||0,'Completed improvements')+'</div>';
  const changed=(data.websites||[]).reduce((sum,w)=>{const c=w.changes||{};return sum+(c.status==='changed'?(Number(c.added)||0)+(Number(c.updated)||0)+(Number(c.removed)||0):0);},0);
  const next=(data.priorityQueue||[])[0];

@@ -141,7 +141,7 @@ async function checkDashboard(page, timeout) {
   await waitForWorkspace(page, timeout);
   await page.locator('#workspace-view h1').waitFor({ state: 'visible', timeout });
   const heading = clean(await page.locator('#workspace-view h1').innerText());
-  assert.match(heading, /Your AEOGEO workspace/i, 'dashboard heading is missing');
+  assert.match(heading, /Your AEO GEO workspace/i, 'dashboard heading is missing');
 
   const statLabels = (await page.locator('.workspace-stat span').allTextContents()).map(clean);
   for (const label of ['Websites', 'Open action items', 'High priority', 'Completed improvements']) {

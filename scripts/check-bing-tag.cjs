@@ -86,7 +86,7 @@ async function inspectProduction() {
   const response = await fetch(SITE_URL, {
     cache: 'no-store',
     redirect: 'follow',
-    headers: { 'user-agent': 'AEOGEO rollback verification check' }
+    headers: { 'user-agent': 'AEO GEO rollback verification check' }
   });
   if (!response.ok) throw new Error(`${SITE_URL}: HTTP ${response.status}`);
 
@@ -97,7 +97,7 @@ async function inspectProduction() {
   const xmlResponse = await fetch(xmlUrl, {
     cache: 'no-store',
     redirect: 'follow',
-    headers: { 'user-agent': 'AEOGEO rollback verification check' }
+    headers: { 'user-agent': 'AEO GEO rollback verification check' }
   });
   if (!xmlResponse.ok) throw new Error(`${xmlUrl}: HTTP ${xmlResponse.status}`);
   inspectXml(await xmlResponse.text(), String(xmlUrl));

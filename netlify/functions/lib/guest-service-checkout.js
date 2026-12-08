@@ -32,7 +32,7 @@ function createGuestServiceCheckout({stripe,env=process.env,now=()=>Date.now(),u
  const selected=name=>{if(!Object.hasOwn(SERVICES,name||''))throw fail(400,'Choose a service from the pricing page.');return SERVICES[name];};
  const priceFor=name=>{const s=selected(name),price=live()?s.price:env[s.test];if(!identifier(price,'price_'))throw fail(503,'This service price is not configured for the current payment mode.');return price;};
  const saleOpen=()=>env.GUEST_SERVICE_CHECKOUT_ENABLED==='true'&&(!live()||env.LIVE_PAYMENTS_ENABLED==='true');
- const secret=()=>crypto.createHmac('sha256',credential().key).update('AEOGEO guest-service cookie v1').digest();
+ const secret=()=>crypto.createHmac('sha256',credential().key).update('AEO GEO guest-service cookie v1').digest();
  const sign=text=>crypto.createHmac('sha256',secret()).update(text).digest('base64url');
  function pack(state){const p=Buffer.from(JSON.stringify(state)).toString('base64url');return p+'.'+sign(p);}
  function unpack(value){try{if(typeof value!=='string'||value.length>3800)return null;const [p,s,extra]=value.split('.');if(extra||!p||!s)return null;const a=Buffer.from(s,'base64url'),b=Buffer.from(sign(p),'base64url');if(a.length!==b.length||!crypto.timingSafeEqual(a,b))return null;const state=JSON.parse(Buffer.from(p,'base64url'));if(state.v!==1||state.mode!==credential().mode||state.exp<now()/1000||!UUID.test(state.guest)||!UUID.test(state.csrf)||!state.slots||typeof state.slots!=='object')return null;return state;}catch{return null;}}
@@ -41,7 +41,7 @@ function createGuestServiceCheckout({stripe,env=process.env,now=()=>Date.now(),u
  const group=name=>selected(name).monthly?'monthly':'knowledge-base';
  function slot(state,name){const key=group(name);if(!state.slots[key])state.slots[key]={attempt:uuid(),service:name,expires:Math.floor(now()/1000)+1800};return state.slots[key];}
  function reply(status,body,state){return {statusCode:status,headers:{'Content-Type':'application/json','Cache-Control':'no-store, private','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',...(state?{'Set-Cookie':COOKIE+'='+pack(state)+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=31536000'}:{})},body:JSON.stringify(body)};}
- function csrf(event,body,state){const headers=event.headers||{};if((headers.origin||headers.Origin)!==site()||!String(headers['content-type']||headers['Content-Type']||'').toLowerCase().startsWith('application/json'))throw fail(403,'Refresh this checkout page before continuing.');if(!state||typeof body.csrf!=='string'||body.csrf!==state.csrf)throw fail(403,'This checkout browser session has expired. Refresh the page. No AEOGEO account is required.');}
+ function csrf(event,body,state){const headers=event.headers||{};if((headers.origin||headers.Origin)!==site()||!String(headers['content-type']||headers['Content-Type']||'').toLowerCase().startsWith('application/json'))throw fail(403,'Refresh this checkout page before continuing.');if(!state||typeof body.csrf!=='string'||body.csrf!==state.csrf)throw fail(403,'This checkout browser session has expired. Refresh the page. No AEO GEO account is required.');}
  function meta(state,s,name){return {purchase_kind:KIND,service_id:name,guest_id:state.guest,attempt_id:s.attempt,site:'aeogeosearch.com'};}
  function metadata(object,expected){const m=object?.metadata||{};return Object.entries(expected).every(([k,v])=>m[k]===v);}
  async function price(name){const p=await stripe('prices/'+encoded(priceFor(name))),s=selected(name);if(p.id!==priceFor(name)||p.active!==true||p.livemode!==live()||p.type!==(s.monthly?'recurring':'one_time')||p.currency!=='usd'||p.unit_amount!==s.amount||p.billing_scheme!=='per_unit'||(s.monthly&&(p.recurring?.interval!=='month'||p.recurring?.interval_count!==1||p.recurring?.usage_type!=='licensed')))throw fail(503,'The service price requires review. No checkout was opened.');return p;}
@@ -49,7 +49,7 @@ function createGuestServiceCheckout({stripe,env=process.env,now=()=>Date.now(),u
  async function session(state,name,sessionId){
   if(!identifier(sessionId,'cs_'))throw fail(400,'The checkout reference is invalid.');
   const s=slot(state,name),c=await stripe('checkout/sessions/'+encoded(sessionId)),service=selected(name);
-  if(!metadata(c,meta(state,s,name))||c.livemode!==live()||c.mode!==(service.monthly?'subscription':'payment'))throw fail(403,'This payment reference does not belong to this checkout browser. Use the original browser or contact us with your Stripe receipt. No AEOGEO account is required.');
+  if(!metadata(c,meta(state,s,name))||c.livemode!==live()||c.mode!==(service.monthly?'subscription':'payment'))throw fail(403,'This payment reference does not belong to this checkout browser. Use the original browser or contact us with your Stripe receipt. No AEO GEO account is required.');
   if(c.currency!=='usd'||c.amount_total!==service.amount)throw fail(409,'The checkout amount requires review. Please contact us.');
   const lines=await stripe('checkout/sessions/'+encoded(sessionId)+'/line_items?limit=2');
   if(lines.has_more||lines.data?.length!==1||lines.data[0].quantity!==1||id(lines.data[0].price)!==priceFor(name))throw fail(409,'The checkout items require review. Please contact us.');
@@ -110,7 +110,7 @@ function createGuestServiceCheckout({stripe,env=process.env,now=()=>Date.now(),u
    if(event.httpMethod==='GET'&&env.GUEST_SERVICE_CHECKOUT_ENABLED!=='true'&&!env.STRIPE_SECRET_KEY&&!query.session_id&&!read(event))return reply(200,{checkoutOpen:false,paid:false,status:'closed',message:'Guest service checkout is being prepared. Please contact us for help. No payment has been taken.'});
    credential();site();let state=read(event);
    if(event.httpMethod==='GET'){
-    if(query.session_id&&!state)throw fail(403,'Use the browser where you opened Stripe Checkout, or contact us with your Stripe receipt. No AEOGEO account is required.');
+    if(query.session_id&&!state)throw fail(403,'Use the browser where you opened Stripe Checkout, or contact us with your Stripe receipt. No AEO GEO account is required.');
     state=state||fresh();slot(state,name);let result;
     if(query.session_id){const c=await session(state,name,query.session_id);slot(state,name).session=c.id;slot(state,name).service=name;result=await paid(c,state,name);}
     else{const prior=await existing(state,name);if(prior)result={...prior.result,existingService:prior.service,canSwitchPlan:selected(name).monthly&&prior.service!==name&&switchable(prior.c),sessionId:prior.c.id,checkoutUrl:prior.c.status==='open'?destination(prior.c.url,'checkout.stripe.com'):null};}

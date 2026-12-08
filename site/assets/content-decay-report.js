@@ -431,7 +431,7 @@
     const findings = Array.isArray(data.findings) ? data.findings : [];
     const host = scan.hostname || 'the scanned site';
 
-    document.title = 'Content Decay report · ' + host + ' | AEOGEO Search';
+    document.title = 'Content Decay report · ' + host + ' | AEO GEO Search';
     title.textContent = 'Content Decay report: ' + host;
 
     const completed = dateText(scan.completedAt);

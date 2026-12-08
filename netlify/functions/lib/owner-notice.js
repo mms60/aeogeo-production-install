@@ -35,7 +35,7 @@ async function lookupCustomerEmail(userId, env = process.env, fetchImpl = fetch)
 async function postOwnerNotice({lastName, message, fetchImpl = fetch}) {
   const fields = {
     'form-name': 'contact',
-    firstName: 'AEOGEOSearch',
+    firstName: 'AEO GEO Search',
     lastName: cleanLine(lastName || 'Owner notice'),
     email: OWNER_EMAIL,
     phone: '',

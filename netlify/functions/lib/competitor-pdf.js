@@ -49,12 +49,12 @@ function wrapText(text, maxChars) {
 // assembly in one place.
 function createPdfWriter({
   maxPages = MAX_PAGES,
-  headerLeft = 'AEOGEO Search',
+  headerLeft = 'AEO GEO Search',
   headerRight = '',
-  footerLeft = 'AEOGEO Search',
+  footerLeft = 'AEO GEO Search',
   capNote = ' (Capped at the page limit)',
   documentTitle = 'Report',
-  creator = 'AEOGEO Search'
+  creator = 'AEO GEO Search'
 } = {}) {
   const pages = [];
   let ops = [];
@@ -245,9 +245,9 @@ function buildCompetitorPdf(report, meta = {}) {
 
   const pdf = createPdfWriter({
     maxPages: MAX_PAGES,
-    headerLeft: 'AEOGEO Search | Competitive Intelligence Report',
+    headerLeft: 'AEO GEO Search | Competitive Intelligence Report',
     headerRight: `${domain} | ${created}`,
-    footerLeft: 'AEOGEO Search Competitive Intelligence - Directional public-web signals',
+    footerLeft: 'AEO GEO Search Competitive Intelligence - Directional public-web signals',
     capNote: ' (Capped at 25 pages per package specification)',
     documentTitle: 'Competitive Intelligence Report - ' + domain
   });

@@ -1,4 +1,4 @@
-/* AEOGEOSearch URL/content-needs checker. No content orders or payments are created by this page. */
+/* AEO GEO Search URL/content-needs checker. No content orders or payments are created by this page. */
 (function(global){'use strict';global.AEOGEOContentChecker={mount:function(root){let disposed=false;const lifetime=new AbortController(),listeners=[];const A=window.AEOGEOContentNeeds,$=id=>root.querySelector('#'+id);let mode='url',runId=0,aborter=null,last=null,source=null;const $status=$('cc-status'),tabs=[...root.querySelectorAll('[data-cc-tab]')];
 function on(target,type,handler,options){target.addEventListener(type,handler,options);listeners.push(()=>target.removeEventListener(type,handler,options));}
 function announce(s,error=false){$status.textContent=s;$status.setAttribute('role',error?'alert':'status');$status.classList.toggle('cc-error',error);}

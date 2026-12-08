@@ -1,4 +1,4 @@
-# AEOGEO Competitor Intelligence routes
+# AEO GEO Competitor Intelligence routes
 /competitor-intelligence/index.html /competitor-intelligence 301!
 /competitor-intelligence /competitor-intelligence/index.html 200
 /competitor-intelligence/ /competitor-intelligence/index.html 200
@@ -6,7 +6,7 @@
 /ai-content-humanizer /ai-content-humanizer.html 200
 /ai-human-evaluator /ai-human-evaluator/ 301
 /ai-human-evaluator/ /ai-human-evaluator/index.html 200
-# AEOGEO visibility-tool URL migration
+# AEO GEO visibility-tool URL migration
 /competitor-tool https://aeogeosearch.com/visibility-tool 301!
 /competitor-tool/ https://aeogeosearch.com/visibility-tool 301!
 /competitor-tool.html https://aeogeosearch.com/visibility-tool 301!
@@ -156,7 +156,7 @@
 /resources/local-search-ai-visibility /resources/local-search-ai-visibility/ 301
 /resources/local-search-ai-visibility/ /resources/local-search-ai-visibility/index.html 200
 # END individual-resource-articles-v1
-# AEOGEOSearch free content checker. One canonical page; no SPA catch-all.
+# AEO GEO Search free content checker. One canonical page; no SPA catch-all.
 /tools/content-checker       /tools/geo-content-checker/             301!
 /tools/content-checker/      /tools/geo-content-checker/             301!
 /tools/geo-content-checker/  /tools/geo-content-checker/index.html   200

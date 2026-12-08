@@ -99,7 +99,7 @@ async function ensurePrice(stripe,row,slug){const s=SERVICES[slug],cfg=row.confi
 async function ensurePortal(stripe,row){let c;
  if(row.configuration.portal_id)c=await stripe('billing_portal/configurations/'+row.configuration.portal_id);
  else c=(await listAll(stripe,'billing_portal/configurations',{active:'true'})).find(p=>own(p,row));
- if(!c)c=await stripe('billing_portal/configurations',{method:'POST',idempotency:idem(row,'portal'),data:{default_return_url:RETURN,'business_profile[headline]':'AEOGEO TEST monthly service billing','business_profile[privacy_policy_url]':SITE+'/privacy-policy','business_profile[terms_of_service_url]':SITE+'/terms-of-service','features[invoice_history][enabled]':true,'features[payment_method_update][enabled]':true,'features[subscription_cancel][enabled]':true,'features[subscription_cancel][mode]':'at_period_end','features[subscription_cancel][proration_behavior]':'none','features[subscription_update][enabled]':false,...metadata(row)}});
+ if(!c)c=await stripe('billing_portal/configurations',{method:'POST',idempotency:idem(row,'portal'),data:{default_return_url:RETURN,'business_profile[headline]':'AEO GEO TEST monthly service billing','business_profile[privacy_policy_url]':SITE+'/privacy-policy','business_profile[terms_of_service_url]':SITE+'/terms-of-service','features[invoice_history][enabled]':true,'features[payment_method_update][enabled]':true,'features[subscription_cancel][enabled]':true,'features[subscription_cancel][mode]':'at_period_end','features[subscription_cancel][proration_behavior]':'none','features[subscription_update][enabled]':false,...metadata(row)}});
  if(!/^bpc_[A-Za-z0-9_]+$/.test(c.id||'')||!own(c,row))fail('SETUP_RESPONSE');try{validatePortalConfiguration(c,false);}catch{fail('SETUP_PORTAL_POLICY');}return c.id;
 }
 function webhookOK(e,row){return e?.livemode===false&&/^we_[A-Za-z0-9_]+$/.test(e.id||'')&&e.url===HOOK&&e.api_version===VERSION&&e.status==='enabled'&&Array.isArray(e.enabled_events)&&e.enabled_events.length===EVENTS.length&&EVENTS.every(t=>e.enabled_events.includes(t))&&own(e,row);}
@@ -112,7 +112,7 @@ async function ensureWebhook(stripe,row,env,store,lock,now){
  if(!attempt){row.configuration.webhook_attempt={started:Math.floor(now()/1000)};row=await store.action('save',row.user_id,lock,row.configuration);}
  if(existing.length&&(!webhookOK(existing[0],row)||existing[0].created<row.configuration.webhook_attempt.started-5))fail('SETUP_WEBHOOK_RECOVERY');
  const events=Object.fromEntries(EVENTS.map((t,i)=>['enabled_events['+i+']',t]));
- const hook=await stripe('webhook_endpoints',{method:'POST',idempotency:idem(row,'webhook'),data:{url:HOOK,api_version:VERSION,description:'Owner-only AEOGEO monthly service TEST events',...events,...metadata(row)}});
+ const hook=await stripe('webhook_endpoints',{method:'POST',idempotency:idem(row,'webhook'),data:{url:HOOK,api_version:VERSION,description:'Owner-only AEO GEO monthly service TEST events',...events,...metadata(row)}});
  if(!webhookOK(hook,row))fail('SETUP_RESPONSE');if(existing[0]&&existing[0].id!==hook.id)fail('SETUP_WEBHOOK_RECOVERY');
  row.configuration.webhook_id=hook.id;row.configuration.encrypted_secret=encryptSecret(hook.secret,env,row);delete row.configuration.webhook_attempt;
  return row;

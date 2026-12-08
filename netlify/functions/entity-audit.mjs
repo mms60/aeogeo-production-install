@@ -87,7 +87,7 @@ export default async request => {
     return json(405, { error: "Use POST to run an entity check." });
   }
   if (!sameOrigin(headers)) {
-    return json(403, { error: "This endpoint only accepts requests from the AEOGEO Search site." });
+    return json(403, { error: "This endpoint only accepts requests from the AEO GEO Search site." });
   }
   const limit = await consumeSharedLimit(headers);
   if (limit === false) {
@@ -106,7 +106,7 @@ export default async request => {
     const target = await assertPublicHttpUrl(rawUrl);
     const response = await safeFetch(target.href, {
       timeout: 12000,
-      userAgent: "AEOGEO-Entity-Audit/1.0 (+https://aeogeosearch.com)"
+      userAgent: "AEO GEO-Entity-Audit/1.0 (+https://aeogeosearch.com)"
     });
 
     const contentType = response.headers.get("content-type") || "";

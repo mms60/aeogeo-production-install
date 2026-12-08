@@ -41,5 +41,5 @@
 /* Humanizer standalone navigation v1 */
 (()=>{addEventListener('click',e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=e.target.closest?.('a[href]');if(!a)return;const u=new URL(a.href,location.href);if(u.origin===location.origin&&u.pathname.replace(/\/$/,'')==='/ai-content-humanizer'){e.preventDefault();e.stopImmediatePropagation();location.assign(u.href);}},true);})();
 
-/* AEOGEO standalone tool nav v1 */
+/* AEO GEO standalone tool nav v1 */
 (()=>{window.addEventListener("click",e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=e.target.closest?.("a[href]");if(!a)return;let u;try{u=new URL(a.href,location.href);}catch{return;}if(u.origin!==location.origin)return;const p=u.pathname.replace(/\/+$/,"");if(p==="/geo-audit"||p==="/competitor-intelligence"||p==="/ai-content-humanizer"){e.preventDefault();e.stopImmediatePropagation();location.assign(u.href);}},true);})();

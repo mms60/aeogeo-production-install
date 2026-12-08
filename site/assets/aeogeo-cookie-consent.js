@@ -1,4 +1,4 @@
-/* AEOGEO cookie preferences. Essential site features do not depend on this choice. */
+/* AEO GEO cookie preferences. Essential site features do not depend on this choice. */
 (()=>{
  'use strict';
  if(window.AEOGEOCookieConsent)return;

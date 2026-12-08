@@ -1,4 +1,4 @@
-/* AEOGEOSearch content-needs checklist. Local English-language editorial heuristics, not citation prediction. */
+/* AEO GEO Search content-needs checklist. Local English-language editorial heuristics, not citation prediction. */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.AEOGEOContentNeeds=factory();})(typeof self!=='undefined'?self:this,function(){'use strict';
 const MAX_CHARS=160000,MIN_WORDS=100;
 const words=s=>(String(s).match(/[A-Za-z0-9]+(?:['’\-][A-Za-z0-9]+)*/g)||[]).length;

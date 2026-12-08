@@ -271,7 +271,7 @@
         `</div>` +
         `<button class="solidbtn" type="submit" id="ciAuthSubmitBtn">${authMode === 'login' ? 'Log in' : 'Create account'} <span>→</span></button>` +
       `</form>` +
-      `<p class="auth-note">${authMode === 'signup' ? 'New accounts receive a confirmation email. Check both your inbox and spam folder to confirm your email before checkout.' : 'Use your existing AEOGEO Search email and password.'}</p>` +
+      `<p class="auth-note">${authMode === 'signup' ? 'New accounts receive a confirmation email. Check both your inbox and spam folder to confirm your email before checkout.' : 'Use your existing AEO GEO Search email and password.'}</p>` +
       `<p class="modal-foot">` +
         `${authMode === 'login' ? `New here? <a id="ciSwitchAuthMode">Create an account</a> · <a href="/login/?mode=reset&next=%2Fcompetitor-intelligence%2F%23workspace">Forgot password?</a>` : `Already have an account? <a id="ciSwitchAuthMode">Log in</a>`}` +
       `</p>` +
@@ -373,7 +373,7 @@
       `<p><strong style="color:#fff;font-size:18px">${esc(selectedPlan.price)}</strong><br>${esc(selectedPlan.summary)}</p>` +
       `<label class="label" for="ciCheckoutUrl">Your website URL (optional now, required when running report)</label>` +
       `<input id="ciCheckoutUrl" type="url" placeholder="https://yourwebsite.com" value="${esc(pendingUrl)}">` +
-      `<label class="ci-check"><input type="checkbox" id="ciTermsCheck"> <span>I agree to the AEOGEO Search <a href="/terms-of-service" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>` +
+      `<label class="ci-check"><input type="checkbox" id="ciTermsCheck"> <span>I agree to the AEO GEO Search <a href="/terms-of-service" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>` +
       `<button class="solidbtn" type="button" id="ciStartStripeBtn">Continue to Secure Checkout <span>→</span></button>` +
       `<p class="auth-note">Signed in as <b>${esc(currentUser?.email || '')}</b>. ${selectedPlan.key === 'monthly' ? 'Subscriptions renew monthly and can be canceled any time at period end from your workspace.' : 'One-time payment for 1 full report (capped at 25 pages).'}</p>` +
       `<div class="notice" id="checkoutNotice" role="status" aria-live="polite"></div>`;

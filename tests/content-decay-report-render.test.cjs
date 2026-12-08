@@ -202,7 +202,7 @@ test('the report page renders fixture findings, severity order, evidence and pag
   assert.equal(calls[0].options.token, 'session-token');
 
   // Header, score and status.
-  assert.equal(document.title, 'Content Decay report · example.com | AEOGEO Search');
+  assert.equal(document.title, 'Content Decay report · example.com | AEO GEO Search');
   assert.equal(
     document.getElementById('cd-report-title').textContent,
     'Content Decay report: example.com');

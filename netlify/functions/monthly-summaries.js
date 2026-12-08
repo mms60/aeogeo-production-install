@@ -49,7 +49,7 @@ function isTestDeployment(env = process.env) {
 
 function noticeMessage({website, email, range, scans, summary}) {
   return [
-    'AEOGEO Monthly Monitoring Summary',
+    'AEO GEO Monthly Monitoring Summary',
     '',
     'Website: ' + clean(website.url),
     'Customer account email: ' + clean(email),

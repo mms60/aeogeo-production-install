@@ -105,7 +105,7 @@ function createCompetitorIntelligence({
   }
 
   function signTicket(reportId, userId, expSec) {
-    const key = crypto.createHmac('sha256', credential().key).update('AEOGEO competitor pdf ticket v1').digest();
+    const key = crypto.createHmac('sha256', credential().key).update('AEO GEO competitor pdf ticket v1').digest();
     const payload = `${reportId}.${userId}.${expSec}`;
     const mac = crypto.createHmac('sha256', key).update(payload).digest('base64url');
     return `${expSec}.${mac}`;
