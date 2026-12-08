@@ -3319,3 +3319,26 @@ html body #home#home .ed-suite-price--paid {
   color: #fcd34d !important;
   -webkit-text-fill-color: #fcd34d;
 }
+
+/* The ReviewMint card carries a product eyebrow where the other suite cards
+   carry a price, and its description opens with an eyebrow and a subhead.
+   Both eyebrows take the shared eyebrow treatment (green, 12px, uppercase)
+   from typography-consistency.css; only their spacing inside the card is
+   local, because the shared rule ships a 12px bottom margin. */
+html body #home#home .ed-suite-card .ed-suite-eyebrow {
+  margin: 0 !important;
+}
+
+html body #home#home .ed-suite-card .ed-card-eyebrow {
+  margin: 0.85rem 0 0 !important;
+}
+
+html body #home#home .ed-suite-card .ed-card-subhead {
+  margin-top: 0.4rem;
+  font-family: var(--ed-display);
+  font-size: 0.95rem !important;
+  font-weight: 700;
+  line-height: 1.35 !important;
+  color: var(--ed-ink) !important;
+  -webkit-text-fill-color: currentColor;
+}
