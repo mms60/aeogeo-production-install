@@ -164,6 +164,18 @@ html body header .website-resource-links a{
   }
 }
 
+/* Between 1024px and 1119px the bar is too narrow for the four menus, five
+   links and three header actions at desktop padding: the actions ran past the
+   right edge and the contact icon was cut off at 1024px. Tighten the item
+   padding in that range only. From 1120px the 8px padding has room again. */
+@media (min-width: 1024px) and (max-width: 1119px) {
+  .website-main-navigation > a,
+  .website-resources-toggle {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+}
+
 /* The Services labels and the DIY Tools product names are longer than the
    shared 224px panel. Give those two panels the width their labels need so
    each entry reads on a single line. */
