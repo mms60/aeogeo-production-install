@@ -3512,3 +3512,25 @@ html body #home#home .ed-hero-side .ed-hero-actions {
     line-height: 1.75 !important;
   }
 }
+
+/* AEOM stage cards: keep the four columns on one horizontal rhythm. The short
+   summary paragraph takes a fixed three-line measure so the long paragraph
+   starts on the same baseline in every card, and the benefit line is pushed to
+   the card foot so its rule and text line up across all four. Both need the
+   layer and the extra ID because typography-consistency.css pins these
+   paragraphs with !important inside @layer theme. */
+@layer theme {
+  #home#home#home #process .ed-aeom-step .ed-aeom-link > p:first-of-type {
+    min-height: calc(3 * 1.8em);
+  }
+
+  #home#home#home #process .ed-aeom-step .ed-aeom-benefit {
+    margin-top: auto !important;
+  }
+}
+
+@media (max-width: 1023px) {
+  #home#home#home #process .ed-aeom-step .ed-aeom-link > p:first-of-type {
+    min-height: 0;
+  }
+}
