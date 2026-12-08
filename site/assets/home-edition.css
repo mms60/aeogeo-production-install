@@ -76,6 +76,24 @@
   background: var(--ed-navy-900);
 }
 
+/* The FAQ sits on a photo of lit data streams, with a dark layer over it so
+   the questions and answers keep their contrast. */
+#home #faq {
+  background-color: var(--ed-navy-900);
+  background-image: linear-gradient(180deg, rgb(5 13 33 / 0.5) 0, rgb(5 13 33 / 0.85) 380px, rgb(5 13 33 / 1) 620px), url("/images/faq-digital-road.jpeg");
+  background-position: center top, center top;
+  background-size: 100% auto, 100% auto;
+  background-repeat: no-repeat, no-repeat;
+}
+
+/* Phones take the 900px copy (about 50 KB) instead of the 636 KB original,
+   with the same fade scaled to the shorter band. */
+@media (max-width: 767px) {
+  #home #faq {
+    background-image: linear-gradient(180deg, rgb(5 13 33 / 0.42) 0, rgb(5 13 33 / 0.8) 50vw, rgb(5 13 33 / 1) 74vw), url("/images/faq-digital-road-small.jpeg");
+  }
+}
+
 #home #diagnostic-hub, #home #process, #home #audit {
   background: var(--ed-navy-800);
 }
