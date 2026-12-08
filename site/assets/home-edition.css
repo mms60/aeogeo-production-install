@@ -3382,3 +3382,10 @@ html body #home#home .ed-suite-card .ed-card-subhead {
 html body #home#home .ed-hero-side .ed-hero-actions {
   gap: 0.75rem !important;
 }
+
+/* The audit heading is a long question; hold it to a two-line measure on
+   desktop so it reads as two lines instead of one unbroken run. */
+#home #audit #ed-audit-title {
+  max-width: 40rem;
+  text-wrap: balance;
+}
