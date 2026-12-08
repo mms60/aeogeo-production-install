@@ -13,6 +13,13 @@
 /* Hero preview pillars: each tile is a square, and the four sit in one row with
    their tops level. The label and score hold the top of the tile, the score bar
    holds the foot, so every tile reads the same whatever the label length. */
+/* Checkmarks read green against the sitewide white text rule. */
+html body .hero-foot span::before,
+html body .feature-list li::before{
+  color:var(--green)!important;
+  -webkit-text-fill-color:var(--green)!important;
+}
+
 /* Who it's for: the industry list under the audit hero. */
 .industry-list{display:flex;flex-wrap:wrap;gap:10px;padding:0;margin:0 0 18px;list-style:none}
 .industry-list li{padding:10px 16px;border:1px solid var(--line);border-radius:999px;background:#4f7df90d;color:#d7e4f7;font-size:14px;line-height:1.4}
