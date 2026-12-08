@@ -2981,10 +2981,13 @@ html body #home#home .ed-audit > div:last-child .ed-form-facts li {
 }
 
 /* The hero CTAs sit under the live-answer card now, so they follow the card's
-   width instead of the copy column's. */
+   width instead of the copy column's. Both fit on one line in that width with
+   a slimmer pill, which is why the padding and gap are trimmed here. */
 #home .ed-hero-side .ed-hero-actions {
   margin-top: 1.5rem;
 }
+
+
 
 /* The two audit path cards omit .ed-card, so they were the only homepage cards
    with square corners. Give them the same 20px card radius as every other card. */
@@ -3370,4 +3373,12 @@ html body #home#home .ed-suite-card .ed-card-subhead {
   line-height: 1.35 !important;
   color: var(--ed-ink) !important;
   -webkit-text-fill-color: currentColor;
+}
+
+/* The hero CTAs live in the rail under the live-answer card, where both buttons
+   have to share one line. Their slimmer pill is set on the two anchors in
+   index.html, because the site-wide .btn-primary padding in
+   typography-consistency.css is !important and wins over any stylesheet rule. */
+html body #home#home .ed-hero-side .ed-hero-actions {
+  gap: 0.75rem !important;
 }
