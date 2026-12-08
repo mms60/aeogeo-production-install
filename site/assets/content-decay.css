@@ -864,3 +864,33 @@ body {
   .cd-cta-lg { width: 100%; padding: 15px 20px; font-size: 14px; }
   .cd-cards { grid-template-columns: 1fr; }
 }
+
+/* Closing band: the one highlighted section on the page, carrying the free-scan
+   action and the paid report directly above the FAQ. */
+.cd-closing {
+  margin: 0 0 26px;
+  padding: clamp(28px, 4vw, 44px) clamp(22px, 3.4vw, 36px);
+  border: 1px solid rgba(103, 160, 255, .55);
+  border-radius: 20px;
+  background:
+    radial-gradient(560px 260px at 12% -20%, rgba(79, 139, 255, .38), transparent 70%),
+    linear-gradient(145deg, #122748, #0a1730);
+  box-shadow: 0 22px 60px rgba(4, 12, 32, .55);
+  text-align: center;
+}
+
+.cd-closing .cd-kicker { margin: 0 0 12px; }
+.cd-closing h2 { margin: 0 0 12px; }
+.cd-closing p { margin: 0 auto; max-width: 620px; }
+
+.cd-closing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  margin: 22px 0 0;
+}
+
+@media (max-width: 560px) {
+  .cd-closing-actions .cd-cta { width: 100%; }
+}
