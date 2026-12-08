@@ -143,46 +143,6 @@
   font-weight: 700;
 }
 
-.ea-do-grid {
-  gap: 18px;
-}
-.ea-do-card {
-  display: flex;
-  gap: 16px;
-  min-width: 0;
-  padding: 24px;
-  border: 1px solid #2c4267;
-  border-radius: 18px;
-  background: linear-gradient(145deg, #101f3a, #0a1830);
-}
-.ea-do-num {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 34px;
-  height: 34px;
-  border: 1px solid rgba(79, 125, 249, .42);
-  border-radius: 10px;
-  background: rgba(79, 125, 249, .12);
-  color: #bcd2ff;
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 12px;
-  font-weight: 700;
-}
-.ea-do-card h3 {
-  margin: 0 0 7px;
-  color: #fff;
-  font-family: var(--font-display, Sora), Inter, sans-serif;
-  font-size: 17px;
-  line-height: 1.35;
-}
-.ea-do-card p {
-  margin: 0;
-  color: #c7d6ed;
-  font-size: 14px;
-  line-height: 1.7;
-}
-
 /* Tool shell -------------------------------------------------------------- */
 .ea-tool {
   margin-top: 28px;
