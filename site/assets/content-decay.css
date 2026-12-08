@@ -717,8 +717,7 @@ body {
   background: linear-gradient(145deg, var(--cd-panel-2), var(--cd-panel));
 }
 
-.cd-section h2,
-.cd-final h2 {
+.cd-section h2 {
   margin: 0 0 16px;
   font-family: var(--font-display, Sora), Inter, sans-serif;
   font-size: clamp(22px, 2.9vw, 30px);
@@ -727,8 +726,7 @@ body {
   color: #fff;
 }
 
-.cd-subhead,
-.cd-final-subhead {
+.cd-subhead {
   margin: 26px 0 10px;
   font-family: var(--font-display, Sora), Inter, sans-serif;
   font-size: clamp(18px, 2.2vw, 22px);
@@ -737,23 +735,20 @@ body {
   color: #fff;
 }
 
-.cd-section p,
-.cd-final p {
+.cd-section p {
   margin: 0 0 14px;
   font-size: 16px;
   line-height: 1.75;
   color: #d4e0f4;
 }
 
-.cd-section .cd-strong,
-.cd-final .cd-strong {
+.cd-section .cd-strong {
   font-weight: 600;
   color: #fff;
 }
 
 .cd-section ul,
-.cd-section ol,
-.cd-final ul {
+.cd-section ol {
   margin: 0 0 16px;
   padding-left: 22px;
   /* site.css resets every list to no marker; these passages read as lists, so
@@ -766,19 +761,8 @@ body {
 }
 
 .cd-section li::marker,
-.cd-final li::marker,
 .cd-panel li::marker {
   color: #8fb0e8;
-}
-
-.cd-list {
-  margin: 0 0 16px;
-  padding-left: 22px;
-  list-style: disc;
-}
-
-.cd-list li {
-  margin: 8px 0;
 }
 
 .cd-section li {
@@ -831,30 +815,6 @@ body {
   display: grid;
   gap: 12px;
   margin: 0 0 18px;
-}
-
-.cd-final {
-  margin: 0 0 26px;
-  padding: clamp(26px, 4vw, 42px);
-  border: 1px solid rgba(79, 139, 255, .55);
-  border-radius: 22px;
-  background: linear-gradient(150deg, #173a74, #0d1d3a 62%);
-  box-shadow: 0 24px 60px rgba(18, 40, 90, .45);
-}
-
-.cd-final .cd-closing-note {
-  margin: 24px 0;
-  font-size: 1.0625rem !important;
-  line-height: 1.7 !important;
-}
-
-.cd-final p.cd-closing {
-  margin: 22px 0 0;
-  font-family: var(--font-display, Sora), Inter, sans-serif;
-  font-size: clamp(22px, 3vw, 30px) !important;
-  font-weight: 800;
-  line-height: 1.3 !important;
-  color: #fff;
 }
 
 .cd-faq {
