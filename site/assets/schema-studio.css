@@ -41,7 +41,7 @@
 }
 .ss-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:18px 20px;border-bottom:1px solid rgba(44,66,103,.7)}
 .ss-card-title{display:flex;align-items:center;gap:11px;min-width:0}
-.ss-card-title h2,.ss-card-title h3{margin:0;font-family:var(--font-display,Sora),Inter,sans-serif;font-size:20px;line-height:1.3;font-weight:700;color:#fff}
+.ss-card-title h2,.ss-card-title h3{margin:0;font-family:var(--font-display,Sora),Inter,sans-serif;font-size:var(--type-card-title);line-height:1.3;font-weight:700;color:#fff}
 .ss-card-sub{margin:3px 0 0;color:#9db4d6;font-size:14px;line-height:1.5}
 .ss-icon{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;border:1px solid #35507c;background:#12233d;color:#9fc4ff}
 .ss-icon svg{width:18px;height:18px}
@@ -255,7 +255,7 @@
   .ss-tab{font-size:12px;padding:9px 6px}
   .ss-conn-grid{grid-template-columns:minmax(0,1fr)}
   .ss-schema-actions{grid-template-columns:minmax(0,1fr)}
-  .ss-card-title h2,.ss-card-title h3{font-size:16px}
+  .ss-card-title h2,.ss-card-title h3{font-size:var(--type-card-title)}
   .ss-steps li::before{width:30px;height:30px;font-size:14px}
   .ss-step-label{font-size:14px}
 }
@@ -292,7 +292,7 @@
 #business-graph .ss-card-title h2,
 #business-graph .ss-card-title h3{
   font-family:var(--font-display,Sora),Inter,sans-serif!important;
-  font-size:20px!important;line-height:1.3!important;font-weight:700!important;letter-spacing:normal!important;margin:0!important;color:#fff!important;
+  font-size:var(--type-card-title)!important;line-height:1.3!important;font-weight:700!important;letter-spacing:normal!important;margin:0!important;color:#fff!important;
 }
 #business-graph .ss-card-sub{font-size:14px!important;line-height:1.5!important;letter-spacing:normal!important;margin:3px 0 0!important;color:#9db4d6!important;font-weight:400!important;text-transform:none!important}
 #business-graph .ss-ov-label{font-size:14px!important;line-height:1.4!important;margin:0!important;letter-spacing:normal!important;text-transform:none!important;color:#e6efff!important;font-weight:700!important}
@@ -327,7 +327,7 @@
  * steps instead of inheriting body and heading sizes.
  */
 html body main section#business-graph#business-graph .ss-card-title h2,
-html body main section#business-graph#business-graph .ss-card-title h3{font-family:var(--font-display,Sora),Inter,sans-serif!important;font-size:20px!important;line-height:1.3!important;font-weight:700!important;letter-spacing:normal!important;color:#fff!important;margin:0!important}
+html body main section#business-graph#business-graph .ss-card-title h3{font-family:var(--font-display,Sora),Inter,sans-serif!important;font-size:var(--type-card-title)!important;line-height:1.3!important;font-weight:700!important;letter-spacing:normal!important;color:#fff!important;margin:0!important}
 html body main section#business-graph#business-graph .ss-card-sub{font-size:14px!important;line-height:1.5!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important;color:#9db4d6!important;margin:3px 0 0!important}
 html body main section#business-graph#business-graph .ss-ov-label{font-size:14px!important;line-height:1.4!important;font-weight:700!important;letter-spacing:normal!important;text-transform:none!important;color:#e6efff!important;margin:0!important}
 html body main section#business-graph#business-graph .ss-ov-name{font-family:var(--font-display,Sora),Inter,sans-serif!important;font-size:20px!important;line-height:1.25!important;font-weight:700!important;letter-spacing:normal!important;color:#fff!important;margin:3px 0 0!important}

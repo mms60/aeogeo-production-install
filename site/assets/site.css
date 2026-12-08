@@ -93,9 +93,9 @@ main .h-\[46vh\].min-h-\[320px\] > .absolute.inset-x-0.bottom-0 > div > p{
 [data-aeogeo-learn] .mt-7>span{min-width:0;max-width:100%;flex-wrap:wrap;justify-content:center}
 @media(max-width:639px){
  [data-aeogeo-learn] h1{font-size:clamp(1.75rem,8.5vw,2.25rem);line-height:1.18;text-wrap:balance}
- [data-aeogeo-learn] a.glass h3{font-size:1rem;line-height:1.5}
+ [data-aeogeo-learn] a.glass h3{font-size:var(--type-card-title);line-height:1.5}
 }
-[data-aeogeo-learn] a.glass h3,[data-aeogeo-learn] article.glass h3{font-size:1rem!important;line-height:1.5!important}
+[data-aeogeo-learn] a.glass h3,[data-aeogeo-learn] article.glass h3{font-size:var(--type-card-title);line-height:1.5!important}
 /* Resources Hub article cards: same 16px card title and description spacing as the Knowledge Library. */
 article[data-aeogeo-article-preview] h2,
 article[data-aeogeo-article-preview] h2 *{font-size:1rem!important;line-height:1.5!important}

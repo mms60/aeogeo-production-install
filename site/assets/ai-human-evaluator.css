@@ -74,7 +74,7 @@
   margin-bottom: 20px;
 }
 
-.ahe-card-head h3 { margin: 0 0 3px; font-size: 1.25rem; }
+.ahe-card-head h3 { margin: 0 0 3px; font-size:var(--type-card-title); }
 .ahe-card-sub { color: var(--muted, #aabbdc); font-size: .875rem; }
 
 .ahe-reset {
@@ -249,7 +249,7 @@
 
 .ahe-chart-block { margin-top: 20px; }
 .ahe-chart-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px; }
-.ahe-chart-head h3 { margin: 0; font-size: 1rem; }
+.ahe-chart-head h3 { margin: 0; font-size:var(--type-card-title); }
 .ahe-chart-sub { margin-top: 3px; color: #91a6c9; font-size: .75rem; }
 
 .ahe-legend { display: flex; flex-wrap: wrap; gap: 12px; color: #a9bddd; font-size: .75rem; }
@@ -269,7 +269,7 @@
 
 .ahe-breakdown { margin-top: 20px; border-top: 1px solid #6ea8ff1f; padding-top: 16px; }
 .ahe-breakdown-title { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.ahe-breakdown-title h3 { margin: 0; font-size: 1rem; }
+.ahe-breakdown-title h3 { margin: 0; font-size:var(--type-card-title); }
 .ahe-breakdown-title span { color: #8fa4c8; font-size: .68rem; }
 
 .ahe-table { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: .875rem; }
@@ -331,7 +331,7 @@
 .ahe-explainer > p { max-width: 760px; color: #aabbdc; }
 .ahe-explain-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
 .ahe-explain { border: 1px solid #6ea8ff24; border-radius: 13px; background: #0b1830; padding: 17px; }
-.ahe-explain h3 { margin: 0 0 6px; font-size: 1rem; }
+.ahe-explain h3 { margin: 0 0 6px; font-size:var(--type-card-title); }
 .ahe-explain p { margin: 0; color: #aabbdc; font-size: .875rem; }
 
 .ahe-math {
@@ -341,7 +341,7 @@
   background: #4f7df90a;
   padding: 16px 18px;
 }
-.ahe-math h3 { margin: 0 0 6px; font-size: 1rem; }
+.ahe-math h3 { margin: 0 0 6px; font-size:var(--type-card-title); }
 .ahe-math p { margin: 0; color: #aabbdc; font-size: .875rem; }
 
 .ahe-related { margin: 38px 0 0; }
@@ -357,7 +357,7 @@
   text-decoration: none;
 }
 .ahe-related-card:hover { border-color: #6ea8ff66; text-decoration: none; }
-.ahe-related-card h3 { margin: 0 0 6px; color: #fff; font-size: 1rem; }
+.ahe-related-card h3 { margin: 0 0 6px; color: #fff; font-size:var(--type-card-title); }
 .ahe-related-card p { margin: 0 0 8px; font-size: .875rem; }
 .ahe-related-card span { color: var(--light, #93bfff); font-size: .75rem; }
 

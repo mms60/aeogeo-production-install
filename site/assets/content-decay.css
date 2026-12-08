@@ -798,7 +798,7 @@ body {
 .cd-step h3 {
   margin: 0 0 8px;
   font-family: var(--font-display, Sora), Inter, sans-serif;
-  font-size: 17px;
+  font-size:var(--type-card-title);
   font-weight: 700;
   line-height: 1.35;
   color: #fff;
