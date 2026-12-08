@@ -36,7 +36,7 @@
 
 .ahe-hero { max-width: 790px; padding: 8px 0 30px; }
 .ahe-hero h1 { margin: 10px 0 14px; }
-.ahe-hero .ahe-lead { max-width: 680px; color: var(--muted, #aabbdc); font-size: 1.125rem; }
+.ahe-hero .ahe-lead { max-width: 680px; color: var(--muted, #aabbdc); font-size: var(--type-body-size); line-height: 1.85; }
 
 .ahe-chips {
   display: flex;

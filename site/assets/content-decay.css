@@ -78,8 +78,8 @@ body {
 .cd-lede {
   margin: 18px 0 0;
   max-width: 760px;
-  font-size: clamp(16px, 1.9vw, 18px);
-  line-height: 1.65;
+  font-size: var(--type-body-size);
+  line-height: 1.85;
   color: #c7d6ed;
 }
 
@@ -669,17 +669,17 @@ body {
 .cd-hero-copy {
   margin: 14px 0 0;
   max-width: 760px;
-  font-size: 16px;
-  line-height: 1.75;
+  font-size: var(--type-body-size);
+  line-height: 1.85;
   color: #c7d6ed;
 }
 
 .cd-hero-claim {
   margin: 20px 0 0;
   max-width: 760px;
-  font-size: 16px;
+  font-size: var(--type-body-size);
   font-weight: 600;
-  line-height: 1.6;
+  line-height: 1.85;
   color: #fff;
 }
 
@@ -703,9 +703,9 @@ body {
   border-left: 4px solid var(--cd-accent);
   border-radius: 0 12px 12px 0;
   background: #0c1c38;
-  font-size: 16px;
+  font-size: var(--type-body-size);
   font-weight: 600;
-  line-height: 1.6;
+  line-height: 1.85;
   color: #e6eeff;
 }
 

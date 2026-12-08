@@ -900,7 +900,7 @@ html body #home#home .ed-preview-foot *{
 
 /* Section intro paragraphs: body copy, never eyebrow styling */
 html body #home#home .ed-lede{
-  font-size:1rem!important;
+  font-size:var(--type-body-size)!important;
   line-height:1.85!important;
   letter-spacing:normal!important;
   text-transform:none!important;
@@ -1372,7 +1372,7 @@ html body .cd-price-amount{
     line-height:1.35!important;
   }
   html body #home#home .ed-scorecard p{
-    font-size:.8125rem!important;
+    font-size:var(--type-body-size)!important;
     line-height:1.6!important;
   }
 }
@@ -1394,7 +1394,7 @@ html body .cd-price-amount{
     margin-top:2rem!important;
     max-width:68ch!important;
     color:#c0d1ed!important;
-    font-size:.9375rem!important;
+    font-size:var(--type-body-size)!important;
     line-height:1.7!important;
   }
   html body #home#home .ed-signals li{
@@ -1410,7 +1410,10 @@ html body .cd-price-amount{
    numbers also drop from 36px to 24px, the step the rest of the site's figures
    use, so the reported figures stop outweighing the case study itself. */
 @layer theme{
-  html body #home#home .ed-note-bar p,
+  html body #home#home .ed-note-bar p{
+    font-size:var(--type-body-size)!important;
+    line-height:1.5!important;
+  }
   html body #home#home .ed-note-bar .ed-btn,
   html body #home#home .ed-compare .ed-kicker,
   html body #home#home .ed-compare h3{
@@ -1524,32 +1527,4 @@ html body #snapshot-result div[style*="clamp(2.5rem, 7vw, 3.5rem)"]{
       font-size:2.25rem!important;
     }
   }
-}
-
-/* Reading copy on the homepage: every paragraph, list item and quote uses the
-   one body size. home-edition.css pins several of these blocks (ledes, the note
-   bar, the proof lead, the closing quote) at 15-16px, so they are named here
-   inside the same layer instead of being left to drift. */
-@layer theme {
-  html body #home#home :is(.ed-lede, .ed-proof-lead, .ed-close-prompt, .ed-aeom-result, .ed-scorecard p),
-  html body #home#home .ed-note-bar p,
-  html body #home#home .ed-proof-quote blockquote,
-  html body #home#home .ed-review-quote p,
-  html body #home#home .ed-form p,
-  html body #home#home .ed-form-facts li,
-  html body #home#home .ed-form-mini p {
-    font-size: var(--type-body-size) !important;
-  }
-}
-
-/* Page heroes that render outside <main> (content decay, the AI Human
-   Evaluator) kept their own 16-18px paragraph sizes, so their intro copy read
-   larger than the same copy everywhere else. One body size, every page. */
-html body p.cd-lede,
-html body p.cd-hero-copy,
-html body p.cd-hero-claim,
-html body p.cd-secondary,
-html body p.ahe-lead{
-  font-size:var(--type-body-size)!important;
-  line-height:1.85!important;
 }
