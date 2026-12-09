@@ -208,7 +208,9 @@ function initAuth(){
  function callbackURL(recovery=false){const url=new URL(callback);url.searchParams.set('next',destination);if(recovery)url.searchParams.set('recovery','1');return url.href;}
  function setBusy(value,kind){busy=value;form.setAttribute('aria-busy',String(value));for(const button of [signupButton,signinButton,resendButton,resetButton,existingReset])if(button)button.disabled=value;signupButton.textContent=value&&kind==='signup'?'Creating account...':intent==='signup'?signupLabel():'Create account';signinButton.textContent=value&&kind==='signin'?'Signing in...':intent==='signup'?'Already registered? Sign in':signinLabel;}
  function duplicate(error){return ['user_already_exists','email_exists'].includes(error?.code)||/already registered|already been registered/i.test(String(error?.message||''));}
- function describeError(error){const message=String(error?.message||'The request could not be completed. Please try again.');if(error?.status===429||/rate.limit|too many requests/i.test(message))return 'Too many requests. Please wait before trying again. '+message;if(error?.code==='email_not_confirmed')return 'Your email is not confirmed yet. Choose Resend confirmation email, then open its link before signing in.';if(/error sending.*email|email.*could not be sent/i.test(message))return 'The email service could not send the message. '+message+' Please wait before retrying. Already registered? Use Sign in or the password-reset link.';return message;}
+ function describeError(error){const message=String(error?.message||'The request could not be completed. Please try again.');if(error?.status===429||/rate.limit|too many requests/i.test(message))return 'Too many requests. Please wait before trying again. '+message;if(error?.code==='email_not_confirmed')return 'Your email is not confirmed yet. Choose Resend confirmation email, then open its link before signing in.';if(isEmailSendError(error))return 'The email service could not send the message. '+message+' Please wait before retrying. Already registered? Use Sign in or the password-reset link.';return message;}
+ function isEmailSendError(error){return /error sending.*email|email.*could not be sent/i.test(String(error?.message||''));}
+ function announceEmailFailure(message){announce(message,true);const notice=$('auth-message');if(!notice)return;const link=document.createElement('a');link.href='/contact';link.textContent='contact page';notice.append(' You can also send us a message on the ',link,'.');}
  async function action(kind){
   if(busy)return;existing.hidden=true;passwordLabel.textContent=kind==='signup'?'Create a password':'Password';passwordInput.autocomplete=kind==='signup'?'new-password':'current-password';
   if(!form.reportValidity())return;
@@ -227,14 +229,14 @@ function initAuth(){
    }else{
     const {data,error}=await getClient().auth.signInWithPassword({email:email(),password:password()});if(error)throw error;if(!data?.session)throw Error('A sign-in session could not be established. Please try again.');location.assign(destination);
    }
-  }catch(error){if(kind==='signup'&&duplicate(error))showExisting();else announce(describeError(error),true);}finally{setBusy(false,kind);}
+  }catch(error){if(kind==='signup'&&duplicate(error))showExisting();else if(isEmailSendError(error))announceEmailFailure(describeError(error));else announce(describeError(error),true);}finally{setBusy(false,kind);}
  }
  async function requestEmail(kind){
   if(busy||!$('email').reportValidity())return;setBusy(true,kind);saveReturnPath();announce(kind==='resend'?'Requesting a confirmation link...':'Requesting a password reset link...');
   try{
    const {error}=kind==='resend'?await getClient().auth.resend({type:'signup',email:email(),options:{emailRedirectTo:callbackURL()}}):await getClient().auth.resetPasswordForEmail(email(),{redirectTo:callbackURL(true)});if(error)throw error;
    announce(kind==='resend'?'If this account still needs email confirmation, a new link has been requested. Check your inbox and Spam. Already confirmed? Use Sign in or the password-reset link instead.':'If this email address has an account, check your inbox and Spam for a password reset link. Open it to create a new password. Your password is not changed until you finish that step.');
-  }catch(error){announce(describeError(error),true);}finally{setBusy(false,kind);}
+  }catch(error){if(isEmailSendError(error))announceEmailFailure(describeError(error));else announce(describeError(error),true);}finally{setBusy(false,kind);}
  }
  async function checkExistingSession(){
   try{const client=getClient(),cached=await client.auth.getSession();if(cached.error||!cached.data?.session)return;if($('auth-sign-out'))$('auth-sign-out').hidden=false;const verified=await client.auth.getUser();if(verified.error||!verified.data?.user){if(!busy)announce('Your session could not be verified. Please sign in to continue.',true);return;}if(!verified.data.user.email_confirmed_at){if(!busy)announce('Confirm your email before continuing. Use Resend confirmation email if needed.');return;}signedIn.hidden=false;if($('auth-signed-in-email'))$('auth-signed-in-email').textContent=verified.data.user.email||'';if(!busy&&!email()&&!password()){if(verified.data.user.email)$('email').value=verified.data.user.email;form.hidden=true;resendButton.hidden=true;resetButton.hidden=false;} }
