@@ -40,3 +40,11 @@ html body .feature-list li::before{
 .mini-pillars{align-items:stretch}
 .mini-pillar{aspect-ratio:1/1;display:flex;flex-direction:column;min-width:0}
 .mini-pillar .track{margin-top:auto}
+/* Auth callback page: the reset form, the continue button and the return link
+sit in one column with a clear gap. The hidden attribute must win over the
+button display rule, so a CTA cannot appear before it is meant to. */
+.auth-main .auth-submit{display:flex;width:100%;margin:22px 0 0}
+.auth-actions{display:grid;gap:18px;margin-top:22px}
+.auth-actions .auth-action{display:flex;width:100%}
+.auth-main [hidden]{display:none!important}
+.auth-back{margin:0}

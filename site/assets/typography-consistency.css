@@ -1555,3 +1555,8 @@ html body #snapshot-result div[style*="clamp(2.5rem, 7vw, 3.5rem)"]{
     letter-spacing:.14em!important;
   }
 }
+
+/* The shared button rules below set display with !important, so a call to
+action that carries the hidden attribute needs an equally strong rule. Without
+this, "Continue to your account" shows before the password is saved. */
+html body .auth-main #callback-continue[hidden]{display:none!important}
