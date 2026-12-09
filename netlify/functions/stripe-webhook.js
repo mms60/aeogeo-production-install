@@ -41,6 +41,16 @@ exports.handler = async event => {
  let e;try {e = JSON.parse(raw.toString('utf8'));} catch {return reply(400, {error: 'Invalid event'});}
  if (typeof e.id !== 'string' || !e.id.startsWith('evt_') || typeof e.type !== 'string') return reply(400, {error: 'Invalid event'});
  if (!supported.has(e.type)) return reply(200, {received: true, ignored: true});
+ // The signature is verified above, so this event is genuine. Offer it to the
+ // customer email system. An email failure is logged and never changes the
+ // billing answer: Stripe must not retry a payment that is already settled.
+ try {
+  const {notifyStripeEvent} = require('./lib/email-events');
+  const emailed = await notifyStripeEvent(e);
+  if (!emailed.sent) console.log('Customer email skipped', e.id, e.type, emailed.duplicate ? 'duplicate' : emailed.reason || 'skipped');
+ } catch (emailError) {
+  console.error('Customer email bridge failed', e.id, emailError?.message || 'internal');
+ }
  const skipped = [];
  async function product(name, load) {
   try {

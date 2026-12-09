@@ -246,6 +246,9 @@ function initAuth(){
  if(new URLSearchParams(location.search).get('reason')==='session-expired')announce('Your session has ended. Sign in below to return to where you left off.');
  checkExistingSession();
 }
+// The welcome message is sent once per account: the email service refuses a
+// second row for the same account, so a repeated link cannot send it twice.
+function requestWelcomeEmail(token){if(!token)return;try{fetch(supabaseURL+'/functions/v1/send-email',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({kind:'welcome'})}).catch(()=>{});}catch{}}
 async function initCallback(){
  const url=new URL(location.href),hash=new URLSearchParams(location.hash.slice(1)),message=$('callback-message'),form=$('reset-form'),continuation=$('callback-continue'),recovery=url.searchParams.get('recovery')==='1'||hash.get('type')==='recovery';let stored=null;
  try{stored=sessionStorage.getItem('aeogeo-next');}catch{}
@@ -272,7 +275,7 @@ async function initCallback(){
     catch(error){status(String(error?.message||'The password could not be saved. Please try again.'));}
     finally{saving=false;button.disabled=false;button.textContent='Save new password';}
    };
-  }else{heading('Email validated. You are signed in.');status(auditDestination?'Your account is verified. Returning you to your audit...':'Your account is verified. Returning you to your account...');continuation.hidden=false;try{sessionStorage.removeItem('aeogeo-next');}catch{}location.replace(destination);}
+  }else{heading('Email validated. You are signed in.');status(auditDestination?'Your account is verified. Returning you to your audit...':'Your account is verified. Returning you to your account...');continuation.hidden=false;requestWelcomeEmail(data?.session?.access_token);try{sessionStorage.removeItem('aeogeo-next');}catch{}location.replace(destination);}
  }catch(error){
   form.hidden=true;continuation.hidden=true;const detail=String(error?.message||'The link could not be verified.');
   if(/code challenge|code verifier|flow state/i.test(detail)){heading('Finish signing in');status('This older email link could not finish signing in in this browser. Your email may already be confirmed. Return to sign in with your email and password. If sign-in says your email is not confirmed, request a fresh confirmation email.');}
