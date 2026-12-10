@@ -13,6 +13,9 @@ const paywall = $('hz-paywall'), paywallClose = $('hz-paywall-close'), paywallRe
 const paywallError = $('hz-paywall-error');
 const MAX = 1500, ENDPOINT = 'https://ftwohoenimegsmtliqgz.supabase.co/functions/v1/humanize';
 const CHECKOUT = '/.netlify/functions/humanizer-checkout';
+// The checkout endpoint opens no payment page until the Stripe webhook is connected.
+// Say that in plain words, so a buyer knows why nothing happened and no money moved.
+const PAUSED = 'Checkout is paused. We cannot confirm payments yet, so no payment page opens and no money is taken. Please try again later, or use the contact page to place your order.';
 const words = v => (String(v || '').trim().match(/[\p{L}\p{N}]+(?:['’.-][\p{L}\p{N}]+)*/gu) || []).length;
 const clock = () => Math.floor((Date.now() - startTime) / 1000);
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -94,6 +97,8 @@ function paywallMessage(message) {
   if (!paywallError) return;
   paywallError.textContent = message;
   paywallError.hidden = !message;
+  // Keep the message in view: the plan buttons sit at the bottom of a scrolled panel.
+  if (message && paywallError.scrollIntoView) paywallError.scrollIntoView({ block: 'nearest' });
 }
 async function startCheckout(plan, interval) {
   if (checkoutBusy) return;
@@ -112,6 +117,7 @@ async function startCheckout(plan, interval) {
     let data = null;
     try { data = await response.json(); } catch (_) { /* handled below */ }
     if (!response.ok || !data || typeof data.url !== 'string') {
+      if (data && data.code === 'webhook_not_configured') throw new Error(PAUSED);
       throw new Error((data && data.error) ? data.error : 'Checkout is busy right now. Please try again in a moment.');
     }
     window.location.href = data.url;
