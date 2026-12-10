@@ -303,6 +303,28 @@ test('Stripe events map to one customer email each, keyed per event', () => {
   assert.equal(noEmail.skip, 'no_customer_email');
 });
 
+test('humanizer events are ignored by the bridge, with no email and no error', async () => {
+  const sends = [];
+  const fetchImpl = async (url, init) => {
+    sends.push(JSON.parse(init.body));
+    return json(202, {ok: true});
+  };
+  const tags = {product: 'humanizer', plan: 'beginner', interval: 'month', email_hash: 'a'.repeat(64)};
+  const events = [
+    {id: 'evt_hz_paid', type: 'checkout.session.completed', data: {object: {id: 'cs_hz', payment_status: 'paid', amount_total: 1899, currency: 'usd', customer_details: {email: 'buyer@example.com'}, metadata: tags}}},
+    {id: 'evt_hz_upd', type: 'customer.subscription.updated', data: {object: {id: 'sub_hz', status: 'active', current_period_end: 1797000000, metadata: tags}}},
+    {id: 'evt_hz_del', type: 'customer.subscription.deleted', data: {object: {id: 'sub_hz', metadata: tags}}},
+    {id: 'evt_hz_inv', type: 'invoice.paid', data: {object: {id: 'in_hz', amount_paid: 1899, currency: 'usd', customer_email: 'buyer@example.com', subscription_details: {metadata: tags}}}}
+  ];
+  for (const event of events) {
+    assert.deepEqual(describe(event), {skip: 'humanizer_event'});
+    const result = await notifyStripeEvent(event, {env: ENV, fetchImpl});
+    assert.equal(result.sent, false);
+    assert.equal(result.reason, 'humanizer_event');
+  }
+  assert.equal(sends.length, 0);
+});
+
 test('the Stripe bridge posts to the edge function with the service credential', async () => {
   const calls = [];
   const fetchImpl = async (url, init) => {

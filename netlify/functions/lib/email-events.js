@@ -44,9 +44,22 @@ function productLabel(object) {
   return clean(metadata.product_label || metadata.plan_label || metadata.product || metadata.plan || '') || 'your AEO GEO Search order';
 }
 
+// The humanizer grants its plan through its own tables and has no customer email
+// copy yet. Its events arrive on the shared endpoint, so this bridge ignores them
+// on purpose: no email leaves, nothing throws, and the log line says why.
+function isHumanizerEvent(object) {
+  const tags = [
+    object?.metadata,
+    object?.subscription_details?.metadata,
+    object?.parent?.subscription_details?.metadata
+  ];
+  return tags.some(tag => clean(tag?.product) === 'humanizer');
+}
+
 function describe(event) {
   const object = event?.data?.object || {};
   const key = kind => 'stripe:' + clean(event.id) + ':' + kind;
+  if (isHumanizerEvent(object)) return {skip: 'humanizer_event'};
   switch (event.type) {
     case 'checkout.session.completed':
     case 'checkout.session.async_payment_succeeded': {
@@ -209,4 +222,4 @@ async function notifyStripeEvent(event, deps = {}) {
   return {kind: plan.kind, ...result};
 }
 
-module.exports = {describe, endpoint, notifyStripeEvent, sendCustomerEmail, recipientOf};
+module.exports = {describe, endpoint, isHumanizerEvent, notifyStripeEvent, sendCustomerEmail, recipientOf};
