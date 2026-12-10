@@ -362,3 +362,21 @@ html body main div#ss-explain#ss-explain .ss-modal-head h2{font-family:var(--fon
 html body main div#ss-explain#ss-explain .ss-status-copy{font-size:14px!important;line-height:1.55!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important;color:#a9c0dd!important;margin:0!important}
 html body main div#ss-explain#ss-explain .ss-qa summary{font-size:14px!important;line-height:1.4!important;font-weight:700!important;letter-spacing:normal!important;text-transform:none!important;color:#e8f1ff!important;padding:11px 14px!important}
 html body main div#ss-explain#ss-explain .ss-qa .ss-qa-a{font-size:14px!important;line-height:1.6!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important;color:#c3d7f5!important;margin:0!important;padding:0 14px 12px!important}
+
+/* Label stacks inside the overview and inspector cards: a label, a value and a
+   note need a visible gap, not a hairline. Body copy is spaced globally in
+   typography-consistency.css. */
+#business-graph .ss-ov-label + .ss-ov-name,
+#business-graph .ss-ov-name + .ss-ov-meta,
+#business-graph .ss-kicker + .ss-inspector-why,
+#business-graph .ss-status-title + .ss-status-copy {
+  margin-top: 8px !important;
+}
+
+/* Same label stacks, at the weight the page's own rules use, so the gap wins. */
+html body main section#business-graph#business-graph .ss-ov-label + .ss-ov-name,
+html body main section#business-graph#business-graph .ss-ov-name + .ss-ov-meta,
+html body main section#business-graph#business-graph .ss-kicker + .ss-inspector-why,
+html body main section#business-graph#business-graph .ss-status-title + .ss-status-copy {
+  margin-top: 8px !important;
+}
