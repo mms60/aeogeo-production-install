@@ -303,26 +303,49 @@ test('Stripe events map to one customer email each, keyed per event', () => {
   assert.equal(noEmail.skip, 'no_customer_email');
 });
 
-test('humanizer events are ignored by the bridge, with no email and no error', async () => {
+test('a humanizer purchase gets one receipt that names the plan', async () => {
   const sends = [];
   const fetchImpl = async (url, init) => {
     sends.push(JSON.parse(init.body));
     return json(202, {ok: true});
   };
   const tags = {product: 'humanizer', plan: 'beginner', interval: 'month', email_hash: 'a'.repeat(64)};
-  const events = [
-    {id: 'evt_hz_paid', type: 'checkout.session.completed', data: {object: {id: 'cs_hz', payment_status: 'paid', amount_total: 1899, currency: 'usd', customer_details: {email: 'buyer@example.com'}, metadata: tags}}},
-    {id: 'evt_hz_upd', type: 'customer.subscription.updated', data: {object: {id: 'sub_hz', status: 'active', current_period_end: 1797000000, metadata: tags}}},
+  const paid = {id: 'evt_hz_paid', type: 'checkout.session.completed', data: {object: {id: 'cs_hz', payment_status: 'paid', amount_total: 1899, currency: 'usd', customer_details: {email: 'buyer@example.com'}, metadata: tags}}};
+
+  const receipt = describe(paid);
+  assert.equal(receipt.kind, 'payment_succeeded');
+  assert.equal(receipt.to, 'buyer@example.com');
+  assert.equal(receipt.idempotencyKey, 'stripe:evt_hz_paid:payment_succeeded');
+  assert.equal(receipt.data.description, 'AI Content Humanizer, Beginner plan, billed monthly');
+
+  const sent = await notifyStripeEvent(paid, {env: ENV, fetchImpl});
+  assert.equal(sent.sent, true);
+  assert.equal(sends.length, 1);
+  assert.equal(sends[0].to, 'buyer@example.com');
+
+  const {handler, calls} = await handlerFor({});
+  const rendered = await handler(makeRequest(sends[0], {headers: {authorization: 'Bearer ' + ENV.SUPABASE_SERVICE_ROLE_KEY}}));
+  assert.equal(rendered.status, 202);
+  const mail = calls.resend[0].body;
+  assert.match(mail.subject, /Payment received/);
+  assert.match(mail.html, /AI Content Humanizer, Beginner plan, billed monthly/);
+  assert.match(mail.html, /\$18\.99/);
+
+  const yearly = describe({id: 'evt_hz_year', type: 'checkout.session.completed', data: {object: {id: 'cs_hz_year', payment_status: 'paid', amount_total: 30229, currency: 'usd', customer_details: {email: 'yearbuyer@example.com'}, metadata: {product: 'humanizer', plan: 'professional', interval: 'year'}}}});
+  assert.equal(yearly.data.description, 'AI Content Humanizer, Professional plan, billed yearly');
+
+  const quiet = [
+    {id: 'evt_hz_upd', type: 'customer.subscription.updated', data: {object: {id: 'sub_hz', status: 'active', metadata: tags}}},
     {id: 'evt_hz_del', type: 'customer.subscription.deleted', data: {object: {id: 'sub_hz', metadata: tags}}},
-    {id: 'evt_hz_inv', type: 'invoice.paid', data: {object: {id: 'in_hz', amount_paid: 1899, currency: 'usd', customer_email: 'buyer@example.com', subscription_details: {metadata: tags}}}}
+    {id: 'evt_hz_inv', type: 'invoice.paid', data: {object: {id: 'in_hz', customer_email: 'buyer@example.com', subscription_details: {metadata: tags}}}},
+    {id: 'evt_hz_unpaid', type: 'checkout.session.completed', data: {object: {id: 'cs_hz_unpaid', payment_status: 'unpaid', metadata: tags}}},
+    {id: 'evt_hz_nomail', type: 'checkout.session.completed', data: {object: {id: 'cs_hz_nomail', payment_status: 'paid', metadata: tags}}}
   ];
-  for (const event of events) {
-    assert.deepEqual(describe(event), {skip: 'humanizer_event'});
+  for (const event of quiet) {
     const result = await notifyStripeEvent(event, {env: ENV, fetchImpl});
-    assert.equal(result.sent, false);
-    assert.equal(result.reason, 'humanizer_event');
+    assert.equal(result.sent, false, event.id);
   }
-  assert.equal(sends.length, 0);
+  assert.equal(sends.length, 1);
 });
 
 test('the Stripe bridge posts to the edge function with the service credential', async () => {

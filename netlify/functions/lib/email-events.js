@@ -44,9 +44,19 @@ function productLabel(object) {
   return clean(metadata.product_label || metadata.plan_label || metadata.product || metadata.plan || '') || 'your AEO GEO Search order';
 }
 
-// The humanizer grants its plan through its own tables and has no customer email
-// copy yet. Its events arrive on the shared endpoint, so this bridge ignores them
-// on purpose: no email leaves, nothing throws, and the log line says why.
+const HUMANIZER_PLANS = {beginner: 'Beginner plan', professional: 'Professional plan'};
+
+// The buyer must be able to read what they paid for, so the receipt names the
+// product in words from the plan page instead of the internal word "humanizer".
+function humanizerDescription(object) {
+  const plan = clean(object?.metadata?.plan).toLowerCase();
+  const interval = clean(object?.metadata?.interval).toLowerCase();
+  const parts = ['AI Content Humanizer', HUMANIZER_PLANS[plan] || 'plan'];
+  if (interval === 'month') parts.push('billed monthly');
+  else if (interval === 'year') parts.push('billed yearly');
+  return parts.join(', ');
+}
+
 function isHumanizerEvent(object) {
   const tags = [
     object?.metadata,
@@ -59,7 +69,30 @@ function isHumanizerEvent(object) {
 function describe(event) {
   const object = event?.data?.object || {};
   const key = kind => 'stripe:' + clean(event.id) + ':' + kind;
-  if (isHumanizerEvent(object)) return {skip: 'humanizer_event'};
+  if (isHumanizerEvent(object)) {
+    // One receipt per purchase, from the checkout session. Renewals, plan changes
+    // and cancellations stay quiet, so a buyer never gets a second or a confusing
+    // email about a humanizer plan.
+    if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
+      if (object.payment_status !== 'paid') return {skip: 'payment_not_paid'};
+      const to = recipientOf(object);
+      if (!to) return {skip: 'no_customer_email'};
+      return {
+        kind: 'payment_succeeded',
+        to,
+        idempotencyKey: key('payment_succeeded'),
+        data: {
+          amount: object.amount_total,
+          currency: object.currency,
+          description: humanizerDescription(object),
+          reference: clean(object.id),
+          eventId: clean(event.id),
+          source: 'stripe'
+        }
+      };
+    }
+    return {skip: 'humanizer_event'};
+  }
   switch (event.type) {
     case 'checkout.session.completed':
     case 'checkout.session.async_payment_succeeded': {
@@ -222,4 +255,4 @@ async function notifyStripeEvent(event, deps = {}) {
   return {kind: plan.kind, ...result};
 }
 
-module.exports = {describe, endpoint, isHumanizerEvent, notifyStripeEvent, sendCustomerEmail, recipientOf};
+module.exports = {describe, endpoint, humanizerDescription, isHumanizerEvent, notifyStripeEvent, sendCustomerEmail, recipientOf};
