@@ -53,6 +53,10 @@
 .services-faq summary::marker{content:""}
 .services-faq summary::after{content:"+";flex:0 0 auto;font-family:var(--font-display);font-size:20px;line-height:1;color:#9fb8ff}
 .services-faq details[open] summary::after{content:"\2212"}
+/* The hero photo: the wide webp on a computer, a 1000px copy on a phone,
+   so a phone does not download the full picture. */
+.services-hero-photo{background-image:url(/images/services-hero-road.webp)}
+@media (max-width:639px){.services-hero-photo{background-image:url(/images/services-hero-road-small.webp)}}
 </style>
 <!-- site-schema:start -->
 <script type="application/ld+json">
@@ -94,7 +98,7 @@
 
 <main class="flex-1 bg-navy-950">
 <section class="relative overflow-hidden">
-<div class="bg-cover-blue absolute inset-0" aria-hidden="true" style="background-image:url(&quot;/images/faq-digital-road.jpeg&quot;)"></div>
+<div class="bg-cover-blue services-hero-photo absolute inset-0" aria-hidden="true"></div>
 <div class="absolute inset-0 bg-navy-950/70" aria-hidden="true"></div>
 <div class="relative mx-auto max-w-4xl px-5 pt-32 pb-24 text-center sm:px-8">
 <p class="text-xs font-semibold uppercase tracking-[0.25em] text-royal-400">Our Services</p>
