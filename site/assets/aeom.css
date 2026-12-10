@@ -11,7 +11,7 @@
 .aeom-callout{border:1px solid #6ea8ff2e;background:#101f4d8c;border-radius:1rem;padding:1.1rem 1.25rem}
 .aeom-callout p{font-size:.875rem;line-height:1.7;color:#b9ccffcc}
 .aeom-callout strong{color:var(--color-ice-100);font-weight:600}
-.aeom-label{font-size:.6875rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#6ea8ff}
+.aeom-label{font-size:.6875rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#34d399!important}
 
 /* Four-stage cycle graphic */
 .aeom-stage-graphic{position:relative;max-width:40rem;margin:3.5rem auto 0;border-radius:1.5rem;overflow:hidden;background:#061a3d;box-shadow:0 30px 70px -30px #050b1f}
@@ -126,3 +126,7 @@ section:has(+ #aeom-letters) > div {
 #four-pillars a.glass:not(:has(*)) {
   display: none !important;
 }
+
+/* Card headings in this page sit inside the shared .pillar-title wrapper, whose
+   20px line height crushes a 28px heading. Give the leading back to the size. */
+.pillar-title h3,.metric-grid h3{line-height:1.25!important}
