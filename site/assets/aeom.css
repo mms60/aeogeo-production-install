@@ -95,3 +95,34 @@
   outline: 2px solid rgb(110 168 255 / 0.6);
   outline-offset: 4px;
 }
+
+/* The letters table closes the hero. Tighten the band above and below it so the
+   table reads as one settled block, not a card floating in empty space. */
+section:has(+ #aeom-letters) > div {
+  padding-bottom: clamp(2rem, 4vw, 3rem);
+}
+
+#aeom-letters > div {
+  padding-bottom: clamp(2rem, 4vw, 2.5rem);
+}
+
+#aeom-letters + section > div {
+  padding-top: clamp(2.5rem, 5vw, 3.5rem);
+}
+
+/* Tall windows only: past 900px the hero's 78vh floor is taller than the hero
+   copy, so the centred text leaves a gap above the letters table. The floor is
+   dropped there and the hero keeps the height of its own content. Shorter
+   windows never reach the floor, so their hero is unchanged. */
+@media (min-height: 900px) {
+  section:has(+ #aeom-letters) {
+    min-height: 0;
+  }
+}
+
+/* The four-pillar row must never show an empty card bar. A card anchor with no
+   content is a duplicate, so it stays hidden even if a script adds it again. */
+#four-pillars .tablet-2up + a.glass,
+#four-pillars a.glass:not(:has(*)) {
+  display: none !important;
+}
