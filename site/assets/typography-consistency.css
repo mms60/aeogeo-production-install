@@ -654,7 +654,7 @@ html body :is(main,#root,#home):is(main,#root,#home) :is(h2):not(header *,footer
   font-weight:600!important; letter-spacing:-.025em!important;
 }
 html body :is(main,#root,#home):is(main,#root,#home) :is(h3):not(header *,footer *){
-  font-family:var(--type-display)!important; font-size:var(--type-h3)!important; line-height:20px!important;
+  font-family:var(--type-display)!important; font-size:var(--type-h3)!important; line-height:1.25!important;
   font-weight:600!important; letter-spacing:normal!important;
 }
 html body main#home.home:is(main) :is(h1):not(header *,footer *){

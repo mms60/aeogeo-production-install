@@ -127,6 +127,3 @@ section:has(+ #aeom-letters) > div {
   display: none !important;
 }
 
-/* Card headings in this page sit inside the shared .pillar-title wrapper, whose
-   20px line height crushes a 28px heading. Give the leading back to the size. */
-h3.text-2xl,h3.text-xl,h3.text-lg{line-height:1.25!important}
