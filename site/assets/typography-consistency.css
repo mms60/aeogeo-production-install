@@ -259,23 +259,22 @@ html body :is(.price-delta,.delta,.plan-delta){
    override comes back. */
 
 
-/* Call-to-action buttons: the homepage's pill shape, height and padding, so a
-   CTA looks the same on every page instead of one page using 9px corners and
-   another a 40px capsule. */
+/* Call-to-action buttons: one shape on every page, the same 12px corners,
+   13px 24px padding and 48px height as the shared CTA rule further down. */
 html body :is(main,.wrap,.card,.page-wrap,#top,.hero,.content,body > :not(header):not(nav):not(footer)) :is(a,button):is(
   .btn,.btn-primary,.btn-secondary,.button,.solidbtn,.cd-cta,.cd-buy,.hr-button
 ){
   display:inline-flex!important;
   align-items:center!important;
   justify-content:center!important;
-  gap:10px!important;
-  border-radius:999px!important;
-  padding:14px 28px!important;
+  gap:8px!important;
+  border-radius:12px!important;
+  padding:13px 24px!important;
   min-height:48px!important;
   font-family:var(--type-body)!important;
   font-size:.875rem!important;
-  line-height:1.25!important;
-  font-weight:600!important;
+  line-height:1.3!important;
+  font-weight:700!important;
   letter-spacing:normal!important;
   text-align:center!important;
 }
@@ -446,6 +445,31 @@ html body :is(a,button):is(.btn-secondary,.btn.secondary,[class~="border-royal-4
   font-size:14px!important;
   line-height:1.3!important;
   font-weight:700!important;
+}
+
+/* A CTA label stays on one line. A long label used to wrap and make the button
+   taller than the shared 48px shape: on the GEO audit page "Explore Competitor
+   Intelligence" gave a 65px button in the three-card row at 1024px. The 24px
+   side padding absorbs the few pixels a long label needs, so the label is never
+   cut off. */
+html body :is(main,.wrap,.card,.page-wrap,#top,.hero,.content,body > :not(header):not(nav):not(footer)) :is(a,button):is(
+  .btn,.btn-primary,.btn-secondary,.button,.solidbtn,.cd-cta,.cd-buy,.hr-button
+),
+html body :is(a,button):is(
+  .btn-primary,.btn,.choose-plan,.route-button,.session-sign-in,
+  [class~="bg-royal-500"]
+):not(.btn-secondary):not(.secondary):not(.ghost):not(.tab-btn):not(.small):not(.outlinebtn):not([aria-label]):not([class~="bg-white"]),
+html body :is(a,button):is(.btn-secondary,.btn.secondary,[class~="border-royal-400/40"],[class~="bg-white"]){
+  white-space:nowrap!important;
+}
+
+/* The outline and white CTAs carry a text-sm class, and the 1.5 line-height
+   rule for text-sm outranks the 20px line height in their shape rule. With the
+   1px border that made a 49px button on /pricing, and the flex row then stretched
+   the button beside it to the same height. This selector keeps its IDs, so it
+   wins over the text-sm rule and the whole row returns to 48px. */
+html body :is(main,#root,#home) :is(a,button):is(.btn-secondary,.btn.secondary,[class~="border-royal-400/40"],[class~="bg-white"]){
+  line-height:20px!important;
 }
 
 /* Compact CTAs (for example the account page's small Sign out) keep their own
