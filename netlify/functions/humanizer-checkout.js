@@ -78,12 +78,14 @@ exports.handler = async event => {
   // events to lib/humanizer-webhook.js. Without that endpoint's signing secret a
   // buyer would pay and get nothing, so no session opens until it is connected.
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
-  // The secret is shared with every other product, so it cannot pause this one
-  // product alone. HUMANIZER_CHECKOUT_PAUSED=1 stops new sessions and leaves the
-  // other products untouched.
-  const paused = !webhookSecret || process.env.HUMANIZER_CHECKOUT_PAUSED === '1';
-  if (paused) {
-    console.error('Humanizer checkout is paused: ' + (!webhookSecret ? 'the Stripe webhook secret is not set' : 'HUMANIZER_CHECKOUT_PAUSED is 1'));
+  // The signing secret is shared with every other product, so its presence says
+  // nothing about THIS product's events. A buyer must never pay before the live
+  // endpoint sends the humanizer events, so the checkout stays paused until an
+  // operator confirms them and sets HUMANIZER_CHECKOUT_LIVE=1. Fail closed: a
+  // missing secret or a missing flag both keep the checkout paused.
+  const live = Boolean(webhookSecret) && process.env.HUMANIZER_CHECKOUT_LIVE === '1';
+  if (!live) {
+    console.error('Humanizer checkout is paused: ' + (!webhookSecret ? 'the Stripe webhook secret is not set' : 'HUMANIZER_CHECKOUT_LIVE is not 1'));
     return reply(503, {
       error: 'Checkout is paused until payment confirmation is connected. Please try again later.',
       code: 'webhook_not_configured'
