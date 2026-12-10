@@ -22,16 +22,21 @@ sets `HUMANIZER_CHECKOUT_LIVE=1`. Do the steps in the order below.
 | Check | Result |
 |---|---|
 | Humanizer events on the live endpoint | **done** on 10 December 2026 |
-| `HUMANIZER_CHECKOUT_LIVE` | not set, so checkout is paused |
-| `POST /humanizer-checkout` | `503 {"code":"webhook_not_configured"}` |
+| `HUMANIZER_CHECKOUT_LIVE` | **set to `1`** on 10 December 2026, production only, functions scope |
+| `POST /humanizer-checkout` | `200` with a `checkout.stripe.com` URL |
 
 The live endpoint `we_1UVwibBIJX5f6WmhDcFQseNs` (named "netify") already
 carries `checkout.session.completed`, `customer.subscription.updated` and
 `customer.subscription.deleted`, beside the events that the other products use.
 The grant and revoke code is in the repository too.
 
-One step is left: set `HUMANIZER_CHECKOUT_LIVE=1` and deploy again. Step 2 below
-is kept so the order stays on the page, and it needs no work now.
+The switch is on, and the live checkout opens. A test on 10 December 2026
+opened a live Stripe session from the humanizer page, and the page showed no
+paused message. No payment was made.
+
+Steps 1 and 2 below are kept so the order stays on the page, and they need no
+work now. Step 3 records what was done. The first real payment is still the
+open check: after it, look for the receipt email and the plan on the account.
 
 ## Step 1. Deploy the code first
 
