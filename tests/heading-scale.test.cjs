@@ -10,7 +10,9 @@
      - a locked size changes,
      - a heading size gets a second breakpoint override,
      - a heading rule goes back to a clamp, a vw value or a hardcoded size
-       instead of the shared token.
+       instead of the shared token,
+     - an inline style on a heading element sets its own heading size, which
+       the shared !important rule would only hide.
 
    Run by `npm run ci:site`. */
 
@@ -61,6 +63,28 @@ const COMPONENT_HEADING_SIZES = [
   /\.ed-scorecard h3/,
   /\.ed-aeom-note h3/,
 ];
+
+// Every page that ships its own <style> block or inline styles.
+const SITE_DIR = path.join(ROOT, 'site');
+const SKIP_DIRS = new Set(['node_modules', 'artifacts', '.git', 'images']);
+
+function pageFiles(dir = SITE_DIR, found = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (!SKIP_DIRS.has(entry.name)) pageFiles(full, found);
+    } else if (entry.name.endsWith('.html')) {
+      found.push(full);
+    }
+  }
+  return found;
+}
+
+const HEADING_SELECTOR = /\bh[1-6]\b/;
+
+function sharedSize(value) {
+  return value.startsWith('var(--type-') || value === 'inherit' || value === '1em' || value === '100%';
+}
 
 function pxValue(value) {
   const trimmed = value.trim();
@@ -169,4 +193,25 @@ test('no heading rule is sized with a viewport unit', () => {
     }
   }
   assert.deepEqual(offenders, [], `heading sizes must not scale with the viewport:\n  ${offenders.join('\n  ')}`);
+});
+
+test('no heading element carries an inline font-size', () => {
+  const offenders = [];
+  for (const file of pageFiles()) {
+    const html = fs.readFileSync(file, 'utf8');
+    const relative = path.relative(ROOT, file);
+    for (const element of html.matchAll(/<(h[1-6])\b[^>]*?\sstyle=(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
+      const declarations = element[2] ?? element[3] ?? element[4] ?? '';
+      const hit = declarations.match(/font-size\s*:\s*([^;]+)/i);
+      if (!hit) continue;
+      const size = hit[1].trim();
+      if (sharedSize(size)) continue;
+      offenders.push(`${relative}: <${element[1].toLowerCase()}> { font-size:${size} }`);
+    }
+  }
+  assert.deepEqual(
+    offenders,
+    [],
+    `heading elements must take their size from the shared scale:\n  ${offenders.join('\n  ')}`
+  );
 });
