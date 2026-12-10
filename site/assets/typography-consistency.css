@@ -189,9 +189,13 @@ p.type-h2,h2.type-h2{
   #root:has(#robots-txt-generator) button[class*="size-7"]::after{content:"";position:absolute;inset:-8px}
 }
 
-/* Eyebrow labels: one color and one size on every page. */
+/* Eyebrow labels: one color and one size on every page. The [class] at the end
+   of the selector lifts this rule above the Tailwind text utilities and the page
+   stylesheets, and the @layer theme copy at the end of this file outranks every
+   unlayered !important rule, so a page cannot keep its own eyebrow color. */
 html body :is(
   .eyebrow,.hr-eyebrow,.st-eyebrow,.cc-eyebrow,.route-eyebrow,.hz-eyebrow,.ea-card-eyebrow,.ahe-eyebrow,.bl-eyebrow,
+  .bl-tier-kicker,.ss-kicker,.badge-pill,
   .ea-output-kicker,.kicker,.cd-kicker,.route-role,.kit-hero-card-label,.hr-card-number,.tag,
   .ed-card-eyebrow,
   p[class~="uppercase"][class~="text-royal-400"],
@@ -1641,5 +1645,44 @@ html body main :is(div, aside, figure, section)[class*="rounded-"] + :where(p, u
     font-size: 14px !important;
     line-height: 20px !important;
     font-weight: 600 !important;
+  }
+}
+
+/* Eyebrow labels on the homepage: the same green and the same size as the rest of
+   the site. @layer theme ranks first, so this copy outranks the homepage's own
+   layered !important sizes. The #home#home#home twin is the one that wins: the
+   homepage ships id-scoped kicker rules of its own, and ids decide the cascade
+   before classes do, so this rule carries one more id than the strongest. */
+@layer theme {
+  html body :is(
+  .eyebrow,.hr-eyebrow,.st-eyebrow,.cc-eyebrow,.route-eyebrow,.hz-eyebrow,.ea-card-eyebrow,.ahe-eyebrow,.bl-eyebrow,
+    .bl-tier-kicker,.ss-kicker,.badge-pill,
+    .ea-output-kicker,.kicker,.cd-kicker,.route-role,.kit-hero-card-label,.hr-card-number,.tag,
+    .ed-card-eyebrow,
+    p[class~="uppercase"][class~="text-royal-400"],
+    p[class~="uppercase"][class~="text-royal-300"],
+    :is(h1,h2,h3,h4,h5,h6)[class~="uppercase"]:is([class~="text-royal-400"],[class~="text-royal-300"]),
+    span[class~="uppercase"][class~="text-royal-400"]:not([class*="rounded-full"]),
+    .ed-kicker
+  )[class],
+  html body #home#home#home :is(
+  .eyebrow,.hr-eyebrow,.st-eyebrow,.cc-eyebrow,.route-eyebrow,.hz-eyebrow,.ea-card-eyebrow,.ahe-eyebrow,.bl-eyebrow,
+    .bl-tier-kicker,.ss-kicker,.badge-pill,
+    .ea-output-kicker,.kicker,.cd-kicker,.route-role,.kit-hero-card-label,.hr-card-number,.tag,
+    .ed-card-eyebrow,
+    p[class~="uppercase"][class~="text-royal-400"],
+    p[class~="uppercase"][class~="text-royal-300"],
+    :is(h1,h2,h3,h4,h5,h6)[class~="uppercase"]:is([class~="text-royal-400"],[class~="text-royal-300"]),
+    span[class~="uppercase"][class~="text-royal-400"]:not([class*="rounded-full"]),
+    .ed-kicker
+  )[class]{
+    color:#34d399!important;
+    -webkit-text-fill-color:#34d399!important;
+    font-size:var(--type-eyebrow-size)!important;
+    line-height:1.4!important;
+    font-weight:600!important;
+    letter-spacing:.13em!important;
+    text-transform:uppercase!important;
+    margin:0 0 12px!important;
   }
 }
