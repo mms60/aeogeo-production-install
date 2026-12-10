@@ -108,7 +108,7 @@ exports.handler = async event => {
 
   // The humanizer endpoint has its own signing secret. Do not share the secret
   // of the endpoint that serves the other products.
-  const secret = process.env.STRIPE_HUMANIZER_WEBHOOK_SECRET || process.env.STRIPE_WEBHOOK_SECRET_TEST;
+  const secret = process.env.STRIPE_HUMANIZER_WEBHOOK_SECRET;
   if (!secret) {
     console.error('Humanizer webhook has no signing secret');
     return reply(503, {error: 'Webhook is not configured.'});

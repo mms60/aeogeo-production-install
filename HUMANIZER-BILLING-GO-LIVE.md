@@ -129,9 +129,9 @@ After the first live sale:
 - `code: "webhook_not_configured"` means the function cannot read
   `STRIPE_HUMANIZER_WEBHOOK_SECRET`. Check the spelling, the context, and that a
   new deploy ran after you saved it.
-- `"Webhook is not configured."` from the webhook means the same variable is
-  missing; it can also fall back to `STRIPE_WEBHOOK_SECRET_TEST`, which is a test
-  secret and must not be used in live mode.
+- `"Webhook is not configured."` from the webhook means the same
+  variable is missing. There is no test-secret fallback; the live secret is the
+  only one the endpoint reads.
 - `"Checkout is not available right now."` means `STRIPE_SECRET_KEY` is missing.
 
 ## Rollback
