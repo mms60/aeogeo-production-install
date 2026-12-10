@@ -77,6 +77,11 @@ exports.handler = async event => {
   if (entityPurchaseResult) return reply(200, {received: true, entityPurchase: true});
   const studioResult = await product('studio', () => require("./lib/studio-link").handleStudioWebhook(e));
   if (studioResult) return reply(200, {received: true, studio: true});
+  // The AI Content Humanizer is a subscription: one plan for each email hash,
+  // kept in humanizer_subscriptions. One endpoint and one signing secret serve
+  // it, like every other product on this site.
+  const humanizerResult = await product('humanizer', () => require("./lib/humanizer-webhook").handleHumanizerWebhook(e));
+  if (humanizerResult) return reply(200, {received: true, humanizer: true});
   // Content Decay shares this live endpoint. Stripe signs each endpoint
   // separately, and this is the endpoint already configured for checkout,
   // refund and dispute events. handleWebhook returns false for another
