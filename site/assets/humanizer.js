@@ -1,16 +1,22 @@
 /* AEO GEO AI Content Humanizer: server-side rewrite.
    Sends the passage to the site's serverless endpoint (/.netlify/functions/humanize),
-   which holds the AI provider key. No model is downloaded; no text leaves except to that endpoint. */
+   which holds the AI provider key. No model is downloaded; no text leaves except to that endpoint.
+   One free rewrite a week per email address and per IP address; a paid plan removes the weekly limit. */
 (function(){
 'use strict';
 const $ = id => document.getElementById(id);
 const input = $('hz-input'), output = $('hz-output'), runBtn = $('hz-run'), cancelBtn = $('hz-cancel');
 const copyBtn = $('hz-copy'), regenBtn = $('hz-regenerate'), clearBtn = $('hz-clear');
 const status = $('hz-status'), count = $('hz-count'), outCount = $('hz-out-count');
+const emailInput = $('hz-email');
+const paywall = $('hz-paywall'), paywallClose = $('hz-paywall-close'), paywallReset = $('hz-paywall-reset');
+const paywallError = $('hz-paywall-error');
 const MAX = 1500, ENDPOINT = 'https://ftwohoenimegsmtliqgz.supabase.co/functions/v1/humanize';
+const CHECKOUT = '/.netlify/functions/humanizer-checkout';
 const words = v => (String(v || '').trim().match(/[\p{L}\p{N}]+(?:['’.-][\p{L}\p{N}]+)*/gu) || []).length;
 const clock = () => Math.floor((Date.now() - startTime) / 1000);
-let controller = null, timer = null, startTime = 0, busy = false;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+let controller = null, timer = null, startTime = 0, busy = false, checkoutBusy = false, lastFocus = null;
 
 function setStatus(message, isError) {
   if (!status) return;
@@ -34,15 +40,94 @@ function setBusy(next) {
   if (runBtn) { runBtn.disabled = next; runBtn.textContent = next ? 'Humanizing…' : 'Instant Humanize'; }
   if (cancelBtn) cancelBtn.hidden = !next;
   if (input) input.readOnly = next;
+  if (emailInput) emailInput.readOnly = next;
   if (copyBtn) copyBtn.disabled = next || !output.value;
   if (regenBtn) regenBtn.disabled = next || !output.value;
   if (clearBtn) clearBtn.disabled = next || (!input.value && !output.value);
+}
+function emailValue() {
+  return emailInput ? emailInput.value.trim() : '';
+}
+function requireEmail() {
+  const email = emailValue();
+  if (!email) {
+    setStatus('Enter your email address to use the free rewrite.', true);
+    if (emailInput) emailInput.focus();
+    return null;
+  }
+  if (!EMAIL.test(email) || email.length > 254) {
+    setStatus('That email address does not look right. Check it and try again.', true);
+    if (emailInput) { emailInput.setAttribute('aria-invalid', 'true'); emailInput.focus(); }
+    return null;
+  }
+  if (emailInput) emailInput.setAttribute('aria-invalid', 'false');
+  return email;
+}
+function resetLabel(resetsAt) {
+  if (!resetsAt) return 'next Monday';
+  const when = new Date(resetsAt);
+  if (Number.isNaN(when.getTime())) return 'next Monday';
+  const text = when.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  return text || 'next Monday';
+}
+function openPaywall(resetsAt) {
+  if (!paywall) return;
+  lastFocus = document.activeElement;
+  if (paywallReset) paywallReset.textContent = resetLabel(resetsAt);
+  if (paywallError) { paywallError.textContent = ''; paywallError.hidden = true; }
+  paywall.hidden = false;
+  const first = paywall.querySelector('[data-plan]');
+  (paywallClose || first) && (paywallClose || first).focus();
+  document.addEventListener('keydown', onPaywallKey);
+}
+function closePaywall() {
+  if (!paywall || paywall.hidden) return;
+  paywall.hidden = true;
+  document.removeEventListener('keydown', onPaywallKey);
+  const back = lastFocus && lastFocus.isConnected ? lastFocus : runBtn;
+  back && back.focus();
+}
+function onPaywallKey(event) {
+  if (event.key === 'Escape') { event.preventDefault(); closePaywall(); }
+}
+function paywallMessage(message) {
+  if (!paywallError) return;
+  paywallError.textContent = message;
+  paywallError.hidden = !message;
+}
+async function startCheckout(plan, interval) {
+  if (checkoutBusy) return;
+  const email = requireEmail();
+  if (!email) return;
+  checkoutBusy = true;
+  const buttons = document.querySelectorAll('[data-plan][data-interval]');
+  buttons.forEach(btn => { btn.disabled = true; });
+  paywallMessage('');
+  try {
+    const response = await fetch(CHECKOUT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ plan, interval, email })
+    });
+    let data = null;
+    try { data = await response.json(); } catch (_) { /* handled below */ }
+    if (!response.ok || !data || typeof data.url !== 'string') {
+      throw new Error((data && data.error) ? data.error : 'Checkout is busy right now. Please try again in a moment.');
+    }
+    window.location.href = data.url;
+  } catch (error) {
+    paywallMessage(error.message || 'Checkout is busy right now. Please try again in a moment.');
+    checkoutBusy = false;
+    buttons.forEach(btn => { btn.disabled = false; });
+  }
 }
 async function humanize() {
   if (busy) return;
   const text = input.value.trim();
   if (!text) { setStatus('Paste your text first, then select Humanize text.', true); input.focus(); return; }
   if (text.length > MAX) { setStatus('That is ' + text.length.toLocaleString('en-US') + ' characters. Shorten it to ' + MAX.toLocaleString('en-US') + ' or fewer, then try again.', true); input.focus(); return; }
+  const email = requireEmail();
+  if (!email) return;
   startTime = Date.now();
   controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 28000);
@@ -56,11 +141,17 @@ async function humanize() {
     const response = await fetch(ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text, email }),
       signal: controller.signal
     });
     let data = null;
     try { data = await response.json(); } catch (_) { /* handled below */ }
+    if (response.status === 402) {
+      const message = 'You have used your free rewrite this week.';
+      setStatus(message, true);
+      openPaywall(data && data.resets_at);
+      return;
+    }
     if (!response.ok) {
       const detail = data && data.error ? data.error : 'Please try again in a moment.';
       if (response.status === 429) throw new Error('The service is busy right now (too many requests). Wait a minute and try again.');
@@ -106,9 +197,12 @@ copyBtn && copyBtn.addEventListener('click', async () => {
     setStatus(ok ? 'Draft copied to your clipboard.' : 'Copy is unavailable. Your draft is selected, so use your browser copy command.');
   }
 });
+paywallClose && paywallClose.addEventListener('click', closePaywall);
+paywall && paywall.addEventListener('click', event => { if (event.target === paywall) closePaywall(); });
+document.querySelectorAll('[data-plan][data-interval]').forEach(button => {
+  button.addEventListener('click', () => startCheckout(button.dataset.plan, button.dataset.interval));
+});
 updateCount();
-setStatus('Paste your text to begin. Select Humanize text and your draft usually appears within a few seconds.');
+setStatus('Paste your text to begin. Enter your email, then select Instant Humanize and your draft usually appears within a few seconds.');
 window.AEOGEOHumanizerReady = true;
 })();
-
-/* AEO GEO Humanizer dual-dropdown nav v2 */(()=>{const Y=document.querySelector("header");if(!Y)return;const N=Y.querySelector("nav"),h=Y.querySelector('button[aria-label="Open navigation menu"]');if(!N)return;const MENUS={"About":[["About","/about"],["What is AEOM?","/what-is-aeom"]],"DIY Tools":[["GEO Audit","/geo-audit/"],["Competitor Intelligence","/competitor-intelligence/"],["Content Decay","/content-decay"],],"Free DIY Tools":[["Resources Hub","/resources"],["Knowledge Library","/learn"],["Robots Text Generator","https://aeogeosearch.com/tools#robots-txt-generator"],["GEO Content Checker","/tools/geo-content-checker/"],["Free AI Visibility Snapshot","/visibility-tool"],["AI Content Humanizer","/ai-content-humanizer"]]};const groups=[];let seq=0;for(const btn of N.querySelectorAll("button")){const label=btn.textContent.trim(),items=MENUS[label];if(!items)continue;const c=document.createElement("div");c.id="hz-nav-menu-"+(++seq);c.className="hz-diy-menu";c.hidden=!0;for(const[txt,href]of items){const a=document.createElement("a");a.textContent=txt;a.href=href;if(href==="/ai-content-humanizer")a.setAttribute("aria-current","page");c.append(a);}btn.parentNode.append(c);btn.setAttribute("aria-controls",c.id);const g={btn,c};groups.push(g);btn.addEventListener("click",()=>{const next=c.hidden;for(const o of groups){o.c.hidden=!0;o.btn.setAttribute("aria-expanded","false");}c.hidden=!next;btn.setAttribute("aria-expanded",String(next));});}const closeAll=()=>{for(const o of groups){o.c.hidden=!0;o.btn.setAttribute("aria-expanded","false");}};document.addEventListener("click",e=>{for(const o of groups)if(!o.btn.parentNode.contains(e.target)){o.c.hidden=!0;o.btn.setAttribute("aria-expanded","false");}});document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;const openG=groups.find(o=>!o.c.hidden);if(openG){closeAll();openG.btn.focus();}else if(h?.getAttribute("aria-expanded")==="true"){h.click();h.focus();}});h?.addEventListener("click",()=>{const e=h.getAttribute("aria-expanded")!=="true";h.setAttribute("aria-expanded",String(e));h.setAttribute("aria-label",e?"Close navigation menu":"Open navigation menu");if(!e)closeAll();N.classList.toggle("hz-mobile-open",e);});})();
