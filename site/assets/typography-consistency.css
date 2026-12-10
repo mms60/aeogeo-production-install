@@ -657,6 +657,14 @@ html body :is(main,#root,#home):is(main,#root,#home) :is(h3):not(header *,footer
   font-family:var(--type-display)!important; font-size:var(--type-h3)!important; line-height:1.25!important;
   font-weight:600!important; letter-spacing:normal!important;
 }
+/* A card title is not a section subheading. The homepage reads its card titles
+   on the card step (18px), so cards on every other page take the same step.
+   Without this rule the h3 rule above pulls every card title to the section
+   size, and the card text looks twice as large as the homepage. */
+html body :is(main,#root):not(#home) :is(.glass,.card,.hz-use-grid article,.hz-plan,.cc-card,.pillar-card) :is(h3):not(header *,footer *){
+  font-size:var(--type-card-title)!important;
+  line-height:1.35!important;
+}
 html body main#home.home:is(main) :is(h1):not(header *,footer *){
   font-size:var(--type-h1)!important; line-height:1.15!important;
 }
@@ -664,7 +672,7 @@ html body main#home.home:is(main) :is(h2):not(header *,footer *){
   font-size:var(--type-h2)!important; line-height:1.2!important;
 }
 html body main#home.home:is(main) :is(h3):not(header *,footer *){
-  font-size:var(--type-h3)!important; line-height:20px!important;
+  font-size:var(--type-h3)!important; line-height:1.25!important;
 }
 /* Headings that sit outside <main> (page-level banners) keep their own line rhythm. */
 html body > :not(header):not(nav):not(footer) :is(h1){font-family:var(--type-display)!important;font-size:var(--type-h1)!important;line-height:1.15!important;font-weight:600!important;letter-spacing:-.03em!important}
