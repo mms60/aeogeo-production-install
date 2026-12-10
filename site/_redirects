@@ -192,6 +192,12 @@ https://www.aeogeosearch.com/*  https://aeogeosearch.com/:splat  301!
 /apple-touch-icon.png              /images/aeogeo-header-logo.png  200
 /apple-touch-icon-precomposed.png  /images/aeogeo-header-logo.png  200
 
+# Retired Directory Listing Kit product page. The only live remnant is the
+# /directory-listing-kit/thanks/ purchase receipt, so redirect the product URL only.
+/directory-listing-kit              /business-listing-builder/  301!
+/directory-listing-kit/             /business-listing-builder/  301!
+/directory-listing-kit/index.html   /business-listing-builder/  301!
+
 # Retired paths that were returning 404
 /blog              /learn    301!
 /blog/*            /learn    301!
