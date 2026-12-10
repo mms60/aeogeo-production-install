@@ -46,6 +46,11 @@ for (const [name, factory] of [
   });
 }
 
+// The shared endpoint also asks the business listing handler first; it is not
+// the subject of this test, so it answers "not mine" without touching a store.
+stub('../netlify/functions/lib/business-listing-webhook', {
+  configuredBusinessListingWebhook: () => async () => false
+});
 stub('../netlify/functions/lib/entity-purchases', {handleWebhook: async () => false});
 stub('../netlify/functions/lib/studio-link', {handleStudioWebhook: async () => false});
 stub('../netlify/functions/lib/content-decay-purchases', {

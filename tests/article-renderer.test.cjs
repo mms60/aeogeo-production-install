@@ -311,7 +311,9 @@ test('each prerendered article page mirrors the bundle article', () => {
       problems.push(`${label}: canonical is "${canonicalUrl}", expected "${url}"`);
     }
 
-    const quick = articleHtml.match(/Quick answer<\/h2>\s*<p[^>]*>([\s\S]*?)<\/div>/);
+    // The callout carries the label as a paragraph (the renderer's quickLabel)
+    // and the answer as the next paragraph. Both the SPA and the pages use it.
+    const quick = articleHtml.match(/<p\b[^>]*>\s*Quick answer(?:\s*:[^<]*)?\s*<\/p>\s*<p\b[^>]*>([\s\S]*?)<\/p>/i);
     if (article.answer) {
       if (!quick) {
         problems.push(`${label}: quick answer block is missing`);
