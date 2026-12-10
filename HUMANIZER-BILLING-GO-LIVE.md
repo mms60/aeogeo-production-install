@@ -48,6 +48,22 @@ deploy cannot open a payment.
      https://aeogeosearch.com/.netlify/functions/humanizer-checkout
    ```
 
+   PowerShell on Windows: write the command on one line, and write `curl.exe`,
+   not `curl`. In PowerShell, `curl` means `Invoke-WebRequest`, and a backslash
+   does not join lines.
+
+   ```
+   curl.exe -s -o - -w "%{http_code}" -X POST -H "content-type: application/json" -d '{"email":"you@your-domain.com","plan":"beginner","interval":"month"}' https://aeogeosearch.com/.netlify/functions/humanizer-checkout
+   ```
+
+   Or use pure PowerShell:
+
+   ```powershell
+   $body = '{"email":"you@your-domain.com","plan":"beginner","interval":"month"}'
+   try { Invoke-RestMethod -Method Post -ContentType 'application/json' -Body $body -Uri 'https://aeogeosearch.com/.netlify/functions/humanizer-checkout' | ConvertTo-Json }
+   catch { $_.Exception.Response.StatusCode.value__; $_.ErrorDetails.Message }
+   ```
+
    Expected: `503 {"code":"webhook_not_configured"}`. A `200` here is a fault:
    stop, and check that `HUMANIZER_CHECKOUT_LIVE` is unset.
 
@@ -96,6 +112,22 @@ Do not skip this step. The switch in step 4 opens the checkout for real money.
      -H "content-type: application/json" \
      -d '{"email":"you@your-domain.com","plan":"beginner","interval":"month"}' \
      https://aeogeosearch.com/.netlify/functions/humanizer-checkout
+   ```
+
+   PowerShell on Windows: write the command on one line, and write `curl.exe`,
+   not `curl`. In PowerShell, `curl` means `Invoke-WebRequest`, and a backslash
+   does not join lines.
+
+   ```
+   curl.exe -s -o - -w "%{http_code}" -X POST -H "content-type: application/json" -d '{"email":"you@your-domain.com","plan":"beginner","interval":"month"}' https://aeogeosearch.com/.netlify/functions/humanizer-checkout
+   ```
+
+   Or use pure PowerShell:
+
+   ```powershell
+   $body = '{"email":"you@your-domain.com","plan":"beginner","interval":"month"}'
+   try { Invoke-RestMethod -Method Post -ContentType 'application/json' -Body $body -Uri 'https://aeogeosearch.com/.netlify/functions/humanizer-checkout' | ConvertTo-Json }
+   catch { $_.Exception.Response.StatusCode.value__; $_.ErrorDetails.Message }
    ```
 
    Expected: `200` with a `url` that starts with `https://checkout.stripe.com/`.
