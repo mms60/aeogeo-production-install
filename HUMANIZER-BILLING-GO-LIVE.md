@@ -21,12 +21,17 @@ sets `HUMANIZER_CHECKOUT_LIVE=1`. Do the steps in the order below.
 
 | Check | Result |
 |---|---|
-| Humanizer events on the live endpoint | not added yet |
+| Humanizer events on the live endpoint | **done** on 10 December 2026 |
 | `HUMANIZER_CHECKOUT_LIVE` | not set, so checkout is paused |
 | `POST /humanizer-checkout` | `503 {"code":"webhook_not_configured"}` |
 
-The grant and revoke code is in the repository. Only the events and the switch
-are missing.
+The live endpoint `we_1UVwibBIJX5f6WmhDcFQseNs` (named "netify") already
+carries `checkout.session.completed`, `customer.subscription.updated` and
+`customer.subscription.deleted`, beside the events that the other products use.
+The grant and revoke code is in the repository too.
+
+One step is left: set `HUMANIZER_CHECKOUT_LIVE=1` and deploy again. Step 2 below
+is kept so the order stays on the page, and it needs no work now.
 
 ## Step 1. Deploy the code first
 
@@ -46,7 +51,7 @@ deploy cannot open a payment.
    Expected: `503 {"code":"webhook_not_configured"}`. A `200` here is a fault:
    stop, and check that `HUMANIZER_CHECKOUT_LIVE` is unset.
 
-## Step 2. Add the humanizer events to the live endpoint
+## Step 2. Add the humanizer events to the live endpoint (done)
 
 1. Open Stripe, and switch to **Live mode**.
 2. Go to **Developers -> Webhooks**, and open the endpoint that ends with
