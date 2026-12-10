@@ -80,9 +80,10 @@ async function applySubscription(subscription, emailHash) {
     return {revoked: status};
   }
 
-  const periodEnd = subscription.current_period_end
-    ? new Date(subscription.current_period_end * 1000).toISOString()
-    : null;
+  // Newer Stripe API versions keep the period end on the subscription item.
+  const periodEndSeconds =
+    subscription.current_period_end || subscription?.items?.data?.[0]?.current_period_end;
+  const periodEnd = periodEndSeconds ? new Date(periodEndSeconds * 1000).toISOString() : null;
   if (!periodEnd) {
     console.error('Humanizer webhook had no current_period_end');
     return {ignored: 'no_period_end'};
