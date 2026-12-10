@@ -129,4 +129,4 @@ section:has(+ #aeom-letters) > div {
 
 /* Card headings in this page sit inside the shared .pillar-title wrapper, whose
    20px line height crushes a 28px heading. Give the leading back to the size. */
-.pillar-title h3,.metric-grid h3{line-height:1.25!important}
+h3.text-2xl,h3.text-xl,h3.text-lg{line-height:1.25!important}
