@@ -86,11 +86,12 @@
   background-repeat: no-repeat, no-repeat;
 }
 
-/* Phones take the 900px copy (about 50 KB) instead of the 636 KB original,
-   with the same fade scaled to the shorter band. */
+/* Phones take the 900px copy (about 50 KB) instead of the 636 KB original.
+   The dark layer stays thin near the top so the road of light shows, then it
+   thickens behind the kicker and the heading, and goes solid under the tabs. */
 @media (max-width: 767px) {
   #home #faq {
-    background-image: linear-gradient(180deg, rgb(5 13 33 / 0.42) 0, rgb(5 13 33 / 0.8) 50vw, rgb(5 13 33 / 1) 74vw), url("/images/faq-digital-road-small.jpeg");
+    background-image: linear-gradient(180deg, rgb(5 13 33 / 0.1) 0, rgb(5 13 33 / 0.1) 16vw, rgb(5 13 33 / 0.3) 21vw, rgb(5 13 33 / 0.55) 25vw, rgb(5 13 33 / 0.6) 36vw, rgb(5 13 33 / 0.7) 48vw, rgb(5 13 33 / 0.92) 64vw, rgb(5 13 33 / 1) 82vw), url("/images/faq-digital-road-small.jpeg");
   }
 }
 
@@ -1921,11 +1922,13 @@
     letter-spacing: 0.08em !important;
   }
   html body #home .ed-note-bar .ed-btn {
-    border-radius: 999px !important;
-    font-size: 0.75rem !important;
-    font-weight: 700 !important;
-    line-height: 1.5 !important;
-    padding: 0.75rem 1.25rem !important;
+    border-radius: 9999px !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    line-height: 20px !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    padding: 14px 28px !important;
   }
   html body #home .ed-audit .ed-scorecard p {
     margin-top: 0.125rem !important;
@@ -2158,11 +2161,14 @@
     -webkit-text-fill-color: currentColor !important;
     color: #34d399 !important;
   }
+  /* Phone: the kicker sits with its own paragraph. The paragraph carries the
+     shared 15px gap from the rhythm rules, so a 24px bottom margin made the
+     pair read 39px apart on a 390px screen. */
   html body #home .ed-kicker, html body #home .ed-kicker--mint {
     -webkit-text-fill-color: currentColor !important;
     color: #34d399 !important;
     line-height: 1.5 !important;
-    margin-block: 0 24px !important;
+    margin-block: 0 0 !important;
   }
   html body #home .ed-audit h2 + .ed-lede, html body #home .ed-head h2 + .ed-lede {
     margin-top: 20px !important;
@@ -3263,19 +3269,21 @@ html body #home#home .ed-suite-card .ed-card-subhead {
   -webkit-text-fill-color: currentColor;
 }
 
-/* The hero CTAs live in the rail under the live-answer card, where both buttons
-   have to share one line, so they take a slimmer pill than the default button
-   padding. The padding has to beat the .btn-primary/.btn-secondary rules, which
-   are !important inside @layer theme, so it sits in the same layer with a third
-   ID on the selector. */
+/* The hero CTAs share one line and use the same pill shape as every other CTA.
+   The values have to beat the .btn-primary/.btn-secondary rules, which are
+   !important inside @layer theme, so they sit in the same layer with a third ID
+   on the selector. */
 html body #home#home .ed-hero-side .ed-hero-actions {
   gap: 0.75rem !important;
+  flex-wrap: wrap;
 }
 
 @layer theme {
   html body #home#home#home .ed-hero-side .ed-hero-actions .ed-btn {
-    min-height: 0 !important;
-    padding: 0.7rem 1.25rem !important;
+    min-height: 48px !important;
+    height: 48px !important;
+    padding: 14px 28px !important;
+    border-radius: 9999px !important;
   }
 }
 
@@ -3317,4 +3325,35 @@ html body #home#home .ed-hero-side .ed-hero-actions {
   #home#home#home #process .ed-aeom-step .ed-aeom-link > p:first-of-type {
     min-height: 0;
   }
+}
+
+/* The note-bar CTA matches the label size of every other CTA pill. */
+html body #home#home .ed-note-bar .ed-btn {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+
+/* Every homepage CTA pill is one shape: 48px tall, fully rounded, 14px label. */
+html body #home#home .ed-btn {
+  height: 48px !important;
+  min-height: 48px !important;
+  line-height: 20px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+html body #home#home .ed-btn:not(.ed-btn--xs):not(.ed-btn--sm) {
+  padding: 14px 28px !important;
+  border-radius: 9999px !important;
+}
+html body #home#home#home .ed-btn {
+  font-size: 14px !important;
+}
+/* The pricing note-bar CTA matches the other homepage pills. */
+html body #pricing .ed-note-bar .ed-btn {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  padding: 14px 28px !important;
+  border-radius: 9999px !important;
 }
