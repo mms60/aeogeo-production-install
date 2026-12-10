@@ -73,6 +73,17 @@ exports.handler = async event => {
     return reply(503, {error: 'Checkout is not available right now. Please try again later.'});
   }
 
+  // A paid session grants nothing on its own: only the verified webhook grants
+  // the plan. Without its signing secret a buyer would pay and get nothing, so
+  // no session opens until the webhook is connected.
+  if (!process.env.STRIPE_WEBHOOK_SECRET && !process.env.STRIPE_WEBHOOK_SECRET_TEST) {
+    console.error('Humanizer checkout is paused: the Stripe webhook secret is not set');
+    return reply(503, {
+      error: 'Checkout is paused until payment confirmation is connected. Please try again later.',
+      code: 'webhook_not_configured'
+    });
+  }
+
   try {
     const session = await stripe('checkout/sessions', {
       method: 'POST',
