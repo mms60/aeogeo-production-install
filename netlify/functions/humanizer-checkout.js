@@ -24,6 +24,21 @@ const PRICES = {
   },
 };
 
+// Test mode lets an end-to-end check run against Stripe test mode. It stays off
+// unless HUMANIZER_STRIPE_TEST is 1 and the caller sends the matching token, so
+// production keeps opening live sessions.
+const TEST_MODE = process.env.HUMANIZER_STRIPE_TEST === '1';
+const TEST_PRICES = {
+  beginner: {
+    month: process.env.STRIPE_TEST_PRICE_BEGINNER_MONTH,
+    year: process.env.STRIPE_TEST_PRICE_BEGINNER_YEAR,
+  },
+  professional: {
+    month: process.env.STRIPE_TEST_PRICE_PROFESSIONAL_MONTH,
+    year: process.env.STRIPE_TEST_PRICE_PROFESSIONAL_YEAR,
+  },
+};
+
 const EMAIL = /^[^\s@]{1,64}@[^\s@.]+(\.[^\s@.]+)+$/;
 
 const hashEmail = (email) =>
@@ -68,7 +83,21 @@ exports.handler = async event => {
     return reply(400, {error: 'Enter the email address for your account.'});
   }
 
-  if (!process.env.STRIPE_SECRET_KEY) {
+  const token = process.env.HUMANIZER_TEST_TOKEN;
+  const isTest = Boolean(
+    TEST_MODE &&
+      token &&
+      (event.headers?.['x-humanizer-test'] || event.headers?.['X-Humanizer-Test']) === token
+  );
+  const prices = isTest ? TEST_PRICES : PRICES;
+  const testKey = process.env.STRIPE_MONTHLY_TEST_SECRET_KEY;
+
+  if (isTest && (!testKey || !prices[plan][interval])) {
+    console.error('Humanizer test checkout is not wired: test key or test price missing');
+    return reply(503, {error: 'Test checkout is not configured.', code: 'test_checkout_not_configured'});
+  }
+
+  if (!isTest && !process.env.STRIPE_SECRET_KEY) {
     console.error('Humanizer checkout has no Stripe server key');
     return reply(503, {error: 'Checkout is not available right now. Please try again later.'});
   }
@@ -76,7 +105,8 @@ exports.handler = async event => {
   // A paid session grants nothing on its own: only the verified webhook grants
   // the plan. Without the humanizer endpoint's signing secret a buyer would pay
   // and get nothing, so no session opens until the webhook is connected.
-  if (!process.env.STRIPE_HUMANIZER_WEBHOOK_SECRET && !process.env.STRIPE_WEBHOOK_SECRET_TEST) {
+  const webhookSecret = isTest ? process.env.STRIPE_WEBHOOK_SECRET_TEST : process.env.STRIPE_HUMANIZER_WEBHOOK_SECRET;
+  if (!webhookSecret) {
     console.error('Humanizer checkout is paused: the Stripe webhook secret is not set');
     return reply(503, {
       error: 'Checkout is paused until payment confirmation is connected. Please try again later.',
@@ -89,7 +119,7 @@ exports.handler = async event => {
       method: 'POST',
       data: {
         mode: 'subscription',
-        'line_items[0][price]': PRICES[plan][interval],
+        'line_items[0][price]': prices[plan][interval],
         'line_items[0][quantity]': 1,
         customer_email: email,
         allow_promotion_codes: 'true',
@@ -104,7 +134,8 @@ exports.handler = async event => {
         'subscription_data[metadata][interval]': interval,
         'subscription_data[metadata][email_hash]': hashEmail(email),
       },
-      idempotency: 'humanizer-' + hashEmail(email) + '-' + plan + '-' + interval,
+      idempotency: 'humanizer-' + hashEmail(email) + '-' + plan + '-' + interval + (isTest ? '-test' : ''),
+      ...(isTest ? {key: testKey} : {}),
     });
 
     if (!session || typeof session.url !== 'string') {

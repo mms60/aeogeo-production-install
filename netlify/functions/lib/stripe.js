@@ -1,8 +1,8 @@
 'use strict';
 const crypto=require('node:crypto');
 const {requireStripeCredential}=require('./stripe-credential');
-async function stripe(path,{method='GET',data,idempotency}={}){
- const {key}=requireStripeCredential();
+async function stripe(path,{method='GET',data,idempotency,key:keyOverride}={}){
+ const {key}=keyOverride?{key:keyOverride}:requireStripeCredential();
  const form=new URLSearchParams();for(const [k,v] of Object.entries(data||{}))if(v!==undefined&&v!==null)form.set(k,String(v));
  let r;try{r=await fetch('https://api.stripe.com/v1/'+path,{method,headers:{Authorization:'Bearer '+key,'Stripe-Version':'2025-02-24.acacia',...(method==='POST'?{'Content-Type':'application/x-www-form-urlencoded'}:{}),...(idempotency?{'Idempotency-Key':idempotency}:{})},body:method==='POST'?form.toString():undefined,signal:AbortSignal.timeout(20000)});}catch{throw Object.assign(new Error('Stripe could not be reached. Reference: PAYMENT_STRIPE_NETWORK.'),{status:503,code:'PAYMENT_STRIPE_NETWORK'});}
  let body;try{body=await r.json();}catch{throw Object.assign(new Error('Stripe returned an unreadable response. Reference: PAYMENT_STRIPE_RESPONSE.'),{status:503,code:'PAYMENT_STRIPE_RESPONSE'});}

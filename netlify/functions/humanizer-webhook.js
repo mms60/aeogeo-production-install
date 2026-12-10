@@ -59,7 +59,16 @@ async function rpc(name, body) {
 
 async function applySubscription(subscription, emailHash) {
   const priceId = subscription?.items?.data?.[0]?.price?.id;
-  const mapped = PRICES[priceId];
+  let mapped = PRICES[priceId];
+  if (!mapped) {
+    // Test-mode prices differ from the live prices above. The checkout writes the
+    // plan and interval into the subscription metadata, so read them from there.
+    const metaPlan = String(subscription?.metadata?.plan || '').toLowerCase();
+    const metaInterval = String(subscription?.metadata?.interval || '').toLowerCase();
+    if ((metaPlan === 'beginner' || metaPlan === 'professional') && (metaInterval === 'month' || metaInterval === 'year')) {
+      mapped = {plan: metaPlan, interval: metaInterval};
+    }
+  }
   if (!mapped) {
     console.error('Humanizer webhook saw an unknown price', String(priceId || 'none'));
     return {ignored: 'unknown_price'};
