@@ -157,7 +157,7 @@ html body .geo-legal-links .geo-footer-badges img.geo-footer-badge{display:block
 
 /* Visibility tool hero: photographic wave backdrop behind the first section only. */
 .visibility-hero-section{position:relative;isolation:isolate;overflow:hidden;background-color:#050b1f}
-.visibility-hero-photo{position:absolute;inset:0;z-index:0;pointer-events:none;background-color:#050b1f;background-image:url(/images/visibility-hero-wave.jpg);background-repeat:no-repeat;background-position:center top;background-size:cover}
+.visibility-hero-photo{position:absolute;inset:0;z-index:0;pointer-events:none;background-color:#050b1f;background-image:url(/images/visibility-hero-wave.webp);background-repeat:no-repeat;background-position:center top;background-size:cover}@media(max-width:767px){.visibility-hero-photo{background-image:url(/images/visibility-hero-wave-small.webp)}}
 .visibility-hero-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,11,31,.90) 0%,rgba(5,11,31,.74) 42%,rgba(5,11,31,.42) 72%,rgba(5,11,31,.30) 100%),linear-gradient(180deg,rgba(5,11,31,.85) 0%,rgba(5,11,31,.42) 26%,rgba(5,11,31,.42) 62%,rgba(5,11,31,.94) 100%)}
 @media(max-width:1023px){
   .visibility-hero-photo{background-position:center top}
