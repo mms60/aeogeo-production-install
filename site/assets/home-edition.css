@@ -104,7 +104,6 @@
   align-items: center;
   gap: 0.5rem;
   font-family: var(--ed-display);
-  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.3;
   letter-spacing: 0.12em;
@@ -1860,7 +1859,9 @@
   html body #home .ed-hero-lede {
     font-size: 1rem !important;
   }
-  html body #home li, html body #home p, html body #home summary {
+  /* Eyebrow labels are paragraphs too. They are left out here so the shared
+     eyebrow rule keeps their line-height, size and colour. */
+  html body #home :is(li,p,summary):not(:is([class*="kicker"],[class*="eyebrow"])) {
     line-height: 1.625 !important;
   }
   html body #home .ed-checks, html body #home .ed-suite-card p {
@@ -2167,7 +2168,6 @@
   html body #home .ed-kicker, html body #home .ed-kicker--mint {
     -webkit-text-fill-color: currentColor !important;
     color: #34d399 !important;
-    line-height: 1.5 !important;
     margin-block: 0 0 !important;
   }
   html body #home .ed-audit h2 + .ed-lede, html body #home .ed-head h2 + .ed-lede {
@@ -2271,9 +2271,6 @@
     background: linear-gradient(135deg, #122745 0%, #0d1b36 70%) !important;
     border-bottom: 1px solid #2b4368 !important;
     padding: 40px 40px 34px !important;
-  }
-  html body #home#home .ed-proof-intro .ed-kicker {
-    letter-spacing: 0.1em !important;
   }
   html body #home#home .ed-proof-intro .ed-kicker svg {
     --ed-icon: #34d399;
@@ -2711,8 +2708,8 @@ html body #home#home .ed-audit > div:last-child .ed-form-mini h3 {
   font-size: 1rem !important;
   line-height: 1.35 !important;
 }
-html body #home#home .ed-audit > div:last-child .ed-form > p,
-html body #home#home .ed-audit > div:last-child .ed-form-mini p {
+html body #home#home .ed-audit > div:last-child .ed-form > p:not([class*="kicker"]):not([class*="eyebrow"]),
+html body #home#home .ed-audit > div:last-child .ed-form-mini p:not([class*="kicker"]):not([class*="eyebrow"]) {
   font-size: var(--type-body-size) !important;
   line-height: 1.6 !important;
 }

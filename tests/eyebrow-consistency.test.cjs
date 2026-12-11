@@ -71,7 +71,10 @@ test('site.css keeps the .list-disc utility that article bullet lists depend on'
 });
 
 test('the shared eyebrow rule covers every eyebrow class at the standard color and size', () => {
-  const rule = typographyCss.match(/html\s+body\s+:is\(([\s\S]*?)\)\s*\{([^}]*)\}/i);
+  // Find the shared eyebrow rule by what it declares, not by being the first
+  // "html body :is(...)" rule in the file: the form rules use that shape too.
+  const rule = [...typographyCss.matchAll(/html\s+body\s+:is\(([\s\S]*?)\)(?:\[class\])?\s*\{([^}]*)\}/gi)]
+    .find(match => /--type-eyebrow-size/.test(match[2]));
   assert.ok(rule, 'expected the shared eyebrow rule in typography-consistency.css');
 
   const coveredClasses = new Set(

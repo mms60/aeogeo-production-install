@@ -189,31 +189,6 @@ p.type-h2,h2.type-h2{
   #root:has(#robots-txt-generator) button[class*="size-7"]::after{content:"";position:absolute;inset:-8px}
 }
 
-/* Eyebrow labels: one color and one size on every page. The [class] at the end
-   of the selector lifts this rule above the Tailwind text utilities and the page
-   stylesheets, and the @layer theme copy at the end of this file outranks every
-   unlayered !important rule, so a page cannot keep its own eyebrow color. */
-html body :is(
-  .eyebrow,.hr-eyebrow,.st-eyebrow,.cc-eyebrow,.route-eyebrow,.hz-eyebrow,.ea-card-eyebrow,.ahe-eyebrow,.bl-eyebrow,
-  .bl-tier-kicker,.ss-kicker,.badge-pill,
-  .ea-output-kicker,.kicker,.cd-kicker,.route-role,.kit-hero-card-label,.hr-card-number,.tag,
-  .ed-card-eyebrow,
-  p[class~="uppercase"][class~="text-royal-400"],
-  p[class~="uppercase"][class~="text-royal-300"],
-  :is(h1,h2,h3,h4,h5,h6)[class~="uppercase"]:is([class~="text-royal-400"],[class~="text-royal-300"]),
-  span[class~="uppercase"][class~="text-royal-400"]:not([class*="rounded-full"]),
-  .ed-kicker
-){
-  color:#34d399!important;
-  -webkit-text-fill-color:#34d399!important;
-  font-size:var(--type-eyebrow-size)!important;
-  line-height:1.4!important;
-  font-weight:600!important;
-  letter-spacing:.13em!important;
-  text-transform:uppercase!important;
-  margin:0 0 12px!important;
-}
-
 /* Navigation links: 14px medium, in the header and the footer both. */
 html body header nav a,
 html body header .nav-link,
@@ -854,8 +829,10 @@ html body #home#home .ed-track-sub{
 }
 
 
-/* Body copy: the site's one reading size, with 1.85 leading */
-html body #home#home :is(p,li,dt,dd,td,figcaption,blockquote){
+/* Body copy: the site's one reading size, with 1.85 leading. Eyebrow labels are
+   paragraphs too, so they are left out here: the shared eyebrow rule sets their
+   size, and this rule must not fight it. */
+html body #home#home :is(p,li,dt,dd,td,figcaption,blockquote):not(:is([class*="eyebrow"],[class*="kicker"],.tag,.badge-pill,.route-role,.hr-card-number,.kit-hero-card-label)){
   font-size:var(--type-body-size)!important;
   line-height:1.6!important;
 }
@@ -867,12 +844,13 @@ html body #home#home .ed-hero > p{
   line-height:1.6!important;
 }
 
-/* Card body, feature lists, FAQ answers and tables: 14px */
-html body #home#home :is(.ed-card,.ed-plan,.ed-faq,.ed-suite-card,.ed-addon,.ed-path,.ed-mini,.ed-form-mini,.ed-checks) :is(p,li,strong,td,dd){
+/* Card body, feature lists, FAQ answers and tables: 14px. Eyebrow labels are
+   left out: the shared eyebrow rule owns their size. */
+html body #home#home :is(.ed-card,.ed-plan,.ed-faq,.ed-suite-card,.ed-addon,.ed-path,.ed-mini,.ed-form-mini,.ed-checks) :is(p,li,strong,td,dd):not(:is([class*="kicker"],[class*="eyebrow"])){
   font-size:var(--type-small-size)!important;
   line-height:1.55!important;
 }
-html body #home#home #faq :is(p,li,details *),
+html body #home#home #faq :is(p,li,details *):not(:is([class*="kicker"],[class*="eyebrow"])),
 html body #home#home #faq summary{
   font-size:.875rem!important;
   line-height:1.8!important;
@@ -910,8 +888,7 @@ html body #home#home .ed-close-actions a *{
 
 /* Forms: 12px bold labels, 14px fields */
 html body #home#home .ed-runner-form label,
-html body #home#home .ed-form label,
-html body #home#home .ed-form p.ed-kicker{
+html body #home#home .ed-form label{
   font-size:.75rem!important;
   line-height:1.5!important;
   font-weight:700!important;
@@ -946,7 +923,6 @@ html body #home#home .ed-signals span,
 html body #home#home .ed-answer-top span,
 html body #home#home .ed-outcome > span,
 html body #home#home .ed-price-box span,
-html body #home#home .ed-kicker,
 html body #home#home .ed-plan-note,
 html body #home#home .ed-plan-note a{
   font-size:.75rem!important;
@@ -1538,18 +1514,6 @@ html body #snapshot-result div[style*="clamp(2.5rem, 7vw, 3.5rem)"]{
   line-height:1.15!important;
 }
 
-/* Audit follow-up: these three eyebrows were picked up by local paragraph or
-   comparison rules at 16px, 13px and 14px. Keep the shared 12px/18px eyebrow
-   step; the comparison heading beneath "Strategic comparison" stays at 16px. */
-@layer theme{
-  html body #home#home .ed-compare > div > p.ed-kicker,
-  html body #home#home .ed-audit > div:last-child .ed-form > p.ed-kicker,
-  html body #home#home #faq .ed-head p.ed-kicker{
-    font-size:.75rem!important;
-    line-height:1.5!important;
-  }
-}
-
 /* ---------------------------------------------------------------------------
    RESOURCE LIBRARY ARTICLES
    The guide pages used to carry their own smaller heading steps (32/36 titles,
@@ -1648,24 +1612,13 @@ html body main :is(div, aside, figure, section)[class*="rounded-"] + :where(p, u
   }
 }
 
-/* Eyebrow labels on the homepage: the same green and the same size as the rest of
-   the site. @layer theme ranks first, so this copy outranks the homepage's own
-   layered !important sizes. The #home#home#home twin is the one that wins: the
-   homepage ships id-scoped kicker rules of its own, and ids decide the cascade
-   before classes do, so this rule carries one more id than the strongest. */
+/* Eyebrow labels: one color, one size and one tracking on every page. The rule
+   sits in @layer theme because a layered !important declaration outranks every
+   unlayered !important one, so a page rule cannot keep its own eyebrow color or
+   size. No page needs a stronger copy: the homepage kicker rules that used to
+   set their own sizes are deleted, not overruled. */
 @layer theme {
   html body :is(
-  .eyebrow,.hr-eyebrow,.st-eyebrow,.cc-eyebrow,.route-eyebrow,.hz-eyebrow,.ea-card-eyebrow,.ahe-eyebrow,.bl-eyebrow,
-    .bl-tier-kicker,.ss-kicker,.badge-pill,
-    .ea-output-kicker,.kicker,.cd-kicker,.route-role,.kit-hero-card-label,.hr-card-number,.tag,
-    .ed-card-eyebrow,
-    p[class~="uppercase"][class~="text-royal-400"],
-    p[class~="uppercase"][class~="text-royal-300"],
-    :is(h1,h2,h3,h4,h5,h6)[class~="uppercase"]:is([class~="text-royal-400"],[class~="text-royal-300"]),
-    span[class~="uppercase"][class~="text-royal-400"]:not([class*="rounded-full"]),
-    .ed-kicker
-  )[class],
-  html body #home#home#home :is(
   .eyebrow,.hr-eyebrow,.st-eyebrow,.cc-eyebrow,.route-eyebrow,.hz-eyebrow,.ea-card-eyebrow,.ahe-eyebrow,.bl-eyebrow,
     .bl-tier-kicker,.ss-kicker,.badge-pill,
     .ea-output-kicker,.kicker,.cd-kicker,.route-role,.kit-hero-card-label,.hr-card-number,.tag,
