@@ -43,6 +43,10 @@ This is a website-only first release. It does not yet check Google Business Prof
 5. Deploy, then update Supabase redirect URLs and Stripe webhook URL to the production domain.
 6. Test a successful checkout, a failed/cancelled checkout, subscription cancellation, and a scan with/without credits before accepting customers.
 
+## Runbooks
+
+- [Humanizer billing go-live steps](HUMANIZER-BILLING-GO-LIVE.md): the checkout switch, the Stripe events and the buyer emails.
+
 ## Security and launch checklist
 - Never put `SUPABASE_SERVICE_ROLE_KEY`, Stripe secret, webhook secret, or OpenAI key in a `NEXT_PUBLIC_` variable.
 - Enable Stripe webhook signature verification (already implemented).
