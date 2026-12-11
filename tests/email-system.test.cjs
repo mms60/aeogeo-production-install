@@ -368,6 +368,26 @@ test('a humanizer purchase gets a receipt, and a cancellation gets its own notic
   assert.match(cancelMail.html, /2026-12-11/);
   assert.match(cancelMail.html, /one text each week for free/);
 
+  // Newer Stripe API versions put the period end on items[0], not on the
+  // subscription. The notice and the key must use it when the top-level field
+  // is absent, as humanizer-webhook.js already does for the grant.
+  const itemCancel = {id: 'evt_hz_cancel_items', type: 'customer.subscription.updated', data: {object: {id: 'sub_hz_items', status: 'active', cancel_at_period_end: true, customer: 'cus_hz', metadata: tags, items: {data: [{id: 'si_hz', current_period_end: 1800000000}]}}}};
+  const itemCanceled = await notifyStripeEvent(itemCancel, {
+    env: ENV,
+    fetchImpl,
+    lookupCustomerEmail: async () => 'buyer@example.com'
+  });
+  assert.equal(itemCanceled.sent, true);
+  assert.equal(itemCanceled.kind, 'humanizer_canceled');
+  const itemSend = sends[sends.length - 1];
+  assert.equal(itemSend.data.accessUntil, '2027-01-15');
+  assert.equal(itemSend.idempotencyKey, 'stripe:evt_hz_cancel_items:humanizer_canceled:2027-01-15');
+
+  const {handler: itemHandler, calls: itemCalls} = await handlerFor({});
+  const itemRendered = await itemHandler(makeRequest(itemSend, {headers: {authorization: 'Bearer ' + ENV.SUPABASE_SERVICE_ROLE_KEY}}));
+  assert.equal(itemRendered.status, 202);
+  assert.match(itemCalls.resend[0].body.subject, /will end on 2027-01-15/);
+
   const quiet = [
     {id: 'evt_hz_upd', type: 'customer.subscription.updated', data: {object: {id: 'sub_hz', status: 'active', metadata: tags}}},
     {id: 'evt_hz_del', type: 'customer.subscription.deleted', data: {object: {id: 'sub_hz', metadata: tags}}},

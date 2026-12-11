@@ -78,6 +78,13 @@ function customerIdOf(object) {
   return typeof customer === 'string' ? clean(customer) : clean(customer?.id);
 }
 
+// Newer Stripe API versions keep the period end on the subscription item, not
+// on the subscription. Read both, as humanizer-webhook.js does, so the notice
+// and the idempotency key carry the real end date.
+function periodEndOf(object) {
+  return object?.current_period_end || object?.items?.data?.[0]?.current_period_end || null;
+}
+
 function isHumanizerEvent(object) {
   const tags = [
     object?.metadata,
@@ -126,13 +133,14 @@ function describe(event, {recipient = ''} = {}) {
       // A subscription carries no address, only a customer id. The webhook asks
       // Stripe for the address, so the notice still reaches the buyer.
       if (!to) return {skip: 'no_customer_email', customer: customerIdOf(object)};
+      const accessUntil = dateOnly(periodEndOf(object));
       return {
         kind: 'humanizer_canceled',
         to,
-        idempotencyKey: key('humanizer_canceled:' + (dateOnly(object.current_period_end) || 'period_end')),
+        idempotencyKey: key('humanizer_canceled:' + (accessUntil || 'period_end')),
         data: {
           ...shared,
-          accessUntil: dateOnly(object.current_period_end)
+          accessUntil
         }
       };
     }
