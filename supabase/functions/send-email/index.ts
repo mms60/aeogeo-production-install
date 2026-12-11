@@ -8,6 +8,8 @@
 //   subscription_started  server only          -> the customer
 //   subscription_canceled server only          -> the customer
 //   notification          server only          -> the customer
+//   humanizer_receipt     server only          -> the customer
+//   humanizer_canceled    server only          -> the customer
 //
 // Secrets live in Supabase secrets and never reach the browser:
 //   RESEND_API_KEY, EMAIL_FROM, EMAIL_TO, EMAIL_IP_SALT (optional)

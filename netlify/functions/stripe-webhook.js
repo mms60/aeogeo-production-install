@@ -46,7 +46,21 @@ exports.handler = async event => {
  // billing answer: Stripe must not retry a payment that is already settled.
  try {
   const {notifyStripeEvent} = require('./lib/email-events');
-  const emailed = await notifyStripeEvent(e);
+  // A subscription event names the customer, not the address. Look it up in
+  // Stripe so a cancellation notice still reaches the buyer. A failed lookup
+  // returns an empty address and the email stays skipped.
+  const customerEmail = async id => {
+   if (!id || !process.env.STRIPE_SECRET_KEY) return '';
+   try {
+    const {stripe} = require('./lib/stripe');
+    const customer = await stripe('customers/' + encodeURIComponent(id));
+    return String(customer?.email || '');
+   } catch (error) {
+    console.error('Customer email lookup failed', id, error?.code || 'internal');
+    return '';
+   }
+  };
+  const emailed = await notifyStripeEvent(e, {lookupCustomerEmail: customerEmail});
   if (!emailed.sent) console.log('Customer email skipped', e.id, e.type, emailed.duplicate ? 'duplicate' : emailed.reason || 'skipped');
  } catch (emailError) {
   console.error('Customer email bridge failed', e.id, emailError?.message || 'internal');

@@ -303,7 +303,7 @@ test('Stripe events map to one customer email each, keyed per event', () => {
   assert.equal(noEmail.skip, 'no_customer_email');
 });
 
-test('a humanizer purchase gets one receipt that names the plan', async () => {
+test('a humanizer purchase gets a receipt, and a cancellation gets its own notice', async () => {
   const sends = [];
   const fetchImpl = async (url, init) => {
     sends.push(JSON.parse(init.body));
@@ -313,26 +313,60 @@ test('a humanizer purchase gets one receipt that names the plan', async () => {
   const paid = {id: 'evt_hz_paid', type: 'checkout.session.completed', data: {object: {id: 'cs_hz', payment_status: 'paid', amount_total: 1899, currency: 'usd', customer_details: {email: 'buyer@example.com'}, metadata: tags}}};
 
   const receipt = describe(paid);
-  assert.equal(receipt.kind, 'payment_succeeded');
+  assert.equal(receipt.kind, 'humanizer_receipt');
   assert.equal(receipt.to, 'buyer@example.com');
-  assert.equal(receipt.idempotencyKey, 'stripe:evt_hz_paid:payment_succeeded');
+  assert.equal(receipt.idempotencyKey, 'stripe:evt_hz_paid:humanizer_receipt');
   assert.equal(receipt.data.description, 'AI Content Humanizer, Beginner plan, billed monthly');
+  assert.equal(receipt.data.plan, 'Beginner plan');
+  assert.match(receipt.data.perks, /20,000 words a month/);
 
   const sent = await notifyStripeEvent(paid, {env: ENV, fetchImpl});
   assert.equal(sent.sent, true);
   assert.equal(sends.length, 1);
-  assert.equal(sends[0].to, 'buyer@example.com');
 
   const {handler, calls} = await handlerFor({});
   const rendered = await handler(makeRequest(sends[0], {headers: {authorization: 'Bearer ' + ENV.SUPABASE_SERVICE_ROLE_KEY}}));
   assert.equal(rendered.status, 202);
   const mail = calls.resend[0].body;
-  assert.match(mail.subject, /Payment received/);
-  assert.match(mail.html, /AI Content Humanizer, Beginner plan, billed monthly/);
+  assert.match(mail.subject, /receipt/i);
+  assert.match(mail.html, /Beginner plan/);
+  assert.match(mail.html, /20,000 words a month/);
   assert.match(mail.html, /\$18\.99/);
 
   const yearly = describe({id: 'evt_hz_year', type: 'checkout.session.completed', data: {object: {id: 'cs_hz_year', payment_status: 'paid', amount_total: 30229, currency: 'usd', customer_details: {email: 'yearbuyer@example.com'}, metadata: {product: 'humanizer', plan: 'professional', interval: 'year'}}}});
   assert.equal(yearly.data.description, 'AI Content Humanizer, Professional plan, billed yearly');
+  assert.match(yearly.data.perks, /60,000 words a month/);
+
+  // A cancellation is a subscription event. It names the customer id, not the
+  // address, so the bridge asks Stripe for the address before it sends.
+  const cancelEvent = {id: 'evt_hz_cancel', type: 'customer.subscription.updated', data: {object: {id: 'sub_hz', status: 'active', cancel_at_period_end: true, current_period_end: 1797000000, customer: 'cus_hz', metadata: tags}}};
+  const noAddress = describe(cancelEvent);
+  assert.equal(noAddress.skip, 'no_customer_email');
+  assert.equal(noAddress.customer, 'cus_hz');
+
+  const looked = [];
+  const canceled = await notifyStripeEvent(cancelEvent, {
+    env: ENV,
+    fetchImpl,
+    lookupCustomerEmail: async id => { looked.push(id); return 'buyer@example.com'; }
+  });
+  assert.deepEqual(looked, ['cus_hz']);
+  assert.equal(canceled.sent, true);
+  assert.equal(canceled.kind, 'humanizer_canceled');
+  const cancelSend = sends[sends.length - 1];
+  assert.equal(cancelSend.to, 'buyer@example.com');
+  assert.equal(cancelSend.data.plan, 'Beginner plan');
+  assert.equal(cancelSend.data.accessUntil, '2026-12-11');
+  assert.match(cancelSend.idempotencyKey, /^stripe:evt_hz_cancel:humanizer_canceled:/);
+
+  const {handler: cancelHandler, calls: cancelCalls} = await handlerFor({});
+  const cancelRendered = await cancelHandler(makeRequest(cancelSend, {headers: {authorization: 'Bearer ' + ENV.SUPABASE_SERVICE_ROLE_KEY}}));
+  assert.equal(cancelRendered.status, 202);
+  const cancelMail = cancelCalls.resend[0].body;
+  assert.match(cancelMail.subject, /will end on 2026-12-11/);
+  assert.match(cancelMail.html, /Beginner plan/);
+  assert.match(cancelMail.html, /2026-12-11/);
+  assert.match(cancelMail.html, /one text each week for free/);
 
   const quiet = [
     {id: 'evt_hz_upd', type: 'customer.subscription.updated', data: {object: {id: 'sub_hz', status: 'active', metadata: tags}}},
@@ -341,11 +375,12 @@ test('a humanizer purchase gets one receipt that names the plan', async () => {
     {id: 'evt_hz_unpaid', type: 'checkout.session.completed', data: {object: {id: 'cs_hz_unpaid', payment_status: 'unpaid', metadata: tags}}},
     {id: 'evt_hz_nomail', type: 'checkout.session.completed', data: {object: {id: 'cs_hz_nomail', payment_status: 'paid', metadata: tags}}}
   ];
+  const beforeQuiet = sends.length;
   for (const event of quiet) {
     const result = await notifyStripeEvent(event, {env: ENV, fetchImpl});
     assert.equal(result.sent, false, event.id);
   }
-  assert.equal(sends.length, 1);
+  assert.equal(sends.length, beforeQuiet);
 });
 
 test('the Stripe bridge posts to the edge function with the service credential', async () => {

@@ -33,7 +33,9 @@ const CUSTOMER_KINDS = new Set([
   'payment_failed',
   'subscription_started',
   'subscription_canceled',
-  'notification'
+  'notification',
+  'humanizer_receipt',
+  'humanizer_canceled'
 ]);
 
 const NETLIFY_PREVIEW = /^https:\/\/[a-z0-9-]+(--[a-z0-9-]+)?\.netlify\.app$/;
@@ -220,6 +222,66 @@ function subscriptionMessage(input) {
       '',
       'Questions? Reply to this email or call (469) 905-2836.'
     ].filter(Boolean).join('\n')
+  };
+}
+
+function humanizerReceiptMessage(input) {
+  const {data} = input;
+  const amount = money(data.amount, data.currency);
+  const plan = clean(data.plan || 'your plan');
+  const interval = clean(data.interval || 'monthly');
+  const perks = clean(data.perks || '');
+  const title = 'Your AI Content Humanizer plan is active';
+  const item = 'AI Content Humanizer ' + plan;
+  return {
+    subject: 'Your AI Content Humanizer receipt \u2014 ' + plan,
+    html: layout(title, [
+      'Thank you. Your ' + escapeHtml(item) + ' is active' + (amount ? ', and we received ' + escapeHtml(amount) + '.' : '.'),
+      perks ? 'Your plan includes ' + escapeHtml(perks) + '.' : '',
+      'It renews ' + escapeHtml(interval) + ' until you cancel. You can cancel any time from '
+        + '<a href="https://aeogeosearch.com/account/">your account</a>.',
+      'Open the humanizer: <a href="https://aeogeosearch.com/ai-content-humanizer">aeogeosearch.com/ai-content-humanizer</a>.',
+      data.reference ? 'Receipt reference: ' + escapeHtml(clean(data.reference)) : '',
+      'Questions? Reply to this email or call (469) 905-2836.'
+    ].filter(Boolean)),
+    text: [
+      title,
+      '',
+      'Thank you. Your ' + item + ' is active' + (amount ? ', and we received ' + amount + '.' : '.'),
+      perks ? 'Your plan includes ' + perks + '.' : '',
+      'It renews ' + interval + ' until you cancel. You can cancel any time from your account: https://aeogeosearch.com/account/',
+      'Open the humanizer: https://aeogeosearch.com/ai-content-humanizer',
+      data.reference ? 'Receipt reference: ' + clean(data.reference) : '',
+      '',
+      'Questions? Reply to this email or call (469) 905-2836.'
+    ].filter(Boolean).join('\n')
+  };
+}
+
+function humanizerCanceledMessage(input) {
+  const {data} = input;
+  const plan = clean(data.plan || 'your plan');
+  const until = clean(data.accessUntil || '');
+  const title = 'Your AI Content Humanizer plan will end';
+  return {
+    subject: title + (until ? ' on ' + until : ''),
+    html: layout(title, [
+      'You canceled your AI Content Humanizer ' + escapeHtml(plan) + '. It stays active until '
+        + escapeHtml(until || 'the end of the paid period') + ' and will not renew.',
+      'After that date you can still humanize one text each week for free. '
+        + 'Start a plan again any time from <a href="https://aeogeosearch.com/ai-content-humanizer">the humanizer page</a>.',
+      'Manage billing from <a href="https://aeogeosearch.com/account/">your account</a>.',
+      'Questions? Reply to this email or call (469) 905-2836.'
+    ]),
+    text: [
+      title,
+      '',
+      'You canceled your AI Content Humanizer ' + plan + '. It stays active until ' + (until || 'the end of the paid period') + ' and will not renew.',
+      'After that date you can still humanize one text each week for free. Start a plan again any time: https://aeogeosearch.com/ai-content-humanizer',
+      'Manage billing from your account: https://aeogeosearch.com/account/',
+      '',
+      'Questions? Reply to this email or call (469) 905-2836.'
+    ].join('\n')
   };
 }
 
@@ -514,6 +576,8 @@ function createHandler({
     if (kind === 'payment_succeeded') template = paymentMessage({kind, data});
     else if (kind === 'payment_failed') template = paymentFailedMessage({kind, data});
     else if (kind === 'subscription_started' || kind === 'subscription_canceled') template = subscriptionMessage({kind, data});
+    else if (kind === 'humanizer_receipt') template = humanizerReceiptMessage({kind, data});
+    else if (kind === 'humanizer_canceled') template = humanizerCanceledMessage({kind, data});
     else template = noticeMessage({kind, subject: payload.subject, data, message: payload.message});
     const result = await deliver({
       key,
@@ -586,6 +650,8 @@ function createHandler({
 //   subscription_started  server only          -> the customer
 //   subscription_canceled server only          -> the customer
 //   notification          server only          -> the customer
+//   humanizer_receipt     server only          -> the customer
+//   humanizer_canceled    server only          -> the customer
 //
 // Secrets live in Supabase secrets and never reach the browser:
 //   RESEND_API_KEY, EMAIL_FROM, EMAIL_TO, EMAIL_IP_SALT (optional)

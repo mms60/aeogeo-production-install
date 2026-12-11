@@ -38,6 +38,28 @@ Steps 1 and 2 below are kept so the order stays on the page, and they need no
 work now. Step 3 records what was done. The first real payment is still the
 open check: after it, look for the receipt email and the plan on the account.
 
+## Buyer emails
+
+A buyer gets two emails, both in the plan page's words:
+
+- A receipt when the plan starts: the plan name, what it includes (1,000 or
+  1,500 words per rewrite, 20,000 or 60,000 words a month), the amount paid and
+  the billing interval.
+- A notice when they cancel: the plan name and the date access ends.
+
+The copy lives in `supabase/functions/send-email/core.js`. The deployable copy is
+`supabase/functions/send-email/bundle.ts`, built with `node
+scripts/build-email-function.mjs`.
+
+The email endpoint refuses a kind it has no copy for. Until the send-email
+function carries `humanizer_receipt` and `humanizer_canceled`, the bridge keeps
+its skip and the buyer gets nothing: the log shows `Customer email skipped ...
+email_http_400`. Deploy the function before you expect the receipt.
+
+A cancel is a subscription event. It names the Stripe customer, not the address,
+so `stripe-webhook.js` asks Stripe for the address before it sends. If that
+lookup fails, the notice is skipped, not sent to the wrong person.
+
 ## Step 1. Deploy the code first
 
 The new code stays paused while `HUMANIZER_CHECKOUT_LIVE` is not set, so this

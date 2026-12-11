@@ -44,17 +44,38 @@ function productLabel(object) {
   return clean(metadata.product_label || metadata.plan_label || metadata.product || metadata.plan || '') || 'your AEO GEO Search order';
 }
 
-const HUMANIZER_PLANS = {beginner: 'Beginner plan', professional: 'Professional plan'};
+// Plan wording copied from /ai-content-humanizer, so a buyer reads the same
+// words in the email as on the plan card, not the internal word "humanizer".
+const HUMANIZER_PLANS = {
+  beginner: {
+    name: 'Beginner plan',
+    perks: '1,000 words per rewrite and 20,000 words a month'
+  },
+  professional: {
+    name: 'Professional plan',
+    perks: '1,500 words per rewrite, 60,000 words a month and priority email support'
+  }
+};
 
-// The buyer must be able to read what they paid for, so the receipt names the
-// product in words from the plan page instead of the internal word "humanizer".
-function humanizerDescription(object) {
+function humanizerWording(object) {
   const plan = clean(object?.metadata?.plan).toLowerCase();
   const interval = clean(object?.metadata?.interval).toLowerCase();
-  const parts = ['AI Content Humanizer', HUMANIZER_PLANS[plan] || 'plan'];
-  if (interval === 'month') parts.push('billed monthly');
-  else if (interval === 'year') parts.push('billed yearly');
-  return parts.join(', ');
+  const entry = HUMANIZER_PLANS[plan] || {name: 'plan', perks: 'the words included in your plan'};
+  return {
+    plan: entry.name,
+    perks: entry.perks,
+    interval: interval === 'year' ? 'yearly' : 'monthly'
+  };
+}
+
+function humanizerDescription(object) {
+  const wording = humanizerWording(object);
+  return 'AI Content Humanizer, ' + wording.plan + ', billed ' + wording.interval;
+}
+
+function customerIdOf(object) {
+  const customer = object?.customer;
+  return typeof customer === 'string' ? clean(customer) : clean(customer?.id);
 }
 
 function isHumanizerEvent(object) {
@@ -66,28 +87,52 @@ function isHumanizerEvent(object) {
   return tags.some(tag => clean(tag?.product) === 'humanizer');
 }
 
-function describe(event) {
+function describe(event, {recipient = ''} = {}) {
   const object = event?.data?.object || {};
   const key = kind => 'stripe:' + clean(event.id) + ':' + kind;
   if (isHumanizerEvent(object)) {
-    // One receipt per purchase, from the checkout session. Renewals, plan changes
-    // and cancellations stay quiet, so a buyer never gets a second or a confusing
-    // email about a humanizer plan.
+    // A humanizer buyer gets two emails: a receipt when the plan starts and a
+    // notice when they cancel. Renewals and plan changes stay quiet, so nobody
+    // gets a second or a confusing email. A kind without copy in
+    // supabase/functions/send-email/core.js is refused by the email function, so
+    // a missing copy means no email, never a wrong one.
+    const wording = humanizerWording(object);
+    const shared = {
+      plan: wording.plan,
+      perks: wording.perks,
+      interval: wording.interval,
+      eventId: clean(event.id),
+      source: 'stripe'
+    };
+    const supplied = clean(recipient).toLowerCase();
+    const to = recipientOf(object) || (EMAIL.test(supplied) ? supplied : '');
     if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
       if (object.payment_status !== 'paid') return {skip: 'payment_not_paid'};
-      const to = recipientOf(object);
       if (!to) return {skip: 'no_customer_email'};
       return {
-        kind: 'payment_succeeded',
+        kind: 'humanizer_receipt',
         to,
-        idempotencyKey: key('payment_succeeded'),
+        idempotencyKey: key('humanizer_receipt'),
         data: {
+          ...shared,
           amount: object.amount_total,
           currency: object.currency,
           description: humanizerDescription(object),
-          reference: clean(object.id),
-          eventId: clean(event.id),
-          source: 'stripe'
+          reference: clean(object.id)
+        }
+      };
+    }
+    if (event.type === 'customer.subscription.updated' && object.cancel_at_period_end === true) {
+      // A subscription carries no address, only a customer id. The webhook asks
+      // Stripe for the address, so the notice still reaches the buyer.
+      if (!to) return {skip: 'no_customer_email', customer: customerIdOf(object)};
+      return {
+        kind: 'humanizer_canceled',
+        to,
+        idempotencyKey: key('humanizer_canceled:' + (dateOnly(object.current_period_end) || 'period_end')),
+        data: {
+          ...shared,
+          accessUntil: dateOnly(object.current_period_end)
         }
       };
     }
@@ -243,6 +288,16 @@ async function notifyStripeEvent(event, deps = {}) {
     plan = describe(event);
   } catch {
     return {sent: false, reason: 'event_unreadable'};
+  }
+  // A subscription event knows the customer id but not the address. Ask Stripe
+  // once, so a cancellation notice is not lost for want of an email field.
+  if (plan?.skip === 'no_customer_email' && plan.customer && typeof deps.lookupCustomerEmail === 'function') {
+    try {
+      const recipient = await deps.lookupCustomerEmail(plan.customer);
+      if (recipient) plan = describe(event, {recipient});
+    } catch {
+      // Keep the skip: a failed lookup must not fail the webhook.
+    }
   }
   if (!plan || plan.skip) return {sent: false, reason: plan?.skip || 'event_without_customer_email'};
   const result = await sendCustomerEmail({
