@@ -117,6 +117,11 @@ exports.handler = async event => {
       if (contentDecayResult) return reply(200, {received: true, contentDecay: true});
     }
   }
+  // A guest plan buyer pays before any account exists. The account is created
+  // here, from a signed paid event and the email Stripe verified, never from
+  // the public form. Then the sync below grants the plan in this same request.
+  const guestPlan = await product('guest_plan', () => require("./lib/guest-plan-grant").configuredGuestPlanGrant().handle(e));
+  if (guestPlan?.linked) console.log('Guest plan linked to an account', guestPlan.newAccount ? 'new' : 'existing');
   const result = await configuredBillingSync().event(e);
   return reply(200, {received: true, ignored: !!result.ignored, ...(skipped.length ? {skipped} : {})});
  } catch (err) {
