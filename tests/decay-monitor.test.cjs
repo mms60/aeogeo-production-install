@@ -197,6 +197,22 @@ test('decay that is gone completes the issue, decay that returns reopens it', ()
   assert.equal(recurring.create.length, 0);
 });
 
+test('a finding downgraded to a review note completes its open issue', () => {
+  const fingerprint = fingerprintForDecay({code: 'outdated_data_copyright_year', url: base.url});
+  const plan = issuePlan({
+    websiteId,
+    // The rule still fires, but its severity is now below the issue threshold.
+    rows: [{fingerprint, code: 'outdated_data_copyright_year', url: base.url, severity: 'low', band: 'watch'}],
+    issues: [{id: issueId, issue_key: fingerprint, status: 'new', page_url: base.url, recommended_tool: 'content_decay'}],
+    scannedUrls: [base.url],
+    nowIso: '2026-11-28T12:00:00.000Z'
+  });
+  assert.deepEqual(plan.completeIds, [issueId], 'the issue was opened while the rule was work');
+  assert.deepEqual(plan.resolved, [fingerprint]);
+  assert.equal(plan.create.length, 0, 'a review note is not a new issue');
+  assert.deepEqual(plan.recurring, [], 'a review note does not keep the issue in the open set');
+});
+
 test('an issue the customer already closed stays closed if the scan still misses it', () => {
   const plan = issuePlan({
     websiteId,
