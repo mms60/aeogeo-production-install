@@ -175,7 +175,8 @@
      so no sticky column covers the start of the next one. */
   .bl-compare-wrap{overflow-x:visible}
   .bl-compare{display:block;width:100%;min-width:0}
-  .bl-compare thead{display:none}
+  /* Keep the header row for assistive tech; clip it instead of removing it. */
+  .bl-compare thead{display:table-header-group;position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
   .bl-compare caption{display:block;padding:12px 14px 0;font-size:11px;line-height:1.6;letter-spacing:.05em}
   .bl-compare tbody{display:block}
   .bl-compare tbody tr{display:block;padding:12px 0 6px;border-bottom:1px solid rgba(110,168,255,.18)}
