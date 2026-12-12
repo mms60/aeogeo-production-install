@@ -300,14 +300,28 @@ function createScanHandler({
 
       const [previous]=await db('scans?website_id=eq.'+encodeURIComponent(scan.website_id)
         +'&id=neq.'+scan.id+'&status=eq.done&select=id,crawl_complete,skipped_urls&order=created_at.desc&limit=1');
-      const previousFingerprints=previous
-        ?(await db('scan_results?scan_id=eq.'+previous.id+'&select=fingerprint')).map(row=>row.fingerprint)
+      const previousRows=previous
+        ?await db('scan_results?scan_id=eq.'+previous.id+'&select=fingerprint,payload')
         :[];
+      // Pages this crawl did not fetch cannot prove a finding is gone: absence
+      // from the page ceiling, a robots skip or a failed fetch is unknown, not
+      // resolved. A page that now answers 404/410 is confirmed gone and may
+      // still resolve its findings.
+      const fetchedPages=Array.isArray(report.pages)
+        ?new Set([
+          ...report.pages.map(page=>page?.url).filter(Boolean),
+          ...(Array.isArray(report.skipped)?report.skipped:[])
+            .filter(entry=>/HTTP (404|410)\b/.test(String(entry?.reason||'')))
+            .map(entry=>entry.url).filter(Boolean)
+        ])
+        :null;
       const comparison=comparisonRow({
         scanId:scan.id,
         previousScanId:previous?.id||null,
-        previous:previousFingerprints,
-        current:rows.map(row=>row.fingerprint)
+        previous:previousRows.map(row=>row.fingerprint),
+        current:rows.map(row=>row.fingerprint),
+        previousRows,
+        scannedUrls:fetchedPages
       });
       await db('scan_comparisons',{method:'POST',body:comparison});
 

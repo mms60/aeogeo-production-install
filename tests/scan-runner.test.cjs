@@ -5,6 +5,7 @@ const {fingerprintForFix}=require('../netlify/functions/lib/verification');
 const {resultRows,comparisonRow,allowanceText,pageLimitFor}=require('../netlify/functions/lib/scan-runner');
 const {normalizeUrl,snapshotFor,fingerprintForPageChange}=require('../netlify/functions/lib/page-changes');
 const {fingerprintForHealth}=require('../netlify/functions/lib/technical-health');
+const {summarizeComparisons}=require('../netlify/functions/lib/monthly-summary');
 
 const now=new Date('2026-11-28T12:00:00Z');
 const owner='11111111-1111-4111-8111-111111111111';
@@ -831,4 +832,57 @@ test('a truncated crawl leaves an unreached page-change item open and unverified
   const changeEvent=state.tables.activity.find(row=>row.event_type==='scan_page_changes');
   assert.equal(changeEvent.payload.issues.completed,0);
   assert.equal(changeEvent.payload.issues.unverified,1);
+});
+
+test('a finding is only resolved when its pages were fetched',()=>{
+  const rows=[
+    {fingerprint:fpA,payload:{page:'https://sample.example/',affectedPages:['https://sample.example/']}},
+    {fingerprint:fpB,payload:{page:'https://sample.example/blog/'}}
+  ];
+  const partial=comparisonRow({
+    scanId,previousScanId:previousId,previous:[fpA,fpB],current:[],previousRows:rows,
+    scannedUrls:new Set(['https://sample.example/'])
+  });
+  assert.deepEqual(partial.resolved,[fpA],'a fetched page can resolve; a page outside the fetched set is unknown, not fixed');
+
+  const covered=comparisonRow({
+    scanId,previousScanId:previousId,previous:[fpA,fpB],current:[],previousRows:rows,
+    scannedUrls:new Set(['https://sample.example/','https://sample.example/blog/'])
+  });
+  assert.deepEqual(covered.resolved,[fpA,fpB].sort());
+
+  const noPage=comparisonRow({
+    scanId,previousScanId:previousId,previous:[fpB],current:[],
+    previousRows:[{fingerprint:fpB,payload:{}}],scannedUrls:new Set(['https://sample.example/'])
+  });
+  assert.deepEqual(noPage.resolved,[],'without a recorded page nothing proves coverage');
+});
+
+test('a truncated scan leaves an uncrawled page\'s finding open, not resolved',async()=>{
+  const state=baseState({
+    scans:[
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01',crawl_complete:true},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    scan_results:[
+      {scan_id:previousId,fingerprint:fpA,present:true,payload:{page:'https://sample.example/',affectedPages:['https://sample.example/']}},
+      {scan_id:previousId,fingerprint:fpB,present:true,payload:{page:'https://sample.example/blog/',affectedPages:['https://sample.example/blog/']}}
+    ]
+  });
+  const {handler}=handlerFor(state,{
+    crawl:async(url,options)=>{
+      options.onPageHtml(pageHtml('Home','Home copy.'),'https://sample.example/');
+      return {
+        score:80,pageCount:1,target:url,partial:true,truncated:true,skipped:[],fixes:[fixA],
+        pages:[{url:'https://sample.example/'}]
+      };
+    }
+  });
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.resolved,0,'absence from a truncated crawl is not a fix');
+  const comparison=state.tables.scan_comparisons[0];
+  assert.deepEqual(comparison.recurring,[fpA]);
+  assert.ok(!comparison.resolved.includes(fpB),'the uncrawled page\'s finding is unknown');
+  assert.deepEqual(summarizeComparisons(state.tables.scan_comparisons).resolved,[], 'the monthly summary does not count it as fixed');
 });

@@ -99,15 +99,40 @@ function resultRows(scanId,fixes=[]){
   return rows;
 }
 
+// The pages a finding was raised on, from the payload the scan stored.
+function findingPages(row){
+  const payload=row?.payload&&typeof row.payload==='object'?row.payload:{};
+  const pages=[payload.page,...(Array.isArray(payload.affectedPages)?payload.affectedPages:[])];
+  return [...new Set(pages.map(url=>String(url||'')).filter(Boolean))];
+}
+
+// A finding may only count as resolved when this crawl actually fetched every
+// page it was raised on. A page the crawl never reached (the page ceiling, a
+// robots skip, a failed fetch) leaves the finding unknown, not fixed; a finding
+// with no recorded page cannot prove coverage either. Pages that now answer
+// 404/410 are confirmed gone and are passed in as fetched by the caller.
+function unverifiedFingerprints(previousRows=[],scannedUrls=null){
+  if(!(scannedUrls instanceof Set)) return null;
+  const unknown=new Set();
+  for(const row of Array.isArray(previousRows)?previousRows:[]){
+    const fingerprint=String(row?.fingerprint||'');
+    if(!fingerprint)continue;
+    const pages=findingPages(row);
+    if(!pages.length||pages.some(url=>!scannedUrls.has(url)))unknown.add(fingerprint);
+  }
+  return unknown;
+}
+
 // scan_comparisons has one row per scan; the arrays are what the workspace will
 // render as "new", "resolved" and "still present".
-function comparisonRow({scanId,previousScanId=null,previous=[],current=[]}){
+function comparisonRow({scanId,previousScanId=null,previous=[],current=[],previousRows=[],scannedUrls=null}){
   const comparison=classifyScan({previous,current});
+  const unverified=unverifiedFingerprints(previousRows,scannedUrls);
   return {
     scan_id:scanId,
     previous_scan_id:previousScanId||null,
     newly_detected:comparison.newlyDetected,
-    resolved:comparison.resolved,
+    resolved:unverified?comparison.resolved.filter(fingerprint=>!unverified.has(fingerprint)):comparison.resolved,
     recurring:comparison.recurring
   };
 }
