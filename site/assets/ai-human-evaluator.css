@@ -386,7 +386,7 @@
   .ahe-wrap { width: min(100% - 30px, 1180px); }
   .ahe-main { padding-top: 24px; }
   .ahe-card { padding: 20px; }
-  .ahe-row, .ahe-compare, .ahe-actions, .ahe-explain-grid, .ahe-related-grid { grid-template-columns: 1fr; }
+  .ahe-row, .ahe-compare, .ahe-actions, .ahe-explainer .ahe-explain-grid, .ahe-related-grid { grid-template-columns: 1fr; }
   .ahe-volume { grid-template-columns: 1fr; }
   .ahe-card-head { align-items: flex-start; }
   .ahe-net { align-items: flex-start; }
