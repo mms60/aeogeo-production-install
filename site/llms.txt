@@ -24,6 +24,13 @@ Our pricing page is the source of truth: 12 service options in six categories, p
 ## Free offer
 - [Free AI Visibility Snapshot](https://aeogeosearch.com/visibility-tool): A self-reported website-readiness checklist with a readiness percentage based only on the visitor's four answers, not an automated scan, competitor comparison or measured AI visibility score.
 
+## Products and paid tools
+- [Business Listing Builder](https://aeogeosearch.com/business-listing-builder/): Build a personalized Google, Bing, Facebook and LinkedIn listing packet for a local business. Free preview, one-time packages from $67.
+- [AI Search Competitor Intelligence](https://aeogeosearch.com/competitor-intelligence/): A structured report on how a business compares with commercial and search rivals: positioning, the 4 Ps and visibility gaps.
+- [Content Decay](https://aeogeosearch.com/content-decay/): Scan up to 10 public pages free and find pages with no update date, stale copy or thin detail, so owners can see what existing content could still deliver.
+- [AI Content Humanizer](https://aeogeosearch.com/ai-content-humanizer): Turn robotic AI drafts into clear, natural writing. One free rewrite a week, then a paid plan.
+- [AI Visibility and Schema Studio](https://aeogeosearch.com/ai-visibility-schema-studio): See what AI search can verify about a business, fix identity gaps and build connected JSON-LD. Start free, then use the DIY builder or the done-for-you service.
+
 ## Resources
 - [Resources](https://aeogeosearch.com/resources): Original research, platform comparisons, and business strategy for AI search visibility.
 - [Knowledge Library](https://aeogeosearch.com/learn): 19 learning guides across seven categories, from AI search foundations and content optimization to technical setup, measurement, and business implementation.
