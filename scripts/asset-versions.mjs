@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Stamps a content hash into every local stylesheet URL in the site's HTML, so a
-// changed sheet can never be served from a stale CDN cache just because nobody
-// remembered to bump a hand-written ?v= value.
+// Stamps a content hash into every local stylesheet and script URL in the site's
+// HTML, so a changed asset can never be served from a stale CDN cache just
+// because nobody remembered to bump a hand-written ?v= value.
 //
 //   node scripts/asset-versions.mjs            rewrite the URLs
 //   node scripts/asset-versions.mjs --check    exit 1 if any URL is stale
@@ -14,7 +14,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const SITE = path.join(ROOT, 'site');
 const HASH_LENGTH = 10;
 
-const attributes = /(href\s*=\s*)("[^"]*"|'[^']*'|[^\s>]+)/g;
+const attributes = /((?<![\w-])(?:href|src)\s*=\s*)("[^"]*"|'[^']*'|[^\s>]+)/g;
 
 function unquote(value) {
   if (value.startsWith('"') || value.startsWith("'")) return value.slice(1, -1);
@@ -38,7 +38,7 @@ async function htmlFiles(dir = SITE) {
 
 function localAssetPath(href, htmlPath) {
   const bare = href.split('#')[0].split('?')[0];
-  if (!/\.css$/i.test(bare)) return null;
+  if (!/\.(?:css|js)$/i.test(bare)) return null;
   if (/^[a-z][a-z0-9+.-]*:/i.test(bare) || bare.startsWith('//')) return null;
   const resolved = bare.startsWith('/')
     ? path.join(SITE, bare.slice(1))
@@ -101,15 +101,15 @@ for (const htmlPath of await htmlFiles()) {
 
 if (check) {
   if (stale.length) {
-    console.error(`asset-versions: ${stale.length} stylesheet URL(s) across ${pagesTouched} page(s) are out of date.`);
+    console.error(`asset-versions: ${stale.length} asset URL(s) across ${pagesTouched} page(s) are out of date.`);
     for (const entry of stale) console.error(`  ${entry.target}: ${entry.from} -> ${entry.to}`);
     console.error('Run `npm run assets:version` and commit the result.');
     process.exit(1);
   }
-  console.log(`asset-versions: ${urlsSeen} stylesheet URL(s) across ${pagesTouched} page(s) match their file contents.`);
+  console.log(`asset-versions: ${urlsSeen} asset URL(s) across ${pagesTouched} page(s) match their file contents.`);
 } else if (stale.length) {
-  console.log(`asset-versions: updated ${stale.length} stylesheet URL(s) across ${pagesTouched} page(s).`);
+  console.log(`asset-versions: updated ${stale.length} asset URL(s) across ${pagesTouched} page(s).`);
   for (const entry of stale) console.log(`  ${entry.target}: ${entry.from} -> ${entry.to}`);
 } else {
-  console.log(`asset-versions: ${urlsSeen} stylesheet URL(s) already current.`);
+  console.log(`asset-versions: ${urlsSeen} asset URL(s) already current.`);
 }

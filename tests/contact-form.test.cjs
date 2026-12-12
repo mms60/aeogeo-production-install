@@ -41,7 +41,7 @@ test('the homepage hands the free audit to the self-serve tool, not a lead form'
 
 test('the contact page loads the email script once and keeps a live status region', () => {
   const $ = load(fs.readFileSync(path.join(siteDir, 'contact.html'), 'utf8'));
-  assert.equal($('script[src="/assets/contact-form.js"]').length, 1, 'the contact script must load as its own element');
+  assert.equal($('script[src^="/assets/contact-form.js"]').length, 1, 'the contact script must load as its own element');
   assert.equal($('#contact-form input[name="subject"]').length, 1, 'the form must carry a subject field');
   const status = $('#contact-status');
   assert.equal(status.length, 1);
