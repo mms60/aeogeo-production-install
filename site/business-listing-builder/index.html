@@ -82,7 +82,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Sora:wght@400;500;600;700;800&amp;display=swap" media="print" onload='this.media="all"'>
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Sora:wght@400;500;600;700;800&amp;display=swap"></noscript>
-<link rel="stylesheet" href="/assets/business-listing-builder.css?v=379ee8ad71">
+<link rel="stylesheet" href="/assets/business-listing-builder.css?v=f2d261063d">
 <script defer src="/assets/aeogeo-cookie-consent.js?v=5a4cc57190" data-aeogeo-cookie-consent="v1"></script>
 <script defer src="/assets/aeogeo-analytics.js?v=8591043dd7" data-aeogeo-analytics="G-RTYB910TMQ"></script>
 <script defer src="/assets/aeogeo-footer-facebook.js?v=7be61df2d2"></script>
@@ -343,7 +343,7 @@
     <p class="bl-eyebrow">Choose your one-time package</p>
     <h2 id="pricing-title">Every package includes all four platforms</h2>
     <p class="bl-section-lede">The only difference is how many locations you cover and how much multi-location support is included. Prices are USD and one-time; nothing renews.</p>
-    <div class="bl-table-wrap">
+    <div class="bl-table-wrap bl-compare-wrap">
       <table class="bl-compare" id="tierGrid">
         <caption class="bl-compare-caption">Compare the three packages</caption>
         <thead>
@@ -355,17 +355,17 @@
           </tr>
         </thead>
         <tbody>
-          <tr><th scope="row">Best for</th><td>One location</td><td>Small chains and franchises</td><td>Multi-location brands</td></tr>
-          <tr><th scope="row">Price</th><td><strong>$67</strong> one-time</td><td><strong>$197</strong> one-time</td><td><strong>$497</strong> one-time</td></tr>
-          <tr><th scope="row">Locations</th><td>1</td><td>Up to 5</td><td>Up to 25</td></tr>
+          <tr><th scope="row">Best for</th><td data-label="Beginner">One location</td><td data-label="Mid">Small chains and franchises</td><td data-label="Professional">Multi-location brands</td></tr>
+          <tr><th scope="row">Price</th><td data-label="Beginner"><strong>$67</strong> one-time</td><td data-label="Mid"><strong>$197</strong> one-time</td><td data-label="Professional"><strong>$497</strong> one-time</td></tr>
+          <tr><th scope="row">Locations</th><td data-label="Beginner">1</td><td data-label="Mid">Up to 5</td><td data-label="Professional">Up to 25</td></tr>
           <tr><th scope="row">Multi-location extras</th>
-            <td>—</td>
-            <td>Cross-location NAP audit, category and service-area strategy, review scripts, Q&amp;A seeding, 90-day calendar, priority email support (48-hour target)</td>
-            <td>Staggered rollout, location-manager playbook, AEO guide, citation checklist, quarterly audit, 30-minute onboarding call, priority email support (24-hour target)</td></tr>
+            <td data-label="Beginner">—</td>
+            <td data-label="Mid">Cross-location NAP audit, category and service-area strategy, review scripts, Q&amp;A seeding, 90-day calendar, priority email support (48-hour target)</td>
+            <td data-label="Professional">Staggered rollout, location-manager playbook, AEO guide, citation checklist, quarterly audit, 30-minute onboarding call, priority email support (24-hour target)</td></tr>
           <tr><th scope="row">Choose</th>
-            <td><button class="bl-tier-select" type="button" data-select-tier="beginner">Select Beginner</button></td>
-            <td><button class="bl-tier-select" type="button" data-select-tier="mid">Select Mid</button></td>
-            <td><button class="bl-tier-select" type="button" data-select-tier="pro">Select Professional</button></td></tr>
+            <td data-label="Beginner"><button class="bl-tier-select" type="button" data-select-tier="beginner">Select Beginner</button></td>
+            <td data-label="Mid"><button class="bl-tier-select" type="button" data-select-tier="mid">Select Mid</button></td>
+            <td data-label="Professional"><button class="bl-tier-select" type="button" data-select-tier="pro">Select Professional</button></td></tr>
         </tbody>
       </table>
     </div>

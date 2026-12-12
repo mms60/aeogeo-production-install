@@ -170,3 +170,18 @@
   .bl-compare tbody th{width:96px;max-width:104px;padding:10px 8px;white-space:normal}
   .bl-compare thead th:first-child{z-index:2;background:#0c1c3a}
 }
+@media (max-width:380px){
+  /* Too narrow for a scrolling table: stack each package under its row label
+     so no sticky column covers the start of the next one. */
+  .bl-compare-wrap{overflow-x:visible}
+  .bl-compare{display:block;width:100%;min-width:0}
+  .bl-compare thead{display:none}
+  .bl-compare caption{display:block;padding:12px 14px 0;font-size:11px;line-height:1.6;letter-spacing:.05em}
+  .bl-compare tbody{display:block}
+  .bl-compare tbody tr{display:block;padding:12px 0 6px;border-bottom:1px solid rgba(110,168,255,.18)}
+  .bl-compare tbody tr:last-child{border-bottom:0}
+  .bl-compare tbody th{display:block;position:static;width:auto;max-width:none;padding:0 14px 6px;border:0;box-shadow:none;background:none;white-space:normal}
+  .bl-compare tbody td{display:block;padding:6px 14px;border:0}
+  .bl-compare tbody td::before{content:attr(data-label);display:block;margin-bottom:2px;font:700 10px/1.4 var(--font-body,'Inter',sans-serif);letter-spacing:.06em;text-transform:uppercase;color:#8fb8ff}
+  .bl-compare .bl-tier-select{width:auto;min-width:0}
+}
