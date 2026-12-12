@@ -19,7 +19,7 @@
 <noscript><link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Sora:wght@400;500;600;700;800&amp;display=swap"></noscript>
 <link rel=stylesheet href="/assets/aeogeo-cookie-consent.css?v=2fe2da6b9b">
 <link rel=stylesheet href="/assets/aeogeo-footer-facebook.css?v=35393f24a7">
-<link rel=stylesheet href="/assets/content-decay.css?v=07f0dd44e3">
+<link rel=stylesheet href="/assets/content-decay.css?v=5c33f01fdc">
 <script defer src=/assets/site-header.js?v=adb5e44273></script>
 <script defer src="/assets/aeogeo-cookie-consent.js?v=5a4cc57190" data-aeogeo-cookie-consent=v1></script>
 <script defer src="/assets/aeogeo-analytics.js?v=8591043dd7" data-aeogeo-analytics=G-RTYB910TMQ></script>
@@ -27,7 +27,7 @@
 <script defer src=/assets/audit-scroll-top.js?v=423e85cc5f></script>
 <script defer src=/assets/supabase.js?v=7e94b62086></script>
 <script defer src=/assets/content-decay-session.js?v=29fb8c0351></script>
-<script defer src=/assets/content-decay.js?v=c671acf9b5></script>
+<script defer src=/assets/content-decay.js?v=293ebeaff4></script>
 <script type=application/ld+json>{
   "@context": "https://schema.org",
   "@graph": [
@@ -248,8 +248,16 @@
     <div class=cd-offer-buy>
       <button id=cd-buy class=cd-buy type=button>Buy the report · $49</button>
       <p id=cd-buy-status class=cd-status role=status aria-live=polite></p>
+      <div id=cd-guest hidden>
+        <label class=cd-label for=cd-guest-email>Email for your receipt</label>
+        <div class=cd-field>
+          <input id=cd-guest-email type=email autocomplete=email placeholder=you@company.com required>
+          <button id=cd-guest-pay type=button>Pay $49</button>
+        </div>
+        <p class=cd-help>No account is needed first. After payment we email a link to set your password. Your credit opens the report for the first site you scan after you sign in.</p>
+      </div>
     </div>
-    <p class=cd-help>Secure checkout by Stripe. Sign-in is required so the report can be tied to your account. The report opens on this site after the payment is verified, and you can download a PDF of up to 10 pages.</p>
+    <p class=cd-help>Secure checkout by Stripe. No account is needed to pay. We email a link to set your password after the payment, and the report opens on this site once the payment is verified. You can download a PDF of up to 10 pages.</p>
   </section>
 
   <section class="cd-panel cd-limits" aria-labelledby=cd-limits-title>

@@ -67,6 +67,7 @@ function createCompetitorIntelligence({
   stripe,
   db,
   authUser,
+  guestAccount = null,
   credential,
   portalConfiguration,
   normalURL,
@@ -418,7 +419,8 @@ function createCompetitorIntelligence({
       purchase_kind: KIND,
       competitor_checkout_id: rec.id,
       competitor_user_id: u.id,
-      competitor_plan: plan
+      competitor_plan: plan,
+      ...(u.guest ? { guest_email: u.email } : {})
     };
     const data = {
       mode: CATALOG[plan].mode,
@@ -467,6 +469,29 @@ function createCompetitorIntelligence({
       body: { session_id: session.id, checkout_url: targetHref, updated_at: new Date(now()).toISOString() }
     });
     return { url: targetHref, checkoutId: rec.id };
+  }
+
+  // A buyer pays before signing in. The account is made from the one email the
+  // page collects, the existing checkout ties the payment to that account, and
+  // guest-signin-link sends the set-password email after Stripe reports paid.
+  const guestAttempts = new Map();
+  function guestThrottled(ip) {
+    if (!ip) return false;
+    const at = now();
+    const list = (guestAttempts.get(ip) || []).filter(t => at - t < 10 * 60 * 1000);
+    if (list.length >= 6) { guestAttempts.set(ip, list); return true; }
+    list.push(at);
+    guestAttempts.set(ip, list);
+    return false;
+  }
+
+  async function guestCheckout(body, ip) {
+    if (!guestAccount) throw fail(503, 'Guest checkout is not configured. No payment was taken.');
+    if (guestThrottled(ip)) throw fail(429, 'Too many checkout attempts. Wait a few minutes and try again.');
+    if (body?.terms !== true) throw fail(400, 'Accept the Terms & Conditions and Privacy Policy to continue.');
+    const email = String(body?.email || '').trim().toLowerCase();
+    const account = await guestAccount.ensureUser(email);
+    return createCheckout({ id: account.id, email: account.email, guest: true }, body);
   }
 
   async function workspaceState(u) {
@@ -653,6 +678,16 @@ function createCompetitorIntelligence({
 
     if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
       await verifyCheckoutSession(obj.id);
+      // A guest may close the tab before the return page runs. Send the
+      // set-password link here too; guest_signin_links keeps it to one email.
+      if (guestAccount && obj.metadata?.guest_email) {
+        await guestAccount.sendPaidLink({
+          sessionId: obj.id,
+          email: obj.metadata.guest_email,
+          nextPath: '/competitor-intelligence/#workspace',
+          source: 'webhook'
+        }).catch(error => console.warn('Guest sign-in email failed', obj.id, error?.code || 'guest_link_error'));
+      }
     } else if (event.type === 'checkout.session.expired') {
       await db(`geo_competitor_checkouts?session_id=eq.${enc(obj.id)}&state=eq.open`, {
         method: 'PATCH',
@@ -788,6 +823,10 @@ function createCompetitorIntelligence({
         throw fail(400, 'Invalid JSON request.');
       }
 
+      if (action === 'guest-checkout') {
+        const ip = String(event.headers?.['x-nf-client-connection-ip'] || event.headers?.['x-forwarded-for'] || '').split(',')[0].trim();
+        return jsonReply(200, await guestCheckout(body, ip));
+      }
       const u = await authUser(event);
       if (action === 'checkout') {
         return jsonReply(200, await createCheckout(u, body));
@@ -822,7 +861,7 @@ function createCompetitorIntelligence({
     }
   }
 
-  return { handler, webhook, statusCheck, verifyCheckoutSession, signTicket, verifyTicket };
+  return { handler, webhook, statusCheck, verifyCheckoutSession, signTicket, verifyTicket, guestCheckout };
 }
 
 let configuredInstance = null;
@@ -838,6 +877,7 @@ function configuredCompetitorIntelligence() {
     stripe,
     db,
     authUser: user,
+    guestAccount: require('./guest-account').configuredGuestAccount(),
     credential: requireStripeCredential,
     normalURL,
     portalConfiguration: async () => {

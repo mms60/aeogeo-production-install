@@ -177,10 +177,76 @@
       renderCheckoutConfirm();
       openModal();
     } else {
-      authMode = 'signup';
-      renderAuthModal();
+      renderGuestCheckout();
       openModal();
     }
+  }
+
+  // A buyer pays before signing in. The email makes the account on the server,
+  // the Stripe checkout ties the payment to it, and the set-password email is
+  // sent after Stripe reports the payment is paid. No login comes first.
+  function renderGuestCheckout() {
+    const m = $('modalContent');
+    if (!m || !selectedPlan) return;
+    m.className = 'modal';
+    m.innerHTML =
+      `<button class="close" type="button" aria-label="Close" id="modalCloseBtn">×</button>` +
+      `<div class="eyebrow" style="color:#6ea8ff">Secure Stripe Checkout</div>` +
+      `<h2>${esc(selectedPlan.name)}</h2>` +
+      `<p><strong style="color:#fff;font-size:18px">${esc(selectedPlan.price)}</strong><br>${esc(selectedPlan.summary)}</p>` +
+      `<label class="label" for="ciGuestEmail">Email address for your receipt</label>` +
+      `<input id="ciGuestEmail" type="email" placeholder="you@company.com" autocomplete="email" required>` +
+      `<label class="ci-check"><input type="checkbox" id="ciGuestTermsCheck"> <span>I agree to the AEO GEO Search <a href="/terms-of-service" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>` +
+      `<button class="solidbtn" type="button" id="ciGuestPayBtn">Continue to Secure Checkout <span>→</span></button>` +
+      `<p class="auth-note">No account is needed to pay. After payment we email a link to set your password, then your report opens in the workspace.</p>` +
+      `<div class="notice" id="checkoutNotice" role="status" aria-live="polite"></div>`;
+
+    $('modalCloseBtn')?.addEventListener('click', closeModal);
+    $('ciGuestPayBtn')?.addEventListener('click', async () => {
+      const notice = $('checkoutNotice');
+      const showMsg = msg => {
+        if (!notice) return;
+        notice.textContent = msg;
+        notice.classList.add('show');
+      };
+      const email = ($('ciGuestEmail')?.value || '').trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showMsg('Enter the email address for your receipt.');
+        return;
+      }
+      if (!$('ciGuestTermsCheck')?.checked) {
+        showMsg('Accept the Terms & Conditions and Privacy Policy before continuing to checkout.');
+        return;
+      }
+      const btn = $('ciGuestPayBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Opening Stripe Checkout...';
+      }
+      try {
+        const res = await fetch('/.netlify/functions/competitor-intelligence?action=guest-checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            plan: selectedPlan.key,
+            attemptId: checkoutAttemptId,
+            email,
+            terms: true,
+            targetUrl: pendingUrl || undefined
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Could not start Stripe Checkout.');
+        if (!data.url) throw new Error('Checkout redirect URL was not returned.');
+        location.assign(data.url);
+      } catch (err) {
+        showMsg(err.message || 'Could not start Stripe Checkout.');
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = 'Continue to Secure Checkout <span>→</span>';
+        }
+      }
+    });
   }
 
   function startAnalysis() {
@@ -236,7 +302,7 @@
         `<div><b>Single report · one-time payment</b><small>One full report · up to 5 competitors · no renewal or leftover credits</small></div>` +
         `<strong>$26<small> once</small></strong>` +
       `</div>` +
-      `<p class="auth-note">${currentUser ? 'Signed in as ' + esc(currentUser.email) + '. Select a package to continue to secure Stripe checkout.' : 'After you choose, sign in or create an account to continue to secure Stripe checkout.'}</p>`;
+      `<p class="auth-note">${currentUser ? 'Signed in as ' + esc(currentUser.email) + '. Select a package to continue to secure Stripe checkout.' : 'Choose a package to pay. No account is needed first.'}</p>`;
 
     $('modalCloseBtn')?.addEventListener('click', closeModal);
     m.querySelectorAll('.package-choice').forEach(el => {
@@ -718,6 +784,17 @@
     });
   }
 
+  async function sendGuestSignInLink(sessionId) {
+    if (!/^cs_[A-Za-z0-9_]+$/.test(sessionId || '')) return;
+    try {
+      await fetch('/.netlify/functions/guest-signin-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId })
+      });
+    } catch { /* the buyer can use Forgot password on the login page */ }
+  }
+
   async function handleCheckoutReturn() {
     const params = new URLSearchParams(location.search);
     const checkoutState = params.get('checkout');
@@ -730,8 +807,9 @@
     if (checkoutState === 'success' && sessionId) {
       history.replaceState({}, '', location.pathname + '#workspace');
       if (!currentUser) {
+        await sendGuestSignInLink(sessionId);
+        showToast('Payment received. Check your email for a link to set your password, then log in to open your report.');
         openAuth('login');
-        showToast('Sign in to finish verifying your checkout.');
         return;
       }
       try {

@@ -381,6 +381,54 @@ test('the webhook ignores events for other products', async () => {
   assert.equal(database.calls.length, 0);
 });
 
+test('a paid guest session sends the set-password link from the webhook', async () => {
+  const event = {
+    id: EVENT_ID,
+    type: 'checkout.session.completed',
+    livemode: false,
+    data: {object: {
+      id: SESSION_ID,
+      metadata: {product: 'content_decay', scan_id: SCAN, user_id: USER, environment: 'test', guest_email: 'guest@example.com'}
+    }}
+  };
+  const database = fakeDatabase(defaultRoutes());
+  const sent = [];
+  const handled = await handleWebhook(event, {
+    client: fakeClient(),
+    database,
+    priceId: PRICE_ID,
+    environment: 'test',
+    guestAccount: {sendPaidLink: async args => { sent.push(args); return {sent: true, duplicate: false}; }}
+  });
+
+  assert.equal(handled, true);
+  assert.deepEqual(sent, [{
+    sessionId: SESSION_ID,
+    email: 'guest@example.com',
+    nextPath: '/content-decay/',
+    source: 'webhook'
+  }]);
+});
+
+test('a signed-in buyer\'s session does not send a set-password link', async () => {
+  const event = {
+    id: EVENT_ID,
+    type: 'checkout.session.completed',
+    livemode: false,
+    data: {object: {id: SESSION_ID, metadata: {product: 'content_decay', scan_id: SCAN, user_id: USER, environment: 'test'}}}
+  };
+  const database = fakeDatabase(defaultRoutes());
+  let sent = 0;
+  await handleWebhook(event, {
+    client: fakeClient(),
+    database,
+    priceId: PRICE_ID,
+    environment: 'test',
+    guestAccount: {sendPaidLink: async () => { sent += 1; }}
+  });
+  assert.equal(sent, 0);
+});
+
 test('the webhook claims the event, confirms the session and returns handled', async () => {
   const event = {
     id: EVENT_ID,

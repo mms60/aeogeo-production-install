@@ -894,3 +894,5 @@ body {
 @media (max-width: 560px) {
   .cd-closing-actions .cd-cta { width: 100%; }
 }
+
+#cd-guest { margin-top: 14px; }

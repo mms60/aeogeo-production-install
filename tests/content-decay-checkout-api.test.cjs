@@ -48,6 +48,9 @@ function reset(overrides = {}) {
     checkoutCalls: [],
     confirmCalls: [],
     creditCheckoutCalls: [],
+    guestCalls: [],
+    guestError: null,
+    guestUser: {id: OTHER_USER, email: 'guest@example.com', created: true},
     claimCalls: [],
     openCreditCalls: [],
     confirmCreditCalls: []
@@ -137,6 +140,23 @@ require.cache[purchasesPath] = {
       if (state.confirmCreditError) throw state.confirmCreditError;
       return state.confirmCreditResult;
     }
+  }
+};
+
+const guestPath = require.resolve('../netlify/functions/lib/guest-account');
+require.cache[guestPath] = {
+  id: guestPath,
+  filename: guestPath,
+  loaded: true,
+  exports: {
+    configuredGuestAccount: () => ({
+      async ensureUser(email) {
+        state.guestCalls.push(email);
+        if (!email) throw Object.assign(new Error('Enter a valid email address.'), {status: 400});
+        if (state.guestError) throw state.guestError;
+        return state.guestUser;
+      }
+    })
   }
 };
 
@@ -288,7 +308,7 @@ test('POST action=checkout with credit buys the report before any scan exists', 
 
   assert.equal(response.statusCode, 200);
   assert.deepEqual(payloadOf(response), state.creditCheckoutResult);
-  assert.deepEqual(state.creditCheckoutCalls, [{user: state.session}]);
+  assert.deepEqual(state.creditCheckoutCalls, [{user: state.session, guestEmail: null}]);
   assert.equal(state.checkoutCalls.length, 0, 'the scan checkout is not used');
 });
 
@@ -406,15 +426,30 @@ test('POST action=credit still needs a signed-in caller', async () => {
   assert.equal(state.openCreditCalls.length, 0);
 });
 
-test('POST action=checkout with credit still needs a signed-in caller', async () => {
+test('POST action=checkout with credit asks for an email when signed out', async () => {
   reset({
     authError: Object.assign(new Error('Please sign in.'), {status: 401, code: 'sign_in_required'})
   });
 
   const response = await api.handler(postEvent({action: 'checkout', credit: true}));
 
-  assert.equal(response.statusCode, 401);
-  assert.equal(state.creditCheckoutCalls.length, 0);
+  assert.equal(response.statusCode, 400);
+  assert.equal(state.creditCheckoutCalls.length, 0, 'no checkout without an email');
+});
+
+test('POST action=checkout with credit sells to a signed-out buyer by email', async () => {
+  reset({
+    authError: Object.assign(new Error('Please sign in.'), {status: 401, code: 'sign_in_required'})
+  });
+
+  const response = await api.handler(postEvent({action: 'checkout', credit: true, email: 'Guest@Example.com'}));
+
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(state.guestCalls, ['Guest@Example.com']);
+  assert.deepEqual(state.creditCheckoutCalls, [{
+    user: {id: OTHER_USER, email: 'guest@example.com'},
+    guestEmail: 'guest@example.com'
+  }]);
 });
 
 test('POST action=claim spends the credit on the named scan', async () => {

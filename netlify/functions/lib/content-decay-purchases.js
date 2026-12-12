@@ -593,7 +593,8 @@ async function openCheckout({credit, user, client, database, mode, priceId, orig
     'metadata[environment]': mode,
     'payment_intent_data[metadata][product]': PRODUCT,
     'payment_intent_data[metadata][kind]': CREDIT_KIND,
-    'payment_intent_data[metadata][user_id]': user.id
+    'payment_intent_data[metadata][user_id]': user.id,
+    ...(guestEmail ? { 'metadata[guest_email]': guestEmail, 'payment_intent_data[metadata][guest_email]': guestEmail } : {})
   };
   if (user.email) params.customer_email = user.email;
 
@@ -660,6 +661,7 @@ async function expireCheckout({session, client}) {
 // credit. A buyer therefore cannot reach Stripe twice for one report.
 async function createCreditCheckout({
   user,
+  guestEmail = null,
   client = stripeClient(),
   database = db,
   mode = config.environment(),
@@ -1450,7 +1452,8 @@ async function handleWebhook(event, {
   client = stripeClient(),
   database = db,
   priceId = config.priceId(),
-  environment = config.environment()
+  environment = config.environment(),
+  guestAccount = null
 } = {}) {
   const type = event?.type;
   if (type === 'charge.refunded') {
@@ -1512,6 +1515,18 @@ async function handleWebhook(event, {
       await confirmCredit({sessionId: session.id, client, database, priceId});
     } else {
       await confirmSession({sessionId: session.id, client, database, priceId});
+    }
+    // A guest may close the tab before the return page runs. The claim table
+    // makes the webhook and the return page send one email between them.
+    const guestEmail = session.metadata?.guest_email;
+    if (guestEmail) {
+      const account = guestAccount || require('./guest-account').configuredGuestAccount();
+      await account.sendPaidLink({
+        sessionId: session.id,
+        email: guestEmail,
+        nextPath: '/content-decay/',
+        source: 'webhook'
+      }).catch(error => console.warn('Guest sign-in email failed', session.id, error?.code || 'guest_link_error'));
     }
   } catch (error) {
     // Release the claim so Stripe's retry can process this event. Successful

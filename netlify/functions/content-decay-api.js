@@ -276,8 +276,17 @@ function parseBody(event) {
 // claim turns into the report for the first site they scan.
 async function checkout(event, body) {
   if (body.credit === true || String(body.kind || '').toLowerCase() === 'credit') {
-    const account = await user(event);
-    const result = await purchases.createCreditCheckout({user: account});
+    let account = null;
+    try { account = await user(event); } catch { account = null; }
+    // A buyer can pay without an account. The email makes the account now, and
+    // guest-signin-link sends the set-password email after Stripe reports paid.
+    let guestEmail = null;
+    if (!account) {
+      const guest = await require('./lib/guest-account').configuredGuestAccount().ensureUser(body.email);
+      account = {id: guest.id, email: guest.email};
+      guestEmail = guest.email;
+    }
+    const result = await purchases.createCreditCheckout({user: account, guestEmail});
     return reply(200, result);
   }
   const scanId = String(body.scan || body.scanId || '').trim();

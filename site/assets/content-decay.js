@@ -121,11 +121,7 @@
       const active = await ContentDecaySession.session();
       if (!active) {
         checkoutBusy = false;
-        track('content_decay_checkout_signin', factParams());
-        setBuyButton('Sign in to buy · $49', {
-          href: ContentDecaySession.signInUrl('/content-decay/?scan=' + encodeURIComponent(scanId) + '&buy=1')
-        });
-        setBuyStatus('The report is tied to your account. Sign in and you will come straight back to this scan.', 'error');
+        showGuestBuy(scanId);
         return;
       }
       const result = await ContentDecaySession.api('checkout', {
@@ -156,10 +152,7 @@
     } catch (error) {
       checkoutBusy = false;
       if (error.status === 401) {
-        setBuyButton('Sign in to buy · $49', {
-          href: ContentDecaySession.signInUrl('/content-decay/?scan=' + encodeURIComponent(scanId) + '&buy=1')
-        });
-        setBuyStatus('Your session has ended. Sign in again to continue.', 'error');
+        showGuestBuy(scanId);
         return;
       }
       track('content_decay_checkout_failed', {...factParams(), mode: 'scan'});
@@ -339,11 +332,7 @@
       const active = await ContentDecaySession.session();
       if (!active) {
         checkoutBusy = false;
-        track('content_decay_checkout_signin', factParams());
-        setBuyButton('Sign in to buy · $49', {
-          href: ContentDecaySession.signInUrl('/content-decay/?buy=1')
-        });
-        setBuyStatus('Sign in and you will come straight back here to pay for the report.', 'error');
+        showGuestBuy(null);
         return;
       }
       const result = await ContentDecaySession.api('checkout', {
@@ -379,10 +368,7 @@
     } catch (error) {
       checkoutBusy = false;
       if (error.status === 401) {
-        setBuyButton('Sign in to buy · $49', {
-          href: ContentDecaySession.signInUrl('/content-decay/?buy=1')
-        });
-        setBuyStatus('Your session has ended. Sign in again to continue.', 'error');
+        showGuestBuy(null);
         return;
       }
       track('content_decay_checkout_failed', {...factParams(), mode: 'credit'});
@@ -407,8 +393,10 @@
     try {
       const active = await ContentDecaySession.session();
       if (!active) {
-        setBuyButton('Sign in to finish', {href: signIn()});
-        setBuyStatus('Payment received. Sign in to finish setting up your credit.', 'error');
+        await sendGuestSignInLink(sessionId);
+        setBuyButton('Buy the report · $49');
+        setBuyStatus('Payment received. Check your email for a link to set your password. After you sign in, scan your site and the credit opens the report.');
+        setStatus('Payment received. Check your email to set your password.');
         return;
       }
       const result = await ContentDecaySession.api('confirm', {
@@ -732,6 +720,57 @@
       submit.disabled = false;
     }
   });
+
+  // A buyer who is not signed in pays first. One email makes the account on the
+  // server; the set-password email is sent after Stripe says the payment is paid.
+  function showGuestBuy(scanId) {
+    const host = document.getElementById('cd-guest');
+    if (host) host.hidden = false;
+    setBuyButton('Buy the report · $49');
+    setBuyStatus('Enter your email to pay. No account is needed first.');
+    document.getElementById('cd-guest-email')?.focus();
+  }
+
+  async function sendGuestSignInLink(sessionId) {
+    if (!/^cs_[A-Za-z0-9_]+$/.test(sessionId || '')) return;
+    try {
+      await fetch('/.netlify/functions/guest-signin-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId })
+      });
+    } catch { /* Forgot password on the login page still works */ }
+  }
+
+  const guestPay = document.getElementById('cd-guest-pay');
+  if (guestPay) {
+    guestPay.addEventListener('click', async () => {
+      if (checkoutBusy || !window.ContentDecaySession) return;
+      const email = (document.getElementById('cd-guest-email')?.value || '').trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        setBuyStatus('Enter a valid email address for your receipt.', 'error');
+        return;
+      }
+      checkoutBusy = true;
+      guestPay.disabled = true;
+      setBuyStatus('Opening secure checkout…', 'busy');
+      try {
+        const result = await ContentDecaySession.api('checkout', { method: 'POST', body: { credit: true, email } });
+        if (result.alreadyCredited && result.checkoutUrl) {
+          location.assign(result.checkoutUrl);
+          return;
+        }
+        if (!result.url) throw new Error('Checkout did not return a payment link. No payment was taken.');
+        track('content_decay_checkout_open', factParams());
+        location.assign(result.url);
+      } catch (error) {
+        guestPay.disabled = false;
+        setBuyStatus(error.message || 'Checkout could not open. No payment was taken.', 'error');
+      } finally {
+        checkoutBusy = false;
+      }
+    });
+  }
 
   // Returning from Stripe or from sign-in. The scan id is the only state the
   // return URL carries; identity and entitlement are checked by the server.
