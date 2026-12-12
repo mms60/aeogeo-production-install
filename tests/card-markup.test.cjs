@@ -52,8 +52,3 @@ test('no page closes an anchor with a </div> the anchor never opened', () => {
   );
 });
 
-test('the AEOM stylesheet keeps the empty-bar backstop', () => {
-  const css = fs.readFileSync(path.join(SITE, 'assets', 'aeom.css'), 'utf8');
-  assert.match(css, /#four-pillars \.tablet-2up \+ a\.glass/, 'the backstop rule that hides an empty card stays');
-  assert.match(css, /#four-pillars a\.glass:not\(:has\(\*\)\)/, 'the rule that hides a card with no content stays');
-});

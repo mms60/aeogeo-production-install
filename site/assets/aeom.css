@@ -120,10 +120,4 @@ section:has(+ #aeom-letters) > div {
   }
 }
 
-/* The four-pillar row must never show an empty card bar. A card anchor with no
-   content is a duplicate, so it stays hidden even if a script adds it again. */
-#four-pillars .tablet-2up + a.glass,
-#four-pillars a.glass:not(:has(*)) {
-  display: none !important;
-}
 
