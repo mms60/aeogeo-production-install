@@ -48,3 +48,10 @@ button display rule, so a CTA cannot appear before it is meant to. */
 .auth-actions .auth-action{display:flex;width:100%}
 .auth-main [hidden]{display:none!important}
 .auth-back{margin:0}
+
+/* Hero score ring: keep both lines inside the circle, centred. */
+.sample-summary .ring{width:104px;height:104px;padding:9px}
+.sample-summary .ring>div{justify-content:center;text-align:center}
+.sample-summary .ring strong{font-size:27px;line-height:1.05}
+.sample-summary .ring small{display:block;max-width:100%;margin-top:4px;font-size:9px;line-height:1.15;letter-spacing:.05em;color:#b8c9ea}
+@media(max-width:639px){.sample-summary .ring{width:96px;height:96px;padding:8px}.sample-summary .ring strong{font-size:24px}.sample-summary .ring small{font-size:8px}}
