@@ -5,7 +5,7 @@
 // already has:
 //   1. Organization with name, url, logo, sameAs and contactPoint
 //   2. BreadcrumbList describing the page's place in the hierarchy
-//   3. a Person author (name + url) for E-E-A-T
+//   3. a Person author (name, url + sameAs) for E-E-A-T
 //   4. SoftwareApplication for tool pages, HowTo for step-by-step guides
 //   5. FAQPage for the AEOM page's visible question-and-answer section
 //
@@ -109,6 +109,10 @@ const PERSON = {
   name: 'Michelle S.',
   jobTitle: 'Founder',
   url: `${ORIGIN}/about`,
+  // The site publishes no personal profile page, so sameAs points at the
+  // public profiles the founder runs. Replace with a personal profile
+  // (LinkedIn, X) when one exists.
+  sameAs: [...ORGANIZATION.sameAs],
   image: `${ORIGIN}/images/michelle-smith.jpg`,
   description: 'Founder of AEO GEO Search with 15 years of digital marketing experience.',
   worksFor: { '@id': `${ORIGIN}/#organization` },
@@ -442,6 +446,49 @@ function patchOrganizations(html, brandType = BRAND_TYPE) {
   return { html, changed };
 }
 
+// The founder node is repeated in the head block and as each article's author.
+// Every copy shares one @id, so every copy gains the same url and sameAs
+// profiles; a Person without them cannot be matched to a real entity.
+function patchPersons(html) {
+  let changed = false;
+  for (const block of parseBlocks(html)) {
+    let data;
+    try {
+      data = JSON.parse(block.body);
+    } catch {
+      continue;
+    }
+    let touched = false;
+    const visit = (node) => {
+      if (Array.isArray(node)) {
+        node.forEach(visit);
+        return;
+      }
+      if (!node || typeof node !== 'object') return;
+      if (node['@type'] === 'Person' && node['@id'] === PERSON['@id']) {
+        if (!node.url) {
+          node.url = PERSON.url;
+          touched = true;
+        }
+        if (!node.sameAs || !node.sameAs.length) {
+          node.sameAs = [...PERSON.sameAs];
+          touched = true;
+        }
+      }
+      for (const key of Object.keys(node)) {
+        if (key !== '@context') visit(node[key]);
+      }
+    };
+    visit(data['@graph'] || data);
+    if (!touched) continue;
+    const pretty = block.body.includes('\n');
+    const body = pretty ? JSON.stringify(data, null, 2) : JSON.stringify(data);
+    html = html.slice(0, block.start) + block.raw.replace(block.body, body) + html.slice(block.end);
+    changed = true;
+  }
+  return { html, changed };
+}
+
 // A breadcrumb that ends on the parent page (the thanks screen did) tells AI
 // models the wrong URL for the page, so the last level is corrected to the
 // page's own canonical address.
@@ -504,6 +551,7 @@ function expectedPage(file) {
   const description = metaDescription(html);
   html = mergeLocationNode(html).html;
   html = patchOrganizations(html, BRAND_TYPE).html;
+  html = patchPersons(html).html;
   html = patchBreadcrumbs(html, canonical, name).html;
   const nodes = nodesOf(parseBlocks(html));
   const add = [];
