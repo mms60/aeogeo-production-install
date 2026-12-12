@@ -113,13 +113,12 @@ function createScanHandler({
       catch{previousRows=[];}
     }
     const issues=await db('issues?website_id=eq.'+encodeURIComponent(scan.website_id)
-      +'&select=id,issue_key,status,page_url,recommended_tool');
+      +'&select=id,issue_key,status,page_url,recommended_tool,evidence');
     const plan=healthPlan({
       websiteId:scan.website_id,
       rows,
       previousRows,
       issues,
-      scannedUrls:rows.map(row=>row.url),
       nowIso:at
     });
 
@@ -147,16 +146,33 @@ function createScanHandler({
     if(!unique.length)return null;
     const rows=unique.slice(0,MAX_PAGE_ROWS).map(page=>({...page,scan_id:scan.id,website_id:scan.website_id}));
     await db('scan_pages',{method:'POST',body:rows});
-    const before=previous?.id
+    let baseline=previous;
+    let before=previous?.id
       ?(await db('scan_pages?scan_id=eq.'+previous.id+'&select=url,content_hash,title'))
       :[];
+    if(previous?.id&&!before.length){
+      // The page-change pass can fail after the crawl was marked complete, and
+      // that scan then has no snapshot rows. Comparing against it would call
+      // every page new, so walk back over the finished scans and use the newest
+      // one that actually recorded pages, keeping its coverage flags with it.
+      // Scans that never finished are not candidates at all.
+      const candidates=await db('scans?website_id=eq.'+encodeURIComponent(scan.website_id)
+        +'&id=neq.'+scan.id+'&status=eq.done&select=id,crawl_complete,skipped_urls&order=created_at.desc&limit=25');
+      for(const earlier of candidates||[]){
+        const pages=await db('scan_pages?scan_id=eq.'+earlier.id+'&select=url,content_hash,title');
+        if(!pages||!pages.length) continue;
+        baseline=earlier;
+        before=pages;
+        break;
+      }
+    }
     const plan=changePlan({
       current:rows,
       previous:before,
       complete,
-      previousComplete:previous?.crawl_complete===true,
+      previousComplete:baseline?.crawl_complete===true,
       skipped,
-      previousSkipped:previous?.skipped_urls||[]
+      previousSkipped:baseline?.skipped_urls||[]
     });
     const counts={pages:rows.length,added:plan.added.length,updated:plan.updated.length,removed:plan.removed.length,unchanged:plan.unchanged,complete};
 
@@ -175,7 +191,7 @@ function createScanHandler({
         issues,
         complete,
         scanId:scan.id,
-        previousScanId:previous?.id||null,
+        previousScanId:baseline?.id||null,
         nowIso:at
       });
       if(changeIssues.create.length)await db('issues',{method:'POST',body:changeIssues.create});
@@ -375,14 +391,28 @@ function createScanHandler({
 
       const [previous]=await db('scans?website_id=eq.'+encodeURIComponent(scan.website_id)
         +'&id=neq.'+scan.id+'&status=eq.done&select=id,crawl_complete,skipped_urls&order=created_at.desc&limit=1');
-      const previousFingerprints=previous
-        ?(await db('scan_results?scan_id=eq.'+previous.id+'&select=fingerprint')).map(row=>row.fingerprint)
+      const previousRows=previous
+        ?await db('scan_results?scan_id=eq.'+previous.id+'&select=fingerprint,payload')
         :[];
+      // Pages this crawl did not fetch cannot prove a finding is gone: absence
+      // from the page ceiling, a robots skip or a failed fetch is unknown, not
+      // resolved. A page that now answers 404/410 is confirmed gone and may
+      // still resolve its findings.
+      const fetchedPages=Array.isArray(report.pages)
+        ?new Set([
+          ...report.pages.map(page=>page?.url).filter(Boolean),
+          ...(Array.isArray(report.skipped)?report.skipped:[])
+            .filter(entry=>/HTTP (404|410)\b/.test(String(entry?.reason||'')))
+            .map(entry=>entry.url).filter(Boolean)
+        ])
+        :null;
       const comparison=comparisonRow({
         scanId:scan.id,
         previousScanId:previous?.id||null,
-        previous:previousFingerprints,
-        current:rows.map(row=>row.fingerprint)
+        previous:previousRows.map(row=>row.fingerprint),
+        current:rows.map(row=>row.fingerprint),
+        previousRows,
+        scannedUrls:fetchedPages
       });
       await db('scan_comparisons',{method:'POST',body:comparison});
 

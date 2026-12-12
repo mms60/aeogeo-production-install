@@ -92,6 +92,11 @@ test('due websites respect cadence, active scans and the paid allowance',async t
   assert.equal(running.due.length,0);
   assert.equal(running.skipped.running,1);
 
+  // A failure is not a scan interval: it must not defer the retry.
+  const failed=dueWebsites({websites:[website(siteA)],scans:[scan(siteA,'failed',isoDaysAgo(1))],scansPerMonth:2,now});
+  assert.equal(failed.due.length,1);
+  assert.equal(failed.skipped.cadence,0);
+
   const exhausted=dueWebsites({websites:[website(siteA),website(siteB)],scans:[],scansPerMonth:2,scansUsed:2,now});
   assert.equal(exhausted.due.length,0);
   assert.equal(exhausted.skipped.allowance,2);
@@ -179,10 +184,72 @@ test('a stale queued scan is failed before the website is scheduled again',async
   const failed=stale.scans.find(row=>row.id==='scan-stale');
   assert.equal(failed.status,'failed');
   assert.match(failed.error,/did not start/);
-  // The stale attempt still counts as a recent scan for that website's cadence,
-  // so only the other website is queued in this run.
-  assert.equal(result.body.queued,1);
-  assert.equal(stale.scans.filter(row=>row.status==='queued').length,1);
+  // The failed attempt does not reset the cadence clock, so both websites are
+  // queued: the stale one is retried the same day.
+  assert.equal(result.body.queued,2);
+  assert.equal(stale.scans.filter(row=>row.status==='queued').length,2);
+});
+
+test('a failed scan today is retried instead of being blocked by the daily lock',async t=>{
+  const failed=state();
+  failed.scans.push({
+    id:'scan-failed',website_id:siteA,kind:'monitor',status:'failed',period_start:'2026-11-01',
+    job_lock_key:scanLockKey(siteA,'2026-11-28'),created_at:'2026-11-28T08:00:00Z',error:'boom'
+  });
+  const result=await run(failed);
+
+  assert.equal(result.body.queued,2,'the failed website is scheduled again the same day');
+  const old=failed.scans.find(row=>row.id==='scan-failed');
+  assert.equal(old.status,'failed');
+  assert.equal(old.job_lock_key,scanLockKey(siteA,'2026-11-28')+':failed:scan-failed','the failed row releases today\'s key');
+  const retried=failed.scans.filter(row=>row.website_id===siteA&&row.status==='queued');
+  assert.equal(retried.length,1);
+  assert.equal(retried[0].job_lock_key,scanLockKey(siteA,'2026-11-28'));
+});
+
+test('two scheduler runs racing on one failed row queue a single retry',async t=>{
+  const lock=scanLockKey(siteA,'2026-11-28');
+  const shared=state({websites:[website(siteA)]});
+  shared.scans.push({
+    id:'scan-failed',website_id:siteA,kind:'monitor',status:'failed',period_start:'2026-11-01',
+    job_lock_key:lock,created_at:'2026-11-28T08:00:00Z',error:'boom'
+  });
+
+  const base=fakeDb(shared);
+  const retryPosts={count:0};
+  let heldReads=0;
+  let resume;
+  // Both runs read the row as failed before either releases it: the race the
+  // release PATCH has to settle without a second queued scan.
+  const bothHeld=new Promise(resolve=>{resume=resolve;});
+  const gated=async(path,opts={})=>{
+    if(!opts.method&&path.startsWith('scans?job_lock_key=eq.')){
+      const rows=await base(path,opts);
+      if(++heldReads===2)resume();
+      await bothHeld;
+      return rows;
+    }
+    if(opts.method==='POST'&&opts.body?.job_lock_key===lock){
+      const failed=shared.scans.find(row=>row.id==='scan-failed');
+      if(failed&&failed.job_lock_key!==lock)retryPosts.count+=1;
+    }
+    return base(path,opts);
+  };
+
+  const env={APP_WORKSPACE_ENABLED:'true',MONITORING_ENABLED:'true'};
+  const runOnce=()=>createScheduleMonitorHandler({db:gated,now:()=>new Date(now),env})();
+  const responses=await Promise.all([runOnce(),runOnce()]);
+  const bodies=responses.map(response=>JSON.parse(response.body));
+
+  assert.equal(retryPosts.count,1,'only the run that claimed the release inserts the retry');
+  const queued=shared.scans.filter(row=>row.website_id===siteA&&row.status==='queued');
+  assert.equal(queued.length,1,'the day holds exactly one retry, not two');
+  assert.equal(queued[0].job_lock_key,lock);
+  assert.equal(bodies.reduce((sum,body)=>sum+body.queued,0),1,'the retry is counted once');
+  assert.equal(bodies.reduce((sum,body)=>sum+body.skipped.duplicate,0),1,'the losing run reports a duplicate');
+  const failed=shared.scans.find(row=>row.id==='scan-failed');
+  assert.equal(failed.job_lock_key,lock+':failed:scan-failed');
+  assert.equal(failed.status,'failed');
 });
 
 test('configured runner receives a signed dispatch for each queued scan',async t=>{

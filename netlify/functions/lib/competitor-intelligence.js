@@ -380,38 +380,55 @@ function createCompetitorIntelligence({
     }
     if (plan === 'monthly') await portalConfiguration();
 
-    const existingAttempt = await one(`geo_competitor_checkouts?user_id=eq.${u.id}&attempt_id=eq.${attemptId}&limit=1`);
-    if (existingAttempt?.session_id) {
-      const s = await stripe('checkout/sessions/' + enc(existingAttempt.session_id));
+    const reuseSession = async attempt => {
+      if (!attempt?.session_id) return null;
+      const s = await stripe('checkout/sessions/' + enc(attempt.session_id));
       if (s.status === 'open' && typeof s.url === 'string') {
-        return { url: s.url, checkoutId: existingAttempt.id };
+        return { url: s.url, checkoutId: attempt.id };
       }
       if (s.status === 'complete') {
-        await verifyCheckoutSession(existingAttempt.session_id, u.id);
-        return { alreadyPaid: true, checkoutId: existingAttempt.id };
+        await verifyCheckoutSession(attempt.session_id, u.id);
+        return { alreadyPaid: true, checkoutId: attempt.id };
       }
-    }
+      return null;
+    };
+
+    const existingAttempt = await one(`geo_competitor_checkouts?user_id=eq.${u.id}&attempt_id=eq.${attemptId}&limit=1`);
+    const reused = await reuseSession(existingAttempt);
+    if (reused) return reused;
 
     const priorEnt = await one(`geo_competitor_entitlements?user_id=eq.${u.id}&livemode=eq.${live()}&order=created_at.desc&limit=1`);
     const existingCustomer = safeId(priorEnt?.customer_id, 'cus_') ? priorEnt.customer_id : null;
 
     let rec = existingAttempt;
     if (!rec) {
-      const inserted = await db('geo_competitor_checkouts', {
-        method: 'POST',
-        headers: { Prefer: 'return=representation' },
-        body: {
-          user_id: u.id,
-          attempt_id: attemptId,
-          plan,
-          price_id: PRICE_IDS[plan],
-          amount: CATALOG[plan].unitAmount,
-          target_url: cleanTarget,
-          livemode: live(),
-          state: 'open'
-        }
-      });
-      rec = inserted[0];
+      try {
+        const inserted = await db('geo_competitor_checkouts', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: {
+            user_id: u.id,
+            attempt_id: attemptId,
+            plan,
+            price_id: PRICE_IDS[plan],
+            amount: CATALOG[plan].unitAmount,
+            target_url: cleanTarget,
+            livemode: live(),
+            state: 'open'
+          }
+        });
+        rec = inserted[0];
+      } catch (error) {
+        // Two simultaneous checkout calls can race the unique
+        // (user_id, attempt_id) insert. The loser reads the winner's row and
+        // reuses it (and its session) instead of failing with a 503.
+        rec = await one(`geo_competitor_checkouts?user_id=eq.${u.id}&attempt_id=eq.${attemptId}&limit=1`);
+        if (!rec) throw error;
+      }
+      if (!rec) throw fail(503, 'Checkout could not be created. Refresh the page and try again.');
+      // The row found after losing the insert race may already carry the session.
+      const raced = await reuseSession(rec);
+      if (raced) return raced;
     }
 
     const site = siteOrigin();

@@ -162,16 +162,16 @@ test('a 404 that names a missing relation is skipped, a 404 for a row is not', a
 });
 
 test('a handler error while processing still fails so Stripe retries', async () => {
-  reset(Object.assign(new Error('Stripe webhook livemode mismatch.'), {status: 409}));
+  // A 4xx is now a deliberate refusal and is acknowledged; a 5xx is still a real
+  // failure, so this test throws one of those.
+  reset(Object.assign(new Error('The competitor handler could not reach its database.'), {status: 500}));
   const response = await call(testModeCheckout());
   assert.equal(response.statusCode, 500);
   assert.equal(state.billingCalls.length, 0, 'a real failure must not be reported as handled');
 });
 
-test('a 404 or 503 that does not name its configuration still fails', async () => {
+test('a 503 that does not name its configuration still fails', async () => {
   reset(Object.assign(new Error('Stripe checkout session could not be verified.'), {status: 503}));
-  assert.equal((await call(testModeCheckout())).statusCode, 500);
-  reset(Object.assign(new Error('That scan was not found.'), {status: 404, code: 'CONTENT_DECAY_SCAN_NOT_FOUND'}));
   assert.equal((await call(testModeCheckout())).statusCode, 500);
   assert.equal(state.billingCalls.length, 0, 'only configuration failures may be skipped');
 });

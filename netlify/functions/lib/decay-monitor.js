@@ -132,7 +132,12 @@ function issueRow({websiteId, row, nowIso}) {
 // non-HTML skip, the URL dropping out of the sitemap) leaves the issue untouched
 // and counted unverified. Truncation therefore costs coverage, not correctness.
 function issuePlan({websiteId, rows = [], issues = [], scannedUrls = [], nowIso} = {}) {
-  const current = new Set((rows || []).map(row => row.fingerprint).filter(Boolean));
+  // Only actionable findings keep an issue open. A rule downgraded to a review
+  // note is still recorded in scan_decay, but its issue was opened when it was
+  // work: leaving it open forever is worse than completing it with no new issue.
+  const current = new Set((rows || [])
+    .filter(row => ISSUE_SEVERITIES.has(row.severity))
+    .map(row => row.fingerprint).filter(Boolean));
   const scanned = new Set((scannedUrls || []).map(normalizeUrl).filter(Boolean));
   const openDecay = (Array.isArray(issues) ? issues : [])
     .filter(issue => issue?.issue_key && issue.recommended_tool === 'content_decay');

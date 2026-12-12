@@ -130,10 +130,13 @@ test('only actionable findings open issues, and the lifecycle is verified', () =
     websiteId: 'site',
     // A new title problem creates work, viewport is a low review note that must
     // not, and noindex is back on a page whose issue was completed.
-    rows: [rowFor({ noindex: true, title_present: false, viewport_present: false })],
+    rows: [
+      rowFor({ noindex: true, title_present: false, viewport_present: false }),
+      // A clean row for the fixed page is this pass's proof that it was read.
+      rowFor({ url: fixed })
+    ],
     previousRows: [],
     issues,
-    scannedUrls: [URL_HOME, fixed],
     nowIso: '2026-11-30T00:00:00.000Z'
   });
 
@@ -144,6 +147,68 @@ test('only actionable findings open issues, and the lifecycle is verified', () =
   assert.deepEqual(plan.completeIds, ['i-fixed'], 'a verified page clears its old issue');
   assert.deepEqual(plan.unverified, [unread], 'an unfetched page is not called fixed');
   assert.ok(!plan.completeIds.includes('i-audit'), 'other tools\' issues are untouched');
+});
+
+test('a removed schema type stays open while the type is still missing', () => {
+  const type = 'FAQPage';
+  const key = fingerprintForHealth({code: 'schema_type_removed', url: URL_HOME, type});
+  const issue = {
+    id: 'i-schema', issue_key: key, status: 'new', page_url: URL_HOME, recommended_tool: 'technical_health',
+    evidence: {code: 'schema_type_removed', schemaType: type, url: URL_HOME}
+  };
+  const missing = healthPlan({
+    websiteId: 'site',
+    // The page was read and FAQPage is still gone, but the previous scan also
+    // lacked it, so a previous-scan comparison alone sees no regression.
+    rows: [rowFor({schema_types: ['Article']})],
+    previousRows: [rowFor({schema_types: ['Article']})],
+    issues: [issue],
+    nowIso: '2026-11-30T00:00:00.000Z'
+  });
+  assert.deepEqual(missing.completeIds, [], 'the issue must not close while the type is still gone');
+  assert.deepEqual(missing.resolved, []);
+  assert.ok(missing.recurring.includes(key));
+  assert.deepEqual(missing.unverified, []);
+  assert.equal(missing.create.length, 0, 'no duplicate issue for the same type and page');
+  assert.equal(missing.findings.filter(item => item.code === 'schema_type_removed').length, 1);
+
+  const reopened = healthPlan({
+    websiteId: 'site',
+    rows: [rowFor({schema_types: ['Article']})],
+    previousRows: [rowFor({schema_types: ['Article']})],
+    issues: [{...issue, id: 'i-schema-done', status: 'completed'}],
+    nowIso: '2026-11-30T00:00:00.000Z'
+  });
+  assert.deepEqual(reopened.reopenIds, ['i-schema-done'], 'an incorrectly completed removal is reopened');
+
+  const restored = healthPlan({
+    websiteId: 'site',
+    rows: [rowFor({schema_types: ['Article', 'FAQPage']})],
+    previousRows: [],
+    issues: [issue],
+    nowIso: '2026-11-30T00:00:00.000Z'
+  });
+  assert.deepEqual(restored.completeIds, ['i-schema'], 'the type is back, so the issue can close');
+  assert.deepEqual(restored.resolved, [key]);
+});
+
+test('a rule downgraded to a review note completes its open issue', () => {
+  const key = fingerprintForHealth({code: 'schema_missing', url: URL_HOME});
+  const plan = healthPlan({
+    websiteId: 'site',
+    // The page still has no structured data, but that rule is a low review note;
+    // this issue was opened while the rule was actionable.
+    rows: [rowFor({jsonld_blocks: 0, schema_types: []})],
+    previousRows: [],
+    issues: [{id: 'i-review', issue_key: key, status: 'new', page_url: URL_HOME, recommended_tool: 'technical_health'}],
+    nowIso: '2026-11-30T00:00:00.000Z'
+  });
+  assert.deepEqual(plan.completeIds, ['i-review'], 'the issue was opened while the rule was work');
+  assert.deepEqual(plan.resolved, [key]);
+  assert.equal(plan.create.length, 0, 'a review note is not a new issue');
+  assert.ok(!plan.recurring.includes(key));
+  assert.ok(plan.findings.some(item => item.code === 'schema_missing' && item.severity === 'low'),
+    'the downgraded finding is still counted in the scan summary');
 });
 
 test('dashboard state separates not scanned, clear and attention', () => {

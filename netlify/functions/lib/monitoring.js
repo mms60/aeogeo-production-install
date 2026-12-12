@@ -62,6 +62,10 @@ function dueWebsites({
   for(const scan of scans){
     if(!scan||!scan.website_id)continue;
     if(['queued','running'].includes(scan.status))active.add(scan.website_id);
+    // Only a completed scan resets the cadence clock. A failed attempt is not a
+    // scan the customer received, and letting it defer the next attempt would
+    // cost a whole interval for one failure.
+    if(scan.status!=='done')continue;
     const at=Date.parse(scan.created_at||'');
     if(!Number.isFinite(at))continue;
     const previous=lastScanAt.get(scan.website_id);

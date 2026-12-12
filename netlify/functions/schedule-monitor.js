@@ -136,16 +136,47 @@ function createScheduleMonitorHandler({db=defaultDb,now=()=>new Date(),fetchImpl
         result.skipped.allowance+=skipped.allowance;
 
         for(const {website} of due){
+          const lockKey=scanLockKey(website.id,day);
           let scan;
           try{
             [scan]=await db('scans',{
               method:'POST',headers:{Prefer:'return=representation'},
-              body:{website_id:website.id,kind:'monitor',status:'queued',period_start:periodStart,job_lock_key:scanLockKey(website.id,day)}
+              body:{website_id:website.id,kind:'monitor',status:'queued',period_start:periodStart,job_lock_key:lockKey}
             });
           }catch(error){
-            // Unique job_lock_key: this website was already scheduled today.
-            result.skipped.duplicate++;
-            continue;
+            // Unique job_lock_key: either this website was already scheduled
+            // today, or a failed attempt is still holding today's key. Release
+            // only the failed row and retry once, so a failure does not block
+            // the retry it deserves.
+            const [held]=await db('scans?job_lock_key=eq.'+encodeURIComponent(lockKey)+'&select=id,status&limit=1');
+            if(held?.status!=='failed'){
+              result.skipped.duplicate++;
+              continue;
+            }
+            // The release is the claim on the retry slot. Guarding it by id is
+            // not enough: two scheduler runs can both read the failed row, and
+            // both would free the key and insert a second queued scan. Only the
+            // run whose conditional PATCH matches the still-failed row may
+            // insert, so the loser counts a duplicate instead of double-booking
+            // the day (or charging a second scan for it).
+            const released=await db('scans?id=eq.'+encodeURIComponent(held.id)
+              +'&status=eq.failed&job_lock_key=eq.'+encodeURIComponent(lockKey),{
+              method:'PATCH',headers:{Prefer:'return=representation'},
+              body:{job_lock_key:lockKey+':failed:'+held.id}
+            });
+            if(!released?.length){
+              result.skipped.duplicate++;
+              continue;
+            }
+            try{
+              [scan]=await db('scans',{
+                method:'POST',headers:{Prefer:'return=representation'},
+                body:{website_id:website.id,kind:'monitor',status:'queued',period_start:periodStart,job_lock_key:lockKey}
+              });
+            }catch(retryError){
+              result.skipped.duplicate++;
+              continue;
+            }
           }
           if(!scan){result.skipped.duplicate++;continue;}
           result.queued++;

@@ -34,6 +34,14 @@ const configurationFailure = err => {
  return false;
 };
 
+// A handler's deliberate refusal (refunded charge, wrong livemode, ownership
+// mismatch) carries an HTTP status. Retrying such an event can never succeed, so
+// it must be acknowledged rather than turned into the 500 that makes Stripe
+// retry for days. Server errors keep the 500.
+function typedRefusal(error) {
+  const status = Number(error?.status);
+  return Number.isInteger(status) && status >= 400 && status < 500;
+}
 exports.handler = async event => {
  if (event.httpMethod !== 'POST') return reply(405, {error: 'POST required'});
  const raw = Buffer.from(event.body || '', event.isBase64Encoded ? 'base64' : 'utf8');
@@ -77,7 +85,14 @@ exports.handler = async event => {
   }
  }
  try {
-  const competitorResult = await product('competitor_intelligence', () => require("./lib/competitor-intelligence").configuredCompetitorIntelligence().webhook(e));
+  let competitorResult;
+  try {
+   competitorResult = await product('competitor_intelligence', () => require("./lib/competitor-intelligence").configuredCompetitorIntelligence().webhook(e));
+  } catch (error) {
+   if (!typedRefusal(error)) throw error;
+   console.warn('Competitor webhook refused event', e.id, error.status, String(error.message || '').slice(0, 200));
+   return reply(200, {received: true, competitorRefused: true});
+  }
   if (competitorResult) return reply(200, {received: true, competitorIntelligence: true});
   const contentResult = await product('content_service', () => require("./lib/content-service").configuredContentService().webhook(e));
   if (contentResult) return reply(200, {received: true, contentService: true});
