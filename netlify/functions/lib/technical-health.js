@@ -230,6 +230,28 @@ function schemaRegressions(previousRows = [], currentRows = []) {
   return findings;
 }
 
+// The scan_health row this pass recorded for an issue's page. The rows are the
+// pass's own facts, so a missing row means the page was not read this scan (an
+// unfetched page, an oversized URL, unreadable HTML or the row cap), and nothing
+// about that page can be called fixed.
+function rowForPage(issue, rows = []) {
+  const url = normalizeUrl(issue?.page_url || issue?.evidence?.url || '');
+  if (!url) return null;
+  return (Array.isArray(rows) ? rows : []).find(row => normalizeUrl(row?.url) === url) || null;
+}
+
+// A removal is only visible for one scan: the next scan's previous rows already
+// lack the type, so a previous-scan comparison alone would call the finding
+// fixed while it is still gone. The open issue is the cumulative record; keep
+// its finding current while the page this crawl read still lacks the type.
+function stillMissingSchema(issue, row) {
+  const type = String(issue?.evidence?.schemaType || '');
+  if (!type || !row) return null;
+  if (new Set((row.schema_types || []).map(String)).has(type)) return null;
+  return finding(row, 'schema_type_removed', type,
+    'The ' + type + ' structured data type was present in an earlier scan and is still missing.');
+}
+
 function issueRow({ websiteId, finding: item, nowIso }) {
   return {
     website_id: websiteId,
@@ -255,31 +277,43 @@ function issueRow({ websiteId, finding: item, nowIso }) {
 // Decide what this scan changes in the workspace.
 //
 // Completion is driven by the open health issues themselves, not by the previous
-// scan's rows: a finding only counts as fixed when this crawl fetched the page
-// and no longer sees the problem. An unfetched page leaves its issue untouched
-// and counted unverified, exactly like decay.
-function healthPlan({ websiteId, rows = [], previousRows = [], issues = [], scannedUrls = [], nowIso } = {}) {
+// scan's rows: a finding only counts as fixed when this pass recorded facts for
+// the page and no longer sees the problem. A page this pass did not read leaves
+// its issue untouched and counted unverified, exactly like decay.
+function healthPlan({ websiteId, rows = [], previousRows = [], issues = [], nowIso } = {}) {
   const current = new Map();
   for (const item of [...findingsForAll(rows), ...schemaRegressions(previousRows, rows)]) {
     current.set(fingerprintForHealth(item), item);
   }
-  const scanned = new Set((scannedUrls || []).map(normalizeUrl).filter(Boolean));
   const openHealth = (Array.isArray(issues) ? issues : []).filter(issue =>
     issue?.issue_key && issue.recommended_tool === 'technical_health');
   const byKey = new Map();
   for (const issue of openHealth) if (!byKey.has(issue.issue_key)) byKey.set(issue.issue_key, issue);
 
+  // Carry a still-missing schema type forward from its open issue. Without this
+  // the issue would be completed on the next scan even though nothing changed.
+  // A page this pass did not read has no row, so the type stays unknown and the
+  // completion rule below counts the issue unverified.
+  for (const issue of openHealth) {
+    if (issue?.evidence?.code !== 'schema_type_removed' || current.has(issue.issue_key)) continue;
+    const item = stillMissingSchema(issue, rowForPage(issue, rows));
+    if (item) current.set(issue.issue_key, item);
+  }
+  // Only actionable findings keep an issue open. A rule downgraded to a review
+  // note is still counted in the scan summary, but an issue opened while it was
+  // work must complete rather than stay open with nothing to act on.
+  const actionable = new Map([...current].filter(([, item]) => ISSUE_SEVERITIES.has(item.severity)));
+
   const create = [];
   const created = new Set();
-  for (const [key, item] of current) {
-    if (!ISSUE_SEVERITIES.has(item.severity)) continue; // review note, not work
+  for (const [key, item] of actionable) {
     if (byKey.has(key) || created.has(key)) continue;
     created.add(key);
     create.push(issueRow({ websiteId, finding: item, nowIso }));
   }
 
   const reopenIds = [];
-  for (const [key] of current) {
+  for (const [key] of actionable) {
     const issue = byKey.get(key);
     if (issue && REOPENABLE.has(issue.status)) reopenIds.push(issue.id);
   }
@@ -288,8 +322,8 @@ function healthPlan({ websiteId, rows = [], previousRows = [], issues = [], scan
   const unverified = [];
   const completeIds = [];
   for (const [key, issue] of byKey) {
-    if (current.has(key)) continue;
-    if (!issue.page_url || !scanned.has(normalizeUrl(issue.page_url))) {
+    if (actionable.has(key)) continue;
+    if (!rowForPage(issue, rows)) {
       unverified.push(key);
       continue;
     }
@@ -303,7 +337,7 @@ function healthPlan({ websiteId, rows = [], previousRows = [], issues = [], scan
     completeIds: [...new Set(completeIds)],
     resolved: resolved.sort(),
     unverified: unverified.sort(),
-    recurring: [...current.keys()].filter(key => byKey.has(key)).sort(),
+    recurring: [...actionable.keys()].filter(key => byKey.has(key)).sort(),
     findings: [...current.values()]
   };
 }

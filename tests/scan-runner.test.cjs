@@ -515,6 +515,55 @@ test('an unusable URL drops only that page, not the whole batch',async()=>{
   assert.equal(rows[0].url,normalizeUrl(homePage.url));
 });
 
+test('a complete scan with no page snapshots is not used as the page-change baseline',async()=>{
+  const olderId='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const state=baseState({
+    scans:[
+      {id:olderId,website_id:site,status:'done',created_at:'2026-11-10T12:00:00Z',period_start:'2026-11-01',crawl_complete:true},
+      // This scan finished and is marked complete, but its page-change pass
+      // failed, so it has no scan_pages rows and would make every page look new.
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01',crawl_complete:true},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    scan_pages:[
+      {...snapshotFor(homePage),scan_id:olderId,website_id:site,created_at:'2026-11-10T12:00:00Z'},
+      {...snapshotFor(servicesPage),scan_id:olderId,website_id:site,created_at:'2026-11-10T12:00:01Z'}
+    ]
+  });
+  const {handler}=handlerFor(state,{crawl:pagesCrawl([homePage,servicesPage])});
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.deepEqual(body.pageChanges,{pages:2,added:0,updated:0,removed:0,unchanged:2,complete:true});
+  const logged=state.tables.activity.find(row=>row.event_type==='scan_page_changes');
+  assert.equal(logged.payload.added,0,'the last recorded snapshots are the baseline');
+});
+
+test('the baseline search skips a snapshot-bearing scan that never finished',async()=>{
+  const unfinishedId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const olderId='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const state=baseState({
+    scans:[
+      {id:olderId,website_id:site,status:'done',created_at:'2026-11-10T12:00:00Z',period_start:'2026-11-01',crawl_complete:true},
+      // The most recent scan with snapshots never finished, so its rows are not
+      // a baseline. The done scan after it lost its page-change rows.
+      {id:unfinishedId,website_id:site,status:'failed',created_at:'2026-11-25T12:00:00Z',period_start:'2026-11-01'},
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-28T12:00:00Z',period_start:'2026-11-01',crawl_complete:true},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    scan_pages:[
+      {...snapshotFor(homePage),scan_id:olderId,website_id:site,created_at:'2026-11-10T12:00:00Z'},
+      {...snapshotFor(servicesPage),scan_id:olderId,website_id:site,created_at:'2026-11-10T12:00:01Z'},
+      // A page the unfinished run saw, which the older baseline never had.
+      {url:'https://sample.example/retired',content_hash:'deadbeef',title:'Retired',scan_id:unfinishedId,website_id:site,created_at:'2026-11-25T12:00:00Z'}
+    ]
+  });
+  const {handler}=handlerFor(state,{crawl:pagesCrawl([homePage,servicesPage])});
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.deepEqual(body.pageChanges,{pages:2,added:0,updated:0,removed:0,unchanged:2,complete:true},
+    'the newest finished snapshot-bearing scan is the baseline, not an empty set');
+});
+
 test('a technical health pass records facts and opens an issue for a noindex page',async()=>{
   const state=baseState();
   const noindexHtml='<html lang="en"><head><title>Home</title>'
@@ -558,6 +607,77 @@ test('a fixed noindex completes its technical health issue on a later scan',asyn
   assert.equal(body.health.completed,1);
   assert.equal(state.tables.issues[0].status,'completed');
   assert.equal(state.tables.issues[0].verification,'verified');
+});
+
+test('a removed schema type stays open on the next scan and closes when it returns',async()=>{
+  const url=normalizeUrl(homePage.url);
+  const key=fingerprintForHealth({code:'schema_type_removed',url,type:'FAQPage'});
+  const state=baseState({
+    scans:[
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01',crawl_complete:true},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    // Scan N detected the removal, so its stored rows already lack FAQPage. A
+    // previous-scan comparison alone would see nothing and close the issue.
+    scan_health:[{scan_id:previousId,website_id:site,url,schema_types:['WebPage']}],
+    issues:[{
+      id:issueId,website_id:site,issue_key:key,status:'new',verification:'unverified',page_url:url,recommended_tool:'technical_health',
+      evidence:{code:'schema_type_removed',schemaType:'FAQPage',url}
+    }]
+  });
+  let calls=0;
+  const {handler}=handlerFor(state,{crawl:async(target,options)=>{
+    calls+=1;
+    const html=calls===1
+      ?pageHtml('Home','We clean offices.')
+      :pageHtml('Home','We clean offices.').replace('{"@type":"WebPage"}','{"@graph":[{"@type":"WebPage"},{"@type":"FAQPage"}]}');
+    options.onPageHtml(html,homePage.url);
+    return {score:80,pageCount:1,target,truncated:false,skipped:[],fixes:[]};
+  }});
+
+  const stillMissing=JSON.parse((await handler(event())).body);
+  assert.equal(stillMissing.health.completed,0,'scan N+1 must not close a still-missing type');
+  assert.equal(state.tables.issues[0].status,'new');
+  assert.equal(state.tables.issues[0].verification,'unverified');
+
+  // Scan N+2 restores the type: now the issue may complete.
+  const secondScanId='abababab-abab-4bab-8bab-abababababab';
+  state.tables.scans.push({id:secondScanId,website_id:site,status:'queued',created_at:'2026-11-29T12:00:00Z',period_start:'2026-11-01'});
+  const restored=JSON.parse((await handler(event(secondScanId))).body);
+  assert.equal(restored.health.completed,1);
+  assert.equal(state.tables.issues[0].status,'completed');
+  assert.equal(state.tables.issues[0].verification,'verified');
+});
+
+test('a scan that never fetched a schema regression page leaves it open and unverified',async()=>{
+  const url=normalizeUrl(homePage.url);
+  const key=fingerprintForHealth({code:'schema_type_removed',url,type:'FAQPage'});
+  const state=baseState({
+    scans:[
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01',crawl_complete:true},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    scan_health:[{scan_id:previousId,website_id:site,url,schema_types:['WebPage']}],
+    issues:[{
+      id:issueId,website_id:site,issue_key:key,status:'new',verification:'unverified',page_url:url,recommended_tool:'technical_health',
+      evidence:{code:'schema_type_removed',schemaType:'FAQPage',url}
+    }]
+  });
+  // The crawl reads only services, so the regression page has no facts this run.
+  const {handler}=handlerFor(state,{
+    crawl:async(target,options)=>{
+      options.onPageHtml(pageHtml('Services','Service copy.'),servicesPage.url);
+      return {score:80,pageCount:1,target,partial:true,truncated:true,skipped:[],fixes:[]};
+    }
+  });
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.health.pages,1);
+  assert.equal(body.health.completed,0,'an unread page cannot prove the type came back');
+  assert.equal(body.health.unverified,1);
+  assert.equal(state.tables.issues[0].status,'new');
+  assert.equal(state.tables.issues[0].verification,'unverified');
+  assert.equal(state.tables.issues[0].date_completed,undefined);
 });
 
 test('a page is only new when the previous crawl was complete',async()=>{
