@@ -381,3 +381,10 @@
   white-space: nowrap;
   width: 1px;
 }
+
+/* Services: give the eyebrow label breathing room under its icon tile.
+   typography-consistency.css pins the label's top margin to 0 with
+   !important, so the space goes on the tile instead. */
+.glass.flex.size-14 {
+  margin-bottom: 26px;
+}
