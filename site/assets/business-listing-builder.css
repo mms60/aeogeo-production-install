@@ -158,4 +158,15 @@
 .bl-compare tbody tr:last-child th,.bl-compare tbody tr:last-child td{border-bottom:0}
 .bl-compare .bl-tier-select{width:100%;min-width:120px}
 .bl-compare strong{font-size:18px;color:#fff!important}
-@media (max-width:820px){.bl-compare{min-width:640px}}
+@media (max-width:820px){
+  .bl-compare{min-width:640px}
+  /* Keep the row labels on screen while the package columns scroll. */
+  .bl-table-wrap{background:#081428}
+  .bl-compare thead th:first-child,.bl-compare tbody th{
+    position:sticky;left:0;z-index:1;background:#081428;
+    box-shadow:10px 0 12px -12px rgba(0,0,0,.85)
+  }
+  /* A narrow, wrapping label column leaves room for one package column. */
+  .bl-compare tbody th{width:96px;max-width:104px;padding:10px 8px;white-space:normal}
+  .bl-compare thead th:first-child{z-index:2;background:#0c1c3a}
+}
