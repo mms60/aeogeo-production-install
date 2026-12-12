@@ -101,7 +101,9 @@ exports.handler = async event => {
 
   if (order.status !== 'paid' || !order.paid_at) {
     try {
-      await db(`business_listing_orders?id=eq.${encodeURIComponent(order.id)}`, {
+      // A refund that lands between the read and this write must win: never
+      // turn a refunded order back into a paid one.
+      await db(`business_listing_orders?id=eq.${encodeURIComponent(order.id)}&status=neq.refunded`, {
         method: 'PATCH',
         headers: { Prefer: 'return=minimal' },
         body: {
