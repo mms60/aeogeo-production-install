@@ -170,9 +170,9 @@
   .bl-compare tbody th{width:96px;max-width:104px;padding:10px 8px;white-space:normal}
   .bl-compare thead th:first-child{z-index:2;background:#0c1c3a}
 }
-@media (max-width:380px){
-  /* Too narrow for a scrolling table: stack each package under its row label
-     so no sticky column covers the start of the next one. */
+@media (max-width:679px){
+  /* Too narrow for the table to fit without scrolling: stack each package under
+     its row label so no sticky column covers the start of the next one. */
   .bl-compare-wrap{overflow-x:visible}
   .bl-compare{display:block;width:100%;min-width:0}
   /* Keep the header row for assistive tech; clip it instead of removing it. */
