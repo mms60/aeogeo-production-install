@@ -308,8 +308,19 @@ test('POST action=checkout with credit buys the report before any scan exists', 
 
   assert.equal(response.statusCode, 200);
   assert.deepEqual(payloadOf(response), state.creditCheckoutResult);
-  assert.deepEqual(state.creditCheckoutCalls, [{user: state.session, guestEmail: null}]);
+  assert.deepEqual(state.creditCheckoutCalls, [{user: state.session, guestEmail: null, scanId: null}]);
   assert.equal(state.checkoutCalls.length, 0, 'the scan checkout is not used');
+});
+
+test('POST action=checkout with credit keeps the scan named by the browser', async () => {
+  reset();
+
+  const response = await api.handler(postEvent({action: 'checkout', credit: true, scan: SCAN}));
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(state.creditCheckoutCalls.length, 1);
+  assert.equal(state.creditCheckoutCalls[0].scanId, SCAN);
+  assert.equal(state.checkoutCalls.length, 0);
 });
 
 test('POST action=checkout with credit returns the open credit instead of a session', async () => {
@@ -448,7 +459,8 @@ test('POST action=checkout with credit sells to a signed-out buyer by email', as
   assert.deepEqual(state.guestCalls, ['Guest@Example.com']);
   assert.deepEqual(state.creditCheckoutCalls, [{
     user: {id: OTHER_USER, email: 'guest@example.com'},
-    guestEmail: 'guest@example.com'
+    guestEmail: 'guest@example.com',
+    scanId: null
   }]);
 });
 

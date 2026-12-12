@@ -152,7 +152,30 @@ test('a paid content-decay session sends the link in one call', async () => {
   const result = await link.handler({httpMethod: 'POST', body: JSON.stringify({sessionId: 'cs_test_123'})});
 
   assert.equal(result.statusCode, 200);
-  assert.deepEqual(sent, [{sessionId: 'cs_test_123', email: 'buyer@example.com', nextPath: '/content-decay/', source: 'return_page'}]);
+  assert.deepEqual(sent, [{sessionId: 'cs_test_123', email: 'buyer@example.com', nextPath: '/content-decay/?credit=1&session_id=cs_test_123', source: 'return_page'}]);
+});
+
+test('a paid content-decay session carries its scan into the email link', async () => {
+  const sent = [];
+  const scan = '22222222-2222-4222-8222-222222222222';
+  const link = createGuestSigninLink({
+    stripe: async () => ({
+      status: 'complete', payment_status: 'paid',
+      metadata: {product: 'content_decay', scan_id: scan},
+      customer_details: {email: 'buyer@example.com'}
+    }),
+    account: {sendPaidLink: async args => { sent.push(args); return {sent: true, duplicate: false}; }}
+  });
+
+  const result = await link.handler({httpMethod: 'POST', body: JSON.stringify({sessionId: 'cs_test_123'})});
+
+  assert.equal(result.statusCode, 200);
+  assert.deepEqual(sent, [{
+    sessionId: 'cs_test_123',
+    email: 'buyer@example.com',
+    nextPath: '/content-decay/?credit=1&scan=' + scan + '&session_id=cs_test_123',
+    source: 'return_page'
+  }]);
 });
 
 test('a paid competitor session sends the link to the workspace', async () => {

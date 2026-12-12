@@ -563,9 +563,9 @@ async function releaseReservation({credit, database}) {
   ).catch(() => {});
 }
 
-async function startCreditCheckout({credit, user, client, database, mode, priceId, origin}) {
+async function startCreditCheckout({credit, user, client, database, mode, priceId, origin, scanId = null, guestEmail = null}) {
   try {
-    return await openCheckout({credit, user, client, database, mode, priceId, origin});
+    return await openCheckout({credit, user, client, database, mode, priceId, origin, scanId, guestEmail});
   } catch (error) {
     // Anything that stops the checkout — a misconfigured price, a Stripe outage,
     // a session that could not be stored — must give the reservation back, or
@@ -575,13 +575,15 @@ async function startCreditCheckout({credit, user, client, database, mode, priceI
   }
 }
 
-async function openCheckout({credit, user, client, database, mode, priceId, origin}) {
+async function openCheckout({credit, user, client, database, mode, priceId, origin, scanId = null, guestEmail = null}) {
   const resolved = await resolveReportPrice({priceId, mode, client});
 
   const params = {
     mode: 'payment',
     expires_at: Math.floor(Date.now() / 1000) + CREDIT_SESSION_MINUTES * 60,
-    success_url: origin + '/content-decay/?credit=1&session_id={CHECKOUT_SESSION_ID}',
+    success_url: origin + '/content-decay/?credit=1'
+      + (scanId ? '&scan=' + encodeURIComponent(scanId) : '')
+      + '&session_id={CHECKOUT_SESSION_ID}',
     cancel_url: origin + '/content-decay/?checkout=cancelled',
     client_reference_id: user.id,
     'line_items[0][price]': resolved.priceId,
@@ -591,6 +593,7 @@ async function openCheckout({credit, user, client, database, mode, priceId, orig
     'metadata[credit_id]': credit.id,
     'metadata[user_id]': user.id,
     'metadata[environment]': mode,
+    ...(scanId ? { 'metadata[scan_id]': scanId, 'payment_intent_data[metadata][scan_id]': scanId } : {}),
     'payment_intent_data[metadata][product]': PRODUCT,
     'payment_intent_data[metadata][kind]': CREDIT_KIND,
     'payment_intent_data[metadata][user_id]': user.id,
@@ -662,6 +665,7 @@ async function expireCheckout({session, client}) {
 async function createCreditCheckout({
   user,
   guestEmail = null,
+  scanId = null,
   client = stripeClient(),
   database = db,
   mode = config.environment(),
@@ -672,6 +676,9 @@ async function createCreditCheckout({
     throw fail(401, 'CONTENT_DECAY_SIGN_IN_REQUIRED', 'Please sign in before buying the report.');
   }
   requireId(user.id, 'account');
+  // The scan is optional: a credit can be bought before the buyer scans. When
+  // the browser names one, the credit is aimed at it after sign-in.
+  const linkedScan = scanId ? requireId(scanId, 'scan') : null;
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const held = await liveCreditFor({user, database, mode});
@@ -711,7 +718,7 @@ async function createCreditCheckout({
       throw fail(503, 'CONTENT_DECAY_CREDIT_RESERVE',
         'The report credit could not be reserved. No payment was taken.');
     }
-    return await startCreditCheckout({credit, user, client, database, mode, priceId, origin});
+    return await startCreditCheckout({credit, user, client, database, mode, priceId, origin, scanId: linkedScan, guestEmail});
   }
 
   throw fail(409, 'CONTENT_DECAY_CREDIT_PENDING',
@@ -1521,10 +1528,15 @@ async function handleWebhook(event, {
     const guestEmail = session.metadata?.guest_email;
     if (guestEmail) {
       const account = guestAccount || require('./guest-account').configuredGuestAccount();
+      // Carry the scan and the session through the email link, so the credit
+      // is spent on the scan the buyer was looking at when they paid.
+      const scanId = String(session.metadata?.scan_id || '');
       await account.sendPaidLink({
         sessionId: session.id,
         email: guestEmail,
-        nextPath: '/content-decay/',
+        nextPath: '/content-decay/?credit=1'
+          + (UUID.test(scanId) ? '&scan=' + encodeURIComponent(scanId) : '')
+          + '&session_id=' + encodeURIComponent(session.id),
         source: 'webhook'
       }).catch(error => console.warn('Guest sign-in email failed', session.id, error?.code || 'guest_link_error'));
     }

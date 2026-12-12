@@ -286,7 +286,11 @@ async function checkout(event, body) {
       account = {id: guest.id, email: guest.email};
       guestEmail = guest.email;
     }
-    const result = await purchases.createCreditCheckout({user: account, guestEmail});
+    // A scan already run in this browser travels with the credit, so the
+    // return page can spend the credit on it after sign-in.
+    const requestedScan = String(body.scan || body.scanId || '').trim();
+    const scanId = UUID.test(requestedScan) ? requestedScan : null;
+    const result = await purchases.createCreditCheckout({user: account, guestEmail, scanId});
     return reply(200, result);
   }
   const scanId = String(body.scan || body.scanId || '').trim();

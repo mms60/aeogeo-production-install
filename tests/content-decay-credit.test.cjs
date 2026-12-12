@@ -194,6 +194,30 @@ test('a credit checkout needs no scan and carries no scan id', async () => {
   assert.match(params.success_url, /\/content-decay\/\?credit=1&session_id=\{CHECKOUT_SESSION_ID\}$/);
 });
 
+test('a credit bought from a scan carries that scan to the return page', async () => {
+  const client = fakeClient();
+  let params;
+  client.createCheckoutSession = async data => {
+    params = data;
+    return {id: SESSION_ID, url: 'https://checkout.stripe.com/c/pay/credit'};
+  };
+
+  const result = await createCreditCheckout({
+    user: {id: USER, email: 'buyer@example.com'},
+    scanId: SCAN,
+    client,
+    database: fakeDatabase(routes()),
+    mode: 'test',
+    priceId: PRICE_ID,
+    origin: 'https://aeogeosearch.com'
+  });
+
+  assert.equal(result.credit, true);
+  assert.equal(params['metadata[scan_id]'], SCAN);
+  assert.equal(params['payment_intent_data[metadata][scan_id]'], SCAN);
+  assert.match(params.success_url, new RegExp('\\/content-decay\\/\\?credit=1&scan=' + SCAN + '&session_id=\\{CHECKOUT_SESSION_ID\\}$'));
+});
+
 const APPROVED_PRICE = 'price_1UfLY5BIJX5f6Wmhc3WdQqsr';
 const STALE_PRICE = 'price_1UdvRBBIJX5f6Wmhm4uU56Zj';
 

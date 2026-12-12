@@ -405,7 +405,7 @@ test('a paid guest session sends the set-password link from the webhook', async 
   assert.deepEqual(sent, [{
     sessionId: SESSION_ID,
     email: 'guest@example.com',
-    nextPath: '/content-decay/',
+    nextPath: '/content-decay/?credit=1&scan=' + SCAN + '&session_id=' + SESSION_ID,
     source: 'webhook'
   }]);
 });

@@ -7,6 +7,7 @@
 // address. The buyer can also use "Forgot password" at any time.
 
 const SESSION = /^cs_[A-Za-z0-9_]+$/;
+const SCAN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CONTENT_DECAY = 'content_decay';
 const PRODUCT = 'aeogeo_product';
 
@@ -73,7 +74,14 @@ function createGuestSigninLink({
         return reply(409, { error: 'That payment is not complete yet.' });
       }
       const email = String(session.metadata?.guest_email || session.customer_details?.email || session.customer_email || '').trim().toLowerCase();
-      const next = product === CONTENT_DECAY ? '/content-decay/' : '/competitor-intelligence/#workspace';
+      // Carry the scan and the session through the email link, so the credit
+      // is spent on the scan that was running when the buyer paid.
+      const scanId = String(session.metadata?.scan_id || '');
+      const next = product === CONTENT_DECAY
+        ? '/content-decay/?credit=1'
+          + (SCAN.test(scanId) ? '&scan=' + encodeURIComponent(scanId) : '')
+          + '&session_id=' + encodeURIComponent(sessionId)
+        : '/competitor-intelligence/#workspace';
       if (!email) return reply(409, { error: 'That checkout has no buyer email.' });
       const result = await account.sendPaidLink({ sessionId, email, nextPath: next, source: 'return_page' });
       return reply(200, { sent: result.sent === true, alreadySent: result.duplicate === true });

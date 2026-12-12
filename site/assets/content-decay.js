@@ -338,7 +338,7 @@
       const result = await ContentDecaySession.api('checkout', {
         method: 'POST',
         token: active.access_token,
-        body: {credit: true}
+        body: {credit: true, scan: currentScanId || undefined}
       });
       // The server refuses a second session when a credit is already open, and
       // the database allows only one unpaid-or-unspent credit per buyer.
@@ -386,7 +386,9 @@
       return;
     }
     const signIn = () => ContentDecaySession.signInUrl(
-      '/content-decay/?credit=1&session_id=' + encodeURIComponent(sessionId)
+      '/content-decay/?credit=1'
+      + (currentScanId ? '&scan=' + encodeURIComponent(currentScanId) : '')
+      + '&session_id=' + encodeURIComponent(sessionId)
     );
     setBuyButton('Confirming…', {disabled: true});
     setBuyStatus('Confirming your payment with Stripe…', 'busy');
@@ -755,7 +757,7 @@
       guestPay.disabled = true;
       setBuyStatus('Opening secure checkout…', 'busy');
       try {
-        const result = await ContentDecaySession.api('checkout', { method: 'POST', body: { credit: true, email } });
+        const result = await ContentDecaySession.api('checkout', { method: 'POST', body: { credit: true, email, scan: currentScanId || undefined } });
         if (result.alreadyCredited && result.checkoutUrl) {
           location.assign(result.checkoutUrl);
           return;
@@ -776,6 +778,9 @@
   // return URL carries; identity and entitlement are checked by the server.
   const params = new URLSearchParams(location.search);
   const linkedScan = params.get('scan');
+  // A scan named in the URL stays the scan this page is working on: a credit
+  // bought for it is applied after sign-in instead of being asked for again.
+  if (linkedScan && SCAN_ID.test(linkedScan)) currentScanId = linkedScan;
   if (params.get('checkout') === 'cancelled') {
     setStatus('Checkout was cancelled. No payment was taken.', 'error');
   }
