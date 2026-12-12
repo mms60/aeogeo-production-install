@@ -1,0 +1,16 @@
+/* Guest plan checkout dialog: solid, roomy and centred above the header. */
+#plan-checkout{position:fixed;inset:0;margin:auto;width:min(620px,calc(100vw - 32px));max-width:620px;max-height:min(88vh,780px);overflow:auto;padding:32px 34px;border-radius:18px;background:#0a1533;border:1px solid rgba(110,168,255,.35);box-shadow:0 30px 90px #0009;z-index:200}
+#plan-checkout::backdrop{background:#020711e6;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#plan-checkout .status-line{margin-bottom:14px;flex-wrap:nowrap}
+#plan-checkout .status-line h2{margin:0;font-size:24px;line-height:1.2;color:#fff}
+#plan-checkout .dialog-close{flex:0 0 auto}
+#plan-checkout p{margin:0 0 16px;max-width:none}
+#plan-checkout-summary{font-size:14px;line-height:20px;color:#cdd9f5}
+#plan-checkout label{display:block;margin:0 0 10px;font-size:14px;font-weight:600;color:#fff}
+#plan-checkout input{display:block;width:100%;padding:13px 14px;border:1px solid rgba(110,168,255,.3);border-radius:10px;background:#050b1f;color:#fff;font-size:15px}
+#plan-checkout input:focus{outline:2px solid var(--blue,#4f7df9);outline-offset:2px}
+#plan-checkout input+p{margin-top:18px}
+#plan-checkout .button-row{margin-top:22px}
+#plan-checkout .btn{width:100%;padding:14px 20px;font-size:15px}
+#plan-checkout .message{margin:18px 0 0}
+@media(max-width:480px){#plan-checkout{padding:24px 20px;max-height:92vh}#plan-checkout .status-line h2{font-size:21px}}
