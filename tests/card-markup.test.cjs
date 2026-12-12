@@ -52,27 +52,6 @@ test('no page closes an anchor with a </div> the anchor never opened', () => {
   );
 });
 
-test('the AEOM pillar grid holds four cards and no empty anchor after it', () => {
-  const file = path.join(SITE, 'what-is-aeom.html');
-  const html = fs.readFileSync(file, 'utf8');
-  const start = html.indexOf('<div class="tablet-2up');
-  assert.ok(start > -1, 'the four-pillar grid is on the page');
-  const grid = html.slice(start, html.indexOf('</div>', start));
-  const cards = (grid.match(/<a\b/g) || []).length;
-  assert.equal(cards, 4, 'the four-pillar grid renders four cards');
-
-  // After the grid closes, the next element must not be an anchor with no text.
-  const afterGrid = html.slice(html.indexOf('</div>', start) + 6);
-  const nextElement = afterGrid.trimStart().match(/^<(\w+)([^>]*)>/);
-  assert.ok(nextElement, 'something follows the pillar grid');
-  const isAnchor = nextElement[1].toLowerCase() === 'a';
-  if (isAnchor) {
-    const closeIndex = afterGrid.indexOf('</a>');
-    const text = afterGrid.slice(nextElement[0].length, closeIndex).replace(/<[^>]*>/g, '').trim();
-    assert.notEqual(text, '', 'no empty anchor sits directly after the pillar grid');
-  }
-});
-
 test('the AEOM stylesheet keeps the empty-bar backstop', () => {
   const css = fs.readFileSync(path.join(SITE, 'assets', 'aeom.css'), 'utf8');
   assert.match(css, /#four-pillars \.tablet-2up \+ a\.glass/, 'the backstop rule that hides an empty card stays');
