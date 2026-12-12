@@ -73,17 +73,17 @@
     return '';
   }
 
-  function validateLocations() {
+  function validateLocations({requireEmail = false} = {}) {
     const max = plan().maxLocations;
     if (state.locations.length > max) {
-      return `The ${plan().name} plan covers up to ${max} location${max === 1 ? '' : 's'}. Remove a location or choose a larger plan.`;
+      return `The ${plan().name} package covers up to ${max} location${max === 1 ? '' : 's'}. Remove a location or choose a larger package.`;
     }
     for (let index = 0; index < state.locations.length; index += 1) {
       const location = state.locations[index];
       const label = `Location ${index + 1}`;
       if (!location.name) return `${label}: enter the business name.`;
       if (!location.phone || location.phone.replace(/\D/g, '').length < 7) return `${label}: enter a valid business phone.`;
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(location.email)) return `${label}: enter a valid business email.`;
+      if (requireEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(location.email)) return `${label}: enter a valid business email.`;
       if (!location.category) return `${label}: enter a primary category.`;
       const badWebsite = websiteProblem(location.website);
       if (badWebsite) return `${label}: ${badWebsite}`;
@@ -137,7 +137,7 @@
   }
 
   function syncTierControls(tier) {
-    document.querySelectorAll('.bl-tier').forEach(card => {
+    document.querySelectorAll('[data-tier]').forEach(card => {
       card.classList.toggle('is-selected', card.dataset.tier === tier);
     });
     document.querySelectorAll('[data-select-tier]').forEach(button => {
@@ -151,7 +151,7 @@
     if (!PLANS[tier] || state.paid) return false;
     readForm();
     if (state.locations.length > PLANS[tier].maxLocations) {
-      setStatus($('formStatus'), `${PLANS[tier].name} covers up to ${PLANS[tier].maxLocations} location${PLANS[tier].maxLocations === 1 ? '' : 's'}. Remove extra locations or keep a larger plan.`, 'is-error');
+      setStatus($('formStatus'), `${PLANS[tier].name} covers up to ${PLANS[tier].maxLocations} location${PLANS[tier].maxLocations === 1 ? '' : 's'}. Remove extra locations or keep a larger package.`, 'is-error');
       return false;
     }
     state.tier = tier;
@@ -191,7 +191,7 @@
       'BUSINESS LISTING BUILDER — FREE PREVIEW',
       '='.repeat(58),
       '',
-      `Plan: ${plan().name} · ${money(plan().amount)} one-time · up to ${plan().maxLocations} location${plan().maxLocations === 1 ? '' : 's'}`,
+      `Package: ${plan().name} · ${money(plan().amount)} one-time · up to ${plan().maxLocations} location${plan().maxLocations === 1 ? '' : 's'}`,
       `Locations entered: ${state.locations.length}`,
       '',
       'BUSINESS SNAPSHOT',
@@ -199,7 +199,7 @@
       `Business: ${location.name}`,
       `Category: ${location.category}`,
       `Phone: ${location.phone}`,
-      `Email: ${location.email}`,
+      `Email: ${location.email || 'Not provided'}`,
       `Website: ${location.website}`,
       `Address: ${[location.address, location.city, location.state, location.zip, location.country].filter(Boolean).join(', ') || 'Not provided'}`,
       `Hours: ${location.hours || 'Not provided'}`,
@@ -214,7 +214,7 @@
       '[ ] Copy-paste master NAP record, description, services, hours and short social bio.',
       '[ ] Honest review-request drafts and a 12-photo checklist.',
       '[ ] 30-day maintenance checklist for each location.',
-      '[ ] Plan-specific multi-location and support materials where included.',
+      '[ ] Package-specific multi-location and support materials where included.',
       '',
       'The complete packet is delivered after Stripe payment is verified.',
     ];
@@ -224,14 +224,14 @@
     return lines.join('\n');
   }
 
-  function updatePreview() {
+  function updatePreview(options = {}) {
     if (state.paid) {
       setStatus($('formStatus'), 'This packet is already unlocked. Your paid packet is shown below.', 'is-ok');
       $('preview').scrollIntoView({ behavior: 'smooth', block: 'start' });
       return false;
     }
     readForm();
-    const problem = validateLocations();
+    const problem = validateLocations(options);
     if (problem) {
       setStatus($('formStatus'), problem, 'is-error');
       return false;
@@ -250,7 +250,7 @@
     if (state.paid) { goToCheckout(); return; }
     readForm();
     if (state.locations.length >= plan().maxLocations) {
-      setStatus($('formStatus'), `${plan().name} covers up to ${plan().maxLocations} location${plan().maxLocations === 1 ? '' : 's'}. Choose a larger plan to add more.`, 'is-error');
+      setStatus($('formStatus'), `${plan().name} covers up to ${plan().maxLocations} location${plan().maxLocations === 1 ? '' : 's'}. Choose a larger package to add more.`, 'is-error');
       return;
     }
     state.locations.push(blankLocation());
@@ -303,7 +303,7 @@
   }
 
   async function checkout() {
-    if (!updatePreview()) {
+    if (!updatePreview({ requireEmail: true })) {
       $('formStatus').scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
