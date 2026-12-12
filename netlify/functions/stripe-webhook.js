@@ -3,6 +3,14 @@ const {reply} = require('./lib/db');
 const {verifyWebhook} = require('./lib/stripe');
 const {configuredBillingSync} = require('./lib/billing-sync');
 const supported = new Set(['checkout.session.completed','checkout.session.async_payment_succeeded','checkout.session.expired','invoice.paid','invoice.payment_failed','customer.subscription.updated','customer.subscription.deleted','charge.refunded','charge.dispute.created','charge.dispute.updated','charge.dispute.closed']);
+// A handler's deliberate refusal (refunded charge, wrong livemode, ownership
+// mismatch) carries an HTTP status. Retrying such an event can never succeed, so
+// it must be acknowledged rather than turned into the 500 that makes Stripe
+// retry for days. Server errors keep the 500.
+function typedRefusal(error) {
+  const status = Number(error?.status);
+  return Number.isInteger(status) && status >= 400 && status < 500;
+}
 exports.handler = async event => {
  if (event.httpMethod !== 'POST') return reply(405, {error: 'POST required'});
  const raw = Buffer.from(event.body || '', event.isBase64Encoded ? 'base64' : 'utf8');
@@ -11,7 +19,14 @@ exports.handler = async event => {
  if (typeof e.id !== 'string' || !e.id.startsWith('evt_') || typeof e.type !== 'string') return reply(400, {error: 'Invalid event'});
  if (!supported.has(e.type)) return reply(200, {received: true, ignored: true});
  try {
-  const competitorResult = await require("./lib/competitor-intelligence").configuredCompetitorIntelligence().webhook(e);
+  let competitorResult;
+  try {
+    competitorResult = await require("./lib/competitor-intelligence").configuredCompetitorIntelligence().webhook(e);
+  } catch (error) {
+    if (!typedRefusal(error)) throw error;
+    console.warn('Competitor webhook refused event', e.id, error.status, String(error.message || '').slice(0, 200));
+    return reply(200, {received: true, competitorRefused: true});
+  }
   if (competitorResult) return reply(200, {received: true, competitorIntelligence: true});
   const contentResult = await require("./lib/content-service").configuredContentService().webhook(e);
   if (contentResult) return reply(200, {received: true, contentService: true});

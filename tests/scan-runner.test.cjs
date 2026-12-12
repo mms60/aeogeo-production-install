@@ -231,6 +231,48 @@ test('releases the reservation when the crawl fails',async()=>{
   assert.equal(state.tables.scan_comparisons.length,0);
 });
 
+test('a crawl that throws after reserving releases the scan and page reservation',async()=>{
+  const state=baseState();
+  const {handler}=handlerFor(state,{crawl:async()=>{throw new Error('Crawler timed out');}});
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.status,'failed');
+  assert.equal(state.reserveCalls.length,1,'the scan reserved before it was crawled');
+  assert.equal(state.reserveCalls[0].p_scan,true,'the failed run held a scan slot');
+  assert.ok(state.reserveCalls[0].p_pages>0,'and a page reservation');
+  assert.equal(state.finishCalls.length,1,'exactly one finish closes the reservation');
+  assert.equal(state.finishCalls[0].p_job,jobId);
+  assert.deepEqual(state.finishCalls[0].p_report,{pageCount:0},'a failed crawl charges no pages');
+  assert.match(state.finishCalls[0].p_error,/Crawler timed out/);
+  assert.equal(state.tables.scans[0].status,'failed');
+  assert.equal(state.tables.scans[0].source_job_id,jobId);
+  assert.equal(state.tables.scan_results.length,0);
+  assert.equal(state.tables.scans.filter(row=>row.status==='done').length,0,'no scan is recorded as done');
+});
+
+test('the reservation is still released when the failed scan row cannot be updated',async()=>{
+  const state=baseState();
+  const base=fakeDb(state);
+  const db=async(path,opts={})=>{
+    // The failure bookkeeping may fail on its own; the allowance release must not
+    // depend on it, or the same-day retry would be refused a reservation.
+    if(opts.method==='PATCH'&&path.includes('status=in.(queued,running)'))throw new Error('scans update failed');
+    return base(path,opts);
+  };
+  const handler=createScanHandler({
+    db,now:()=>now,verifySignature:()=>true,
+    crawl:async()=>{throw new Error('Crawler crashed');}
+  });
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.status,'failed');
+  assert.equal(state.reserveCalls.length,1);
+  assert.equal(state.finishCalls.length,1,'the release is attempted independently of the scan row');
+  assert.equal(state.finishCalls[0].p_job,jobId);
+  assert.deepEqual(state.finishCalls[0].p_report,{pageCount:0});
+  assert.match(state.finishCalls[0].p_error,/Crawler crashed/);
+});
+
 test('rejects a scan id with a bad signature before claiming',async()=>{
   const state=baseState();
   const {handler,calls}=handlerFor(state,{verifySignature:()=>false});
@@ -713,6 +755,59 @@ test('result rows and comparison rows use the audit fingerprint and the crawl ce
   assert.equal(pageLimitFor(0),25);
 });
 
+test('a finding is only resolved when its pages were fetched',()=>{
+  const rows=[
+    {fingerprint:fpA,payload:{page:'https://sample.example/',affectedPages:['https://sample.example/']}},
+    {fingerprint:fpB,payload:{page:'https://sample.example/blog/'}}
+  ];
+  const partial=comparisonRow({
+    scanId,previousScanId:previousId,previous:[fpA,fpB],current:[],previousRows:rows,
+    scannedUrls:new Set(['https://sample.example/'])
+  });
+  assert.deepEqual(partial.resolved,[fpA],'a fetched page can resolve; a page outside the fetched set is unknown, not fixed');
+
+  const covered=comparisonRow({
+    scanId,previousScanId:previousId,previous:[fpA,fpB],current:[],previousRows:rows,
+    scannedUrls:new Set(['https://sample.example/','https://sample.example/blog/'])
+  });
+  assert.deepEqual(covered.resolved,[fpA,fpB].sort());
+
+  const noPage=comparisonRow({
+    scanId,previousScanId:previousId,previous:[fpB],current:[],
+    previousRows:[{fingerprint:fpB,payload:{}}],scannedUrls:new Set(['https://sample.example/'])
+  });
+  assert.deepEqual(noPage.resolved,[],'without a recorded page nothing proves coverage');
+});
+
+test('a truncated scan leaves an uncrawled page\'s finding open, not resolved',async()=>{
+  const state=baseState({
+    scans:[
+      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01',crawl_complete:true},
+      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
+    ],
+    scan_results:[
+      {scan_id:previousId,fingerprint:fpA,present:true,payload:{page:'https://sample.example/',affectedPages:['https://sample.example/']}},
+      {scan_id:previousId,fingerprint:fpB,present:true,payload:{page:'https://sample.example/blog/',affectedPages:['https://sample.example/blog/']}}
+    ]
+  });
+  const {handler}=handlerFor(state,{
+    crawl:async(url,options)=>{
+      options.onPageHtml(pageHtml('Home','Home copy.'),'https://sample.example/');
+      return {
+        score:80,pageCount:1,target:url,partial:true,truncated:true,skipped:[],fixes:[fixA],
+        pages:[{url:'https://sample.example/'}]
+      };
+    }
+  });
+  const body=JSON.parse((await handler(event())).body);
+
+  assert.equal(body.resolved,0,'absence from a truncated crawl is not a fix');
+  const comparison=state.tables.scan_comparisons[0];
+  assert.deepEqual(comparison.recurring,[fpA]);
+  assert.ok(!comparison.resolved.includes(fpB),'the uncrawled page\'s finding is unknown');
+  assert.deepEqual(summarizeComparisons(state.tables.scan_comparisons).resolved,[], 'the monthly summary does not count it as fixed');
+});
+
 test('a complete page diff opens Action Center items for added, updated and removed pages',async()=>{
   const state=baseState({
     scans:[
@@ -832,57 +927,4 @@ test('a truncated crawl leaves an unreached page-change item open and unverified
   const changeEvent=state.tables.activity.find(row=>row.event_type==='scan_page_changes');
   assert.equal(changeEvent.payload.issues.completed,0);
   assert.equal(changeEvent.payload.issues.unverified,1);
-});
-
-test('a finding is only resolved when its pages were fetched',()=>{
-  const rows=[
-    {fingerprint:fpA,payload:{page:'https://sample.example/',affectedPages:['https://sample.example/']}},
-    {fingerprint:fpB,payload:{page:'https://sample.example/blog/'}}
-  ];
-  const partial=comparisonRow({
-    scanId,previousScanId:previousId,previous:[fpA,fpB],current:[],previousRows:rows,
-    scannedUrls:new Set(['https://sample.example/'])
-  });
-  assert.deepEqual(partial.resolved,[fpA],'a fetched page can resolve; a page outside the fetched set is unknown, not fixed');
-
-  const covered=comparisonRow({
-    scanId,previousScanId:previousId,previous:[fpA,fpB],current:[],previousRows:rows,
-    scannedUrls:new Set(['https://sample.example/','https://sample.example/blog/'])
-  });
-  assert.deepEqual(covered.resolved,[fpA,fpB].sort());
-
-  const noPage=comparisonRow({
-    scanId,previousScanId:previousId,previous:[fpB],current:[],
-    previousRows:[{fingerprint:fpB,payload:{}}],scannedUrls:new Set(['https://sample.example/'])
-  });
-  assert.deepEqual(noPage.resolved,[],'without a recorded page nothing proves coverage');
-});
-
-test('a truncated scan leaves an uncrawled page\'s finding open, not resolved',async()=>{
-  const state=baseState({
-    scans:[
-      {id:previousId,website_id:site,status:'done',created_at:'2026-11-20T12:00:00Z',period_start:'2026-11-01',crawl_complete:true},
-      {id:scanId,website_id:site,status:'queued',created_at:now.toISOString(),period_start:'2026-11-01'}
-    ],
-    scan_results:[
-      {scan_id:previousId,fingerprint:fpA,present:true,payload:{page:'https://sample.example/',affectedPages:['https://sample.example/']}},
-      {scan_id:previousId,fingerprint:fpB,present:true,payload:{page:'https://sample.example/blog/',affectedPages:['https://sample.example/blog/']}}
-    ]
-  });
-  const {handler}=handlerFor(state,{
-    crawl:async(url,options)=>{
-      options.onPageHtml(pageHtml('Home','Home copy.'),'https://sample.example/');
-      return {
-        score:80,pageCount:1,target:url,partial:true,truncated:true,skipped:[],fixes:[fixA],
-        pages:[{url:'https://sample.example/'}]
-      };
-    }
-  });
-  const body=JSON.parse((await handler(event())).body);
-
-  assert.equal(body.resolved,0,'absence from a truncated crawl is not a fix');
-  const comparison=state.tables.scan_comparisons[0];
-  assert.deepEqual(comparison.recurring,[fpA]);
-  assert.ok(!comparison.resolved.includes(fpB),'the uncrawled page\'s finding is unknown');
-  assert.deepEqual(summarizeComparisons(state.tables.scan_comparisons).resolved,[], 'the monthly summary does not count it as fixed');
 });

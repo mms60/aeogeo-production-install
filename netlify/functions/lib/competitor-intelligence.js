@@ -58,22 +58,6 @@ function validCatalogPrice(p, plan, isLive, requireActive = true) {
 }
 
 const fail = (status, message, code = null) => Object.assign(new Error(message), { status, ...(code ? { code } : {}) });
-// The live Stripe endpoint is shared by every product. A database that has not
-// been migrated yet (PostgREST answers a missing geo_competitor_* table with
-// 404) or a missing payment/backend configuration is not this product's event
-// to fail: the handler declines it, exactly like an unrecognised event, so the
-// handlers after it and the billing sync still run. Real failures still throw,
-// so Stripe retries them.
-const UNAVAILABLE_CODES = new Set([
-  'backend_configuration',
-  'PAYMENT_KEY_MISSING',
-  'PAYMENT_KEY_MASKED',
-  'PAYMENT_KEY_ORGANIZATION',
-  'PAYMENT_KEY_PUBLISHABLE',
-  'PAYMENT_KEY_FORMAT'
-]);
-const competitorStoreUnavailable = err => !!err
-  && (err.upstreamStatus === 404 || UNAVAILABLE_CODES.has(err.code));
 const idOf = x => (typeof x === 'string' ? x : x?.id || null);
 const safeId = (x, prefix) => typeof x === 'string' && x.startsWith(prefix) && /^[A-Za-z0-9_]+$/.test(x);
 const enc = encodeURIComponent;
@@ -395,38 +379,55 @@ function createCompetitorIntelligence({
     }
     if (plan === 'monthly') await portalConfiguration();
 
-    const existingAttempt = await one(`geo_competitor_checkouts?user_id=eq.${u.id}&attempt_id=eq.${attemptId}&limit=1`);
-    if (existingAttempt?.session_id) {
-      const s = await stripe('checkout/sessions/' + enc(existingAttempt.session_id));
+    const reuseSession = async attempt => {
+      if (!attempt?.session_id) return null;
+      const s = await stripe('checkout/sessions/' + enc(attempt.session_id));
       if (s.status === 'open' && typeof s.url === 'string') {
-        return { url: s.url, checkoutId: existingAttempt.id };
+        return { url: s.url, checkoutId: attempt.id };
       }
       if (s.status === 'complete') {
-        await verifyCheckoutSession(existingAttempt.session_id, u.id);
-        return { alreadyPaid: true, checkoutId: existingAttempt.id };
+        await verifyCheckoutSession(attempt.session_id, u.id);
+        return { alreadyPaid: true, checkoutId: attempt.id };
       }
-    }
+      return null;
+    };
+
+    const existingAttempt = await one(`geo_competitor_checkouts?user_id=eq.${u.id}&attempt_id=eq.${attemptId}&limit=1`);
+    const reused = await reuseSession(existingAttempt);
+    if (reused) return reused;
 
     const priorEnt = await one(`geo_competitor_entitlements?user_id=eq.${u.id}&livemode=eq.${live()}&order=created_at.desc&limit=1`);
     const existingCustomer = safeId(priorEnt?.customer_id, 'cus_') ? priorEnt.customer_id : null;
 
     let rec = existingAttempt;
     if (!rec) {
-      const inserted = await db('geo_competitor_checkouts', {
-        method: 'POST',
-        headers: { Prefer: 'return=representation' },
-        body: {
-          user_id: u.id,
-          attempt_id: attemptId,
-          plan,
-          price_id: PRICE_IDS[plan],
-          amount: CATALOG[plan].unitAmount,
-          target_url: cleanTarget,
-          livemode: live(),
-          state: 'open'
-        }
-      });
-      rec = inserted[0];
+      try {
+        const inserted = await db('geo_competitor_checkouts', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: {
+            user_id: u.id,
+            attempt_id: attemptId,
+            plan,
+            price_id: PRICE_IDS[plan],
+            amount: CATALOG[plan].unitAmount,
+            target_url: cleanTarget,
+            livemode: live(),
+            state: 'open'
+          }
+        });
+        rec = inserted[0];
+      } catch (error) {
+        // Two simultaneous checkout calls can race the unique
+        // (user_id, attempt_id) insert. The loser reads the winner's row and
+        // reuses it (and its session) instead of failing with a 503.
+        rec = await one(`geo_competitor_checkouts?user_id=eq.${u.id}&attempt_id=eq.${attemptId}&limit=1`);
+        if (!rec) throw error;
+      }
+      if (!rec) throw fail(503, 'Checkout could not be created. Refresh the page and try again.');
+      // The row found after losing the insert race may already carry the session.
+      const raced = await reuseSession(rec);
+      if (raced) return raced;
     }
 
     const site = siteOrigin();
@@ -631,16 +632,6 @@ function createCompetitorIntelligence({
   }
 
   async function webhook(event) {
-    try {
-      return await webhookEvent(event);
-    } catch (err) {
-      if (!competitorStoreUnavailable(err)) throw err;
-      console.warn('Competitor Intelligence webhook declined', event?.id, String(err.code || err.status || err.upstreamStatus || ''));
-      return false;
-    }
-  }
-
-  async function webhookEvent(event) {
     const obj = event.data?.object || {};
     let matched = obj.metadata?.purchase_kind === KIND || obj.subscription_details?.metadata?.purchase_kind === KIND;
     let sub = null;
